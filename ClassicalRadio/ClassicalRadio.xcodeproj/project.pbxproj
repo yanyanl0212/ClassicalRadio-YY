@@ -232,7 +232,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = ClassicalRadio/ClassicalRadio.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = FMM8C3TZPF;
+				DEVELOPMENT_TEAM = 2XF22F9M2G;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ClassicalRadio/Info.plist;
@@ -267,7 +267,7 @@
 				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = ClassicalRadio/ClassicalRadio.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
-				DEVELOPMENT_TEAM = FMM8C3TZPF;
+				DEVELOPMENT_TEAM = 2XF22F9M2G;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = ClassicalRadio/Info.plist;
