@@ -231,10 +231,6 @@ struct MiniPlayerBar: View {
                     .help(item.isLive ? "字幕和曲目详情" : "字幕和详情")
                     .accessibilityLabel(item.isLive ? "字幕和曲目详情" : "字幕和详情")
 
-                    // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
-                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                        .frame(width: 24, height: 24)
-
                     if !item.isLive {
                         Button {
                             player.skip(by: -15)

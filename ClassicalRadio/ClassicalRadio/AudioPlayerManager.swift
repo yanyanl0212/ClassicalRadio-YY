@@ -41,6 +41,7 @@ final class AudioPlayerManager: ObservableObject {
     private var frozenCurrentLine = ""
 
     @Published private(set) var activeSleepTimer: SleepTimerOption = .off
+    @Published private(set) var activeSleepMinutes: Int = 0
     @Published private(set) var sleepSecondsRemaining: Int = 0
     /// 暴露当前活跃的 AVPlayer，供 macOS AVRoutePickerView 绑定音频投送路由
     @Published private(set) var activeAVPlayer: AVPlayer?
@@ -126,8 +127,12 @@ final class AudioPlayerManager: ObservableObject {
         observeSystemEvents()
     }
 
+    var isSleepTimerActive: Bool {
+        sleepSecondsRemaining > 0
+    }
+
     var sleepRemainingText: String? {
-        guard activeSleepTimer != .off, sleepSecondsRemaining > 0 else { return nil }
+        guard sleepSecondsRemaining > 0 else { return nil }
         let minutes = sleepSecondsRemaining / 60
         let seconds = sleepSecondsRemaining % 60
         return String(format: "%d:%02d", minutes, seconds)
@@ -598,16 +603,24 @@ final class AudioPlayerManager: ObservableObject {
     // MARK: - Sleep Timer
 
     func setSleepTimer(_ option: SleepTimerOption) {
+        setSleepTimerMinutes(option.rawValue)
+    }
+
+    /// 支持按分钟自定义睡眠定时（0 表示关闭，1...120 表示对应分钟数）
+    func setSleepTimerMinutes(_ minutes: Int) {
         sleepTimer?.invalidate()
         sleepTimer = nil
-        activeSleepTimer = option
 
-        guard option != .off else {
+        let clamped = max(0, min(120, minutes))
+        activeSleepMinutes = clamped
+        activeSleepTimer = SleepTimerOption(rawValue: clamped) ?? .off
+
+        guard clamped > 0 else {
             sleepSecondsRemaining = 0
             return
         }
 
-        sleepSecondsRemaining = option.rawValue * 60
+        sleepSecondsRemaining = clamped * 60
         sleepTimer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -616,7 +629,7 @@ final class AudioPlayerManager: ObservableObject {
                 } else {
                     self.pause()
                     self.transcriber.stop()
-                    self.setSleepTimer(.off)
+                    self.setSleepTimerMinutes(0)
                 }
             }
         }
