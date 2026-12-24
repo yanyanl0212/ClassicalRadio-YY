@@ -1,0 +1,322 @@
+import Foundation
+
+enum SourceType: String, Codable, CaseIterable, Identifiable {
+    case radio
+    case podcast
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .radio:
+            return "直播电台"
+        case .podcast:
+            return "播客"
+        }
+    }
+
+    var tabTitle: String {
+        switch self {
+        case .radio:
+            return "电台"
+        case .podcast:
+            return "播客"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .radio:
+            return "dot.radiowaves.left.and.right"
+        case .podcast:
+            return "mic.fill"
+        }
+    }
+}
+
+struct Subscription: Identifiable, Codable, Equatable, Hashable {
+    var id: UUID
+    var name: String
+    var urlString: String
+    var type: SourceType
+    var dateAdded: Date
+
+    init(
+        id: UUID = UUID(),
+        name: String,
+        urlString: String,
+        type: SourceType,
+        dateAdded: Date = Date()
+    ) {
+        self.id = id
+        self.name = name
+        self.urlString = urlString
+        self.type = type
+        self.dateAdded = dateAdded
+    }
+
+    var url: URL? {
+        RSSFeedService.makeValidURL(from: urlString)
+    }
+
+    var hostDisplay: String {
+        url?.host ?? urlString
+    }
+}
+
+struct Episode: Identifiable, Codable, Equatable, Hashable {
+    let id: String
+    let title: String
+    let audioURL: URL
+    let pubDate: Date?
+    let durationText: String?
+    let summary: String?
+    let artworkURL: URL?
+    let transcriptURL: URL?
+    let transcriptType: String?
+
+    init(
+        id: String,
+        title: String,
+        audioURL: URL,
+        pubDate: Date?,
+        durationText: String?,
+        summary: String?,
+        artworkURL: URL?,
+        transcriptURL: URL? = nil,
+        transcriptType: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.audioURL = audioURL
+        self.pubDate = pubDate
+        self.durationText = durationText
+        self.summary = summary
+        self.artworkURL = artworkURL
+        self.transcriptURL = transcriptURL
+        self.transcriptType = transcriptType
+    }
+
+    var formattedDate: String? {
+        guard let pubDate else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "yyyy年M月d日"
+        return formatter.string(from: pubDate)
+    }
+
+    var metadataLine: String {
+        [formattedDate, durationText].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+enum PlaybackItem: Equatable {
+    case live(subscriptionID: UUID, name: String, url: URL)
+    case episode(subscriptionID: UUID, podcastName: String, episode: Episode)
+
+    var title: String {
+        switch self {
+        case .live(_, let name, _):
+            return name
+        case .episode(_, _, let episode):
+            return episode.title
+        }
+    }
+
+    var subtitle: String {
+        switch self {
+        case .live:
+            return "24 小时古典音乐直播"
+        case .episode(_, let podcastName, _):
+            return podcastName
+        }
+    }
+
+    var url: URL {
+        switch self {
+        case .live(_, _, let url):
+            return url
+        case .episode(_, _, let episode):
+            return episode.audioURL
+        }
+    }
+
+    var isLive: Bool {
+        if case .live = self { return true }
+        return false
+    }
+
+    var subscriptionID: UUID {
+        switch self {
+        case .live(let id, _, _):
+            return id
+        case .episode(let id, _, _):
+            return id
+        }
+    }
+
+    var episodeID: String? {
+        if case .episode(_, _, let episode) = self {
+            return episode.id
+        }
+        return nil
+    }
+
+    var transcriptURL: URL? {
+        if case .episode(_, _, let episode) = self {
+            return episode.transcriptURL
+        }
+        return nil
+    }
+}
+
+enum SleepTimerOption: Int, CaseIterable, Identifiable {
+    case off = 0
+    case fifteen = 15
+    case thirty = 30
+    case sixty = 60
+
+    var id: Int { rawValue }
+
+    var label: String {
+        switch self {
+        case .off:
+            return "关闭定时"
+        case .fifteen:
+            return "15 分钟"
+        case .thirty:
+            return "30 分钟"
+        case .sixty:
+            return "60 分钟"
+        }
+    }
+}
+
+struct TrackHistoryEntry: Identifiable, Equatable {
+    let id: UUID
+    let title: String
+    let stationName: String
+    let timestamp: Date
+
+    init(
+        id: UUID = UUID(),
+        title: String,
+        stationName: String,
+        timestamp: Date = Date()
+    ) {
+        self.id = id
+        self.title = title
+        self.stationName = stationName
+        self.timestamp = timestamp
+    }
+
+    var formattedTime: String {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        return formatter.string(from: timestamp)
+    }
+}
+
+struct TranscriptCue: Identifiable, Equatable {
+    let id = UUID()
+    let startTime: Double
+    let endTime: Double
+    let text: String
+
+    var formattedStartTime: String {
+        let total = max(0, Int(startTime.rounded(.down)))
+        let hours = total / 3600
+        let minutes = (total % 3600) / 60
+        let seconds = total % 60
+        if hours > 0 {
+            return String(format: "%d:%02d:%02d", hours, minutes, seconds)
+        }
+        return String(format: "%02d:%02d", minutes, seconds)
+    }
+}
+
+struct SubtitleHistoryItem: Identifiable, Equatable {
+    let id: UUID
+    let timestampLabel: String
+    let text: String
+    let sourceLabel: String
+    let seekTime: Double?
+
+    init(
+        id: UUID = UUID(),
+        timestampLabel: String,
+        text: String,
+        sourceLabel: String,
+        seekTime: Double?
+    ) {
+        self.id = id
+        self.timestampLabel = timestampLabel
+        self.text = text
+        self.sourceLabel = sourceLabel
+        self.seekTime = seekTime
+    }
+}
+
+/// 播客待播队列条目（支持「下一集播放」、删除、调序与本地持久化）
+struct QueuedPodcastEpisode: Identifiable, Codable, Equatable {
+    var id: UUID
+    var subscriptionID: UUID
+    var podcastName: String
+    var episode: Episode
+    var addedAt: Date
+
+    init(
+        id: UUID = UUID(),
+        subscriptionID: UUID,
+        podcastName: String,
+        episode: Episode,
+        addedAt: Date = Date()
+    ) {
+        self.id = id
+        self.subscriptionID = subscriptionID
+        self.podcastName = podcastName
+        self.episode = episode
+        self.addedAt = addedAt
+    }
+
+    var uniqueEpisodeKey: String {
+        "\(subscriptionID.uuidString)|\(episode.id)"
+    }
+}
+
+/// 播客播放历史记录条目（本地持久化，按最近播放时间倒序展示）
+struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
+    var id: UUID
+    var subscriptionID: UUID
+    var podcastName: String
+    var episode: Episode
+    var playedAt: Date
+    var completed: Bool
+
+    init(
+        id: UUID = UUID(),
+        subscriptionID: UUID,
+        podcastName: String,
+        episode: Episode,
+        playedAt: Date = Date(),
+        completed: Bool = false
+    ) {
+        self.id = id
+        self.subscriptionID = subscriptionID
+        self.podcastName = podcastName
+        self.episode = episode
+        self.playedAt = playedAt
+        self.completed = completed
+    }
+
+    var uniqueEpisodeKey: String {
+        "\(subscriptionID.uuidString)|\(episode.id)"
+    }
+
+    var formattedPlayedDate: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "zh_CN")
+        formatter.dateFormat = "M月d日 HH:mm"
+        return formatter.string(from: playedAt)
+    }
+}
