@@ -24,7 +24,7 @@ struct MiniPlayerBar: View {
                 .frame(height: 1)
 
             if let item = player.currentItem {
-                if player.subtitlesEnabled && shouldShowSubtitleCard(for: item) {
+                if isShowingSubtitleCard(for: item) {
                     segmentedSubtitleCard(for: item)
                     Rectangle()
                         .fill(AppTheme.borderSubtle.opacity(0.75))
@@ -61,11 +61,29 @@ struct MiniPlayerBar: View {
     }
 
     private func shouldShowSubtitleCard(for item: PlaybackItem) -> Bool {
-        if item.isLive {
-            // 电台小型字幕栏仅在开启口播字幕时显示，不再重复展示下方播放栏已有的曲目信息
-            return transcriber.isActive
+        // A failed start leaves the transcriber inactive, and the card must still show why.
+        if transcriber.isActive || transcriber.healthState.canRetry {
+            return true
         }
-        return player.hasTimedTranscript || transcriber.isActive || !player.displayedCurrentLine.isEmpty
+        return !item.isLive && (player.hasTimedTranscript || player.isLoadingTranscript)
+    }
+
+    private func isShowingSubtitleCard(for item: PlaybackItem) -> Bool {
+        player.subtitlesEnabled && shouldShowSubtitleCard(for: item)
+    }
+
+    /// Turns subtitles on or off. Recognition only runs for items without their own transcript.
+    private func toggleSubtitles(for item: PlaybackItem) {
+        if isShowingSubtitleCard(for: item) {
+            player.subtitlesEnabled = false
+            player.isSubtitleLocked = false
+            transcriber.stop()
+            return
+        }
+        player.subtitlesEnabled = true
+        if !shouldShowSubtitleCard(for: item) {
+            transcriber.toggle(for: item.url, isLive: item.isLive)
+        }
     }
 
     /// 类似 Apple Music / 播客 App 的固定 2~3 行分段字幕卡片（无快速横向滚动）
@@ -87,7 +105,15 @@ struct MiniPlayerBar: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .contentTransition(.opacity)
                         .animation(.easeInOut(duration: 0.25), value: player.displayedCurrentLine)
-                } else if transcriber.isActive {
+                } else if player.isLoadingTranscript {
+                    Text("正在加载字幕…")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                } else if player.hasTimedTranscript {
+                    Text("开始说话后显示字幕")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                } else {
                     Text(transcriber.healthState.detailText ?? transcriber.healthState.badgeTitle)
                         .font(.caption)
                         .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
@@ -173,32 +199,33 @@ struct MiniPlayerBar: View {
 
             ZStack {
                 HStack {
-                    // 打开字幕窗口（小型字幕栏显示时呈柔和高亮）
-                    let isSubtitleBarActive = player.subtitlesEnabled && shouldShowSubtitleCard(for: item)
+                    // 开关小型字幕框；点字幕框打开完整字幕页
+                    let isSubtitleBarActive = isShowingSubtitleCard(for: item)
                     Button {
-                        showingSubtitleSheet = true
+                        toggleSubtitles(for: item)
                     } label: {
                         Text("字幕")
                             .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.utilitySlate)
+                            .foregroundStyle(isSubtitleBarActive ? AppTheme.miniPlayerBackground : AppTheme.utilitySlate)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
                             .background(
                                 RoundedRectangle(cornerRadius: 7).fill(
                                     isSubtitleBarActive
-                                        ? AppTheme.utilityActiveBackground
+                                        ? AppTheme.utilitySlate
                                         : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
                                 )
                             )
                             .overlay(
                                 RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1)
                             )
+                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .onHover { isHoveringSubtitleToggle = $0 }
-                    .help("打开字幕")
-                    .accessibilityLabel("实时字幕")
+                    .accessibilityLabel("字幕")
+                    .accessibilityAddTraits(isSubtitleBarActive ? .isSelected : [])
 
                     Spacer()
 

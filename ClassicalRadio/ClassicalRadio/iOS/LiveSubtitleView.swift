@@ -227,12 +227,12 @@ struct LiveSubtitleView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// 电台与播客共用：字幕识别 / 语言 / 字幕条；自带字幕的播客不需要识别
+    /// 电台与播客共用：字幕识别 / 语言；自带字幕的播客不需要识别
     private func subtitleControlBar(for item: PlaybackItem) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
                 if item.isLive || !(player.hasTimedTranscript || player.isLoadingTranscript) {
-                    chip(transcriber.isActive ? "停止字幕识别" : "开启字幕识别", isOn: transcriber.isActive, prominent: true) {
+                    chip(transcriber.isActive ? "停止字幕识别" : "开启字幕识别", isOn: transcriber.isActive) {
                         transcriber.toggle(for: item.url, isLive: item.isLive)
                     }
 
@@ -257,11 +257,6 @@ struct LiveSubtitleView: View {
                     .accessibilityLabel("语言")
                 }
 
-                chip("字幕条", systemImage: player.subtitlesEnabled ? "checkmark" : nil, isOn: player.subtitlesEnabled) {
-                    player.subtitlesEnabled.toggle()
-                }
-                .accessibilityHint("在播放栏上方显示字幕")
-
                 if !item.isLive && player.hasTimedTranscript {
                     copyAllButton
                 }
@@ -282,29 +277,16 @@ struct LiveSubtitleView: View {
 
     private func chip(
         _ title: String,
-        systemImage: String? = nil,
         isOn: Bool,
-        prominent: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                }
-                Text(title)
-            }
-            .font(.caption.weight(.medium))
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(
-                Capsule().fill(
-                    isOn
-                        ? (prominent ? AppTheme.utilitySlate : AppTheme.utilityActiveBackground)
-                        : AppTheme.utilitySoftBackground
-                )
-            )
-            .foregroundStyle(isOn && prominent ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+            Text(title)
+                .font(.caption.weight(.medium))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(isOn ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground))
+                .foregroundStyle(isOn ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
