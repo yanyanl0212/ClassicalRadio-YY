@@ -144,20 +144,19 @@ final class LiveStreamTranscriber: ObservableObject {
 
     private static let defaultLiveDelaySeconds = 10.0
 
-    /// 仅电台直播：字幕显示延迟补偿秒数（解决独立流比 AVPlayer 播放抢跑 10~15 秒的问题），支持 UI 实时 -2s / +2s 微调
-    @Published var liveDelaySeconds: Double = {
-        let saved = UserDefaults.standard.object(forKey: "live_subtitle_delay_seconds_v1") as? Double
-        return saved ?? defaultLiveDelaySeconds
-    }() {
-        didSet {
-            let clamped = min(25.0, max(0.0, liveDelaySeconds))
-            if clamped != liveDelaySeconds {
-                liveDelaySeconds = clamped
-                return
-            }
-            UserDefaults.standard.set(clamped, forKey: "live_subtitle_delay_seconds_v1")
-        }
+    private static let liveDelaysKey = "live_subtitle_delays_v2"
+    private static let liveDelayRange = 0.0...25.0
+    static let liveDelayStep = 0.5
+
+    /// 仅电台直播：字幕比识别晚多少秒显示。每个电台各记各的，因为播放器落后直播的秒数各台不同
+    @Published private(set) var liveDelaySeconds = defaultLiveDelaySeconds
+
+    var liveDelayText: String {
+        String(format: "%.1fs", liveDelaySeconds)
     }
+
+    var canDecreaseLiveDelay: Bool { liveDelaySeconds > Self.liveDelayRange.lowerBound }
+    var canIncreaseLiveDelay: Bool { liveDelaySeconds < Self.liveDelayRange.upperBound }
     @Published private(set) var livePendingQueueCount: Int = 0
 
     var transcriptText: String { currentSentence }
@@ -169,6 +168,8 @@ final class LiveStreamTranscriber: ObservableObject {
     var liveContextualHintsProvider: (() -> [String])?
     /// 仅电台直播使用：读取 AVPlayer 当前直播缓冲秒数（仅作参考提示）
     var livePlaybackBufferDelayProvider: (() -> Double?)?
+    /// 仅 HLS 电台直播使用：读取 AVPlayer 此刻播到哪里，识别那一路据此对齐
+    var liveHLSPlayerPointProvider: (() -> HLSPlayerPoint?)?
 
     /// Called when recognition needs the audio of the current episode in `PodcastAudioCache`.
     var onPodcastAudioNeeded: (() -> Void)?
@@ -270,19 +271,34 @@ final class LiveStreamTranscriber: ObservableObject {
     }
 
     func adjustLiveDelay(by delta: Double) {
-        liveDelaySeconds = min(25.0, max(0.0, (liveDelaySeconds + delta).rounded()))
+        setLiveDelay(liveDelaySeconds + delta)
         flushMaturedLiveCaptions()
     }
 
-    func autoCalibrateLiveDelay() {
-        // The HLS stream already runs a fixed time ahead of the player.
-        let isHLS = currentURL.map(isHLSStream) ?? false
-        if !isHLS, let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer.isFinite, buffer >= 1.0 {
-            liveDelaySeconds = min(22.0, max(2.0, (buffer + 1.0).rounded()))
-        } else {
-            liveDelaySeconds = Self.defaultLiveDelaySeconds
+    /// Works the delay out for the station that is playing. Returns false when the player cannot tell yet.
+    @discardableResult
+    func autoCalibrateLiveDelay() -> Bool {
+        guard let url = currentURL, currentIsLive else { return false }
+        if isHLSStream(url) {
+            // The HLS stream runs a fixed time ahead of the player, so lining it up again is the calibration.
+            setLiveDelay(Self.defaultLiveDelaySeconds)
+            hlsPosition = nil
+            resetForSeekOrRateChange()
+            return true
         }
+        guard let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer.isFinite, buffer >= 1.0 else { return false }
+        setLiveDelay(min(22.0, max(2.0, buffer + 1.0)))
         flushMaturedLiveCaptions()
+        return true
+    }
+
+    private func setLiveDelay(_ seconds: Double) {
+        let stepped = (seconds / Self.liveDelayStep).rounded() * Self.liveDelayStep
+        liveDelaySeconds = min(Self.liveDelayRange.upperBound, max(Self.liveDelayRange.lowerBound, stepped))
+        guard let url = currentURL else { return }
+        var delays = UserDefaults.standard.dictionary(forKey: Self.liveDelaysKey) as? [String: Double] ?? [:]
+        delays[url.absoluteString] = liveDelaySeconds
+        UserDefaults.standard.set(delays, forKey: Self.liveDelaysKey)
     }
 
     /// 音频暂停时挂起识别管线并更新健康状态，不消耗多余识别额度
@@ -336,11 +352,15 @@ final class LiveStreamTranscriber: ObservableObject {
         hlsPosition = nil
         if isLive {
             liveStationSessionID = UUID()
-            // 仅在首次未保存用户偏好时，参考 AVPlayer 直播缓冲自动初始化延迟
-            if !isHLSStream(url),
-               UserDefaults.standard.object(forKey: "live_subtitle_delay_seconds_v1") == nil,
-               let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer >= 2.0 {
-                liveDelaySeconds = min(20.0, max(4.0, (buffer + 1.0).rounded()))
+            let delays = UserDefaults.standard.dictionary(forKey: Self.liveDelaysKey) as? [String: Double]
+            if let saved = delays?[url.absoluteString] {
+                liveDelaySeconds = saved
+            } else {
+                // First time on this station. If the player cannot tell yet, nothing is saved and the next start tries again.
+                liveDelaySeconds = Self.defaultLiveDelaySeconds
+                if !isHLSStream(url) {
+                    autoCalibrateLiveDelay()
+                }
             }
         }
 
@@ -613,6 +633,7 @@ final class LiveStreamTranscriber: ObservableObject {
         let stream = HLSAudioStream(
             url: url,
             leadSeconds: Self.defaultLiveDelaySeconds,
+            playerPoint: liveHLSPlayerPointProvider?(),
             resumeAt: hlsPosition,
             onData: { [weak self, weak decoder] data, position in
                 decoder?.appendData(data)

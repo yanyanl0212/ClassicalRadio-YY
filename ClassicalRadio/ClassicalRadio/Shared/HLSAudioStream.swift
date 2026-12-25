@@ -22,6 +22,8 @@ enum HLSPlaylist: Equatable {
         let sequence: Int
         let url: URL
         let duration: Double
+        /// When the station says this segment was on air. Many stations do not say.
+        var date: Date?
     }
 
     case master(URL)
@@ -37,6 +39,7 @@ enum HLSPlaylist: Equatable {
         var targetDuration = 0.0
         var pendingBandwidth: Int?
         var pendingDuration: Double?
+        var nextDate: Date?
 
         for line in lines where !line.isEmpty {
             if let value = line.value(after: "#EXT-X-MEDIA-SEQUENCE:") {
@@ -47,6 +50,8 @@ enum HLSPlaylist: Equatable {
                 pendingBandwidth = bandwidth(in: value)
             } else if let value = line.value(after: "#EXTINF:") {
                 pendingDuration = Double(value.prefix { $0 != "," })
+            } else if let value = line.value(after: "#EXT-X-PROGRAM-DATE-TIME:") {
+                nextDate = date(from: value)
             } else if let value = line.value(after: "#EXT-X-KEY:"), !value.contains("METHOD=NONE") {
                 throw HLSError.unsupportedFormat
             } else if line.hasPrefix("#EXT-X-MAP:") {
@@ -59,8 +64,9 @@ enum HLSPlaylist: Equatable {
                 if let bandwidth = pendingBandwidth {
                     variants.append((bandwidth, url))
                 } else if let duration = pendingDuration, duration > 0 {
-                    segments.append(Segment(sequence: sequence, url: url, duration: duration))
+                    segments.append(Segment(sequence: sequence, url: url, duration: duration, date: nextDate))
                     sequence += 1
+                    nextDate = nextDate?.addingTimeInterval(duration)
                 }
                 pendingBandwidth = nil
                 pendingDuration = nil
@@ -72,6 +78,17 @@ enum HLSPlaylist: Equatable {
             return .master(variant.url)
         }
         return .media(segments, targetDuration: targetDuration)
+    }
+
+    private static func date(from text: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        for options: ISO8601DateFormatter.Options in [[.withInternetDateTime, .withFractionalSeconds], [.withInternetDateTime]] {
+            formatter.formatOptions = options
+            if let date = formatter.date(from: text) {
+                return date
+            }
+        }
+        return nil
     }
 
     private static func bandwidth(in attributes: String) -> Int {
@@ -205,6 +222,14 @@ enum HLSSegmentParser {
     }
 }
 
+/// Where AVPlayer was in a live HLS stream at one moment.
+struct HLSPlayerPoint: Equatable {
+    /// System uptime when this was read.
+    let at: TimeInterval
+    /// The station's own time for what the player was playing.
+    let date: Date
+}
+
 /// Downloads a live HLS radio stream and emits AAC at playback speed, like a plain AAC stream does.
 final class HLSAudioStream {
     /// The next audio to emit and when. Pass it to a new stream to continue without a gap.
@@ -223,11 +248,12 @@ final class HLSAudioStream {
     private static let maxLagSeconds = 10.0
     /// An older playlist from another CDN server can end this many segments early.
     private static let maxStaleSegments = 3
-    /// AVPlayer plays this many target durations behind the end of the playlist.
+    /// Where AVPlayer plays when nothing better is known: this many target durations behind the end of the playlist.
     private static let playerHoldBackSegments = 3.0
 
     private let url: URL
     private let leadSeconds: Double
+    private let playerPoint: HLSPlayerPoint?
     private let resumePosition: Position?
     private let fetch: Fetch
     private let now: () -> TimeInterval
@@ -240,6 +266,7 @@ final class HLSAudioStream {
     init(
         url: URL,
         leadSeconds: Double,
+        playerPoint: HLSPlayerPoint? = nil,
         resumeAt resumePosition: Position? = nil,
         fetch: @escaping Fetch = HLSAudioStream.fetchOverHTTP,
         now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime },
@@ -249,6 +276,7 @@ final class HLSAudioStream {
     ) {
         self.url = url
         self.leadSeconds = leadSeconds
+        self.playerPoint = playerPoint
         self.resumePosition = resumePosition
         self.fetch = fetch
         self.now = now
@@ -275,13 +303,24 @@ final class HLSAudioStream {
         task = nil
     }
 
-    /// Picks the segment closest to `leadSeconds` ahead of AVPlayer. `dueAt` corrects the difference.
+    /// Starts `leadSeconds` ahead of AVPlayer. With the station's own times this is exact:
+    /// it waits for the next segment that starts there. Without them it assumes where the player is
+    /// and picks the closest segment, and `dueAt` corrects the difference. That can be seconds off.
     static func startPosition(
         in segments: [HLSPlaylist.Segment],
         targetDuration: Double,
         leadSeconds: Double,
+        playerPoint: HLSPlayerPoint? = nil,
         now: TimeInterval
     ) -> Position? {
+        if let point = playerPoint {
+            let wanted = point.date.addingTimeInterval(now - point.at + leadSeconds)
+            for segment in segments {
+                if let date = segment.date, date >= wanted {
+                    return Position(sequence: segment.sequence, frame: 0, dueAt: now + date.timeIntervalSince(wanted))
+                }
+            }
+        }
         let wantedDistance = playerHoldBackSegments * targetDuration - leadSeconds
         var distance = 0.0
         var best: (sequence: Int, offset: Double)?
@@ -314,7 +353,7 @@ final class HLSAudioStream {
                 position = nil
             }
             guard let current = position ?? Self.startPosition(
-                in: segments, targetDuration: targetDuration, leadSeconds: leadSeconds, now: now()
+                in: segments, targetDuration: targetDuration, leadSeconds: leadSeconds, playerPoint: playerPoint, now: now()
             ), let segment = segments.first(where: { $0.sequence == current.sequence }) else {
                 try await sleep(Self.pollSeconds)
                 continue

@@ -18,8 +18,31 @@ final class HLSPlaylistTests: XCTestCase {
 
         XCTAssertEqual(playlist, .media([
             .init(sequence: 41, url: URL(string: "https://cdn.example/a.aac")!, duration: 7.01),
-            .init(sequence: 42, url: URL(string: "https://radio.example/live/b.ts?token=1")!, duration: 6.4)
+            .init(sequence: 42, url: URL(string: "https://radio.example/live/b.ts?token=1")!, duration: 6.4,
+                  date: Date(timeIntervalSince1970: 1_798_174_020.817))
         ], targetDuration: 8))
+    }
+
+    func testHLSPlaylist_Parse_ReadsWhenSegmentsWereOnAir() throws {
+        let text = """
+        #EXTM3U
+        #EXT-X-TARGETDURATION:6
+        #EXT-X-MEDIA-SEQUENCE:7
+        #EXT-X-PROGRAM-DATE-TIME:2025-12-08T10:00:00.500Z
+        #EXTINF:6.4,
+        a.ts
+        #EXTINF:6.4,
+        b.ts
+        #EXT-X-PROGRAM-DATE-TIME:2025-12-08T10:00:20+00:00
+        #EXTINF:6.4,
+        c.ts
+        """
+
+        guard case .media(let segments, _) = try HLSPlaylist.parse(text, baseURL: baseURL) else {
+            return XCTFail("want a media playlist")
+        }
+
+        XCTAssertEqual(segments.map { $0.date?.timeIntervalSince1970 }, [1_765_188_000.5, 1_765_188_006.9, 1_765_188_020])
     }
 
     func testHLSPlaylist_Parse_WindowsLineEndings() throws {
@@ -149,6 +172,33 @@ final class HLSAudioStreamTests: XCTestCase {
             )
         }
         XCTAssertNil(HLSAudioStream.startPosition(in: [], targetDuration: 6, leadSeconds: 10, now: 100))
+    }
+
+    func testHLSAudioStream_StartPosition_FollowsThePlayer() {
+        let onAir = Date(timeIntervalSince1970: 1_000)
+        let dated = makeSegments(10...14).enumerated().map { index, segment in
+            HLSPlaylist.Segment(
+                sequence: segment.sequence, url: segment.url, duration: segment.duration,
+                date: onAir.addingTimeInterval(Double(index) * 6)
+            )
+        }
+        // Read 2 s ago, so the player is now at second 5 of the playlist.
+        let player = HLSPlayerPoint(at: 98, date: onAir.addingTimeInterval(3))
+        let cases: [(name: String, segments: [HLSPlaylist.Segment], lead: Double, want: HLSAudioStream.Position)] = [
+            ("When_StationTellsTime_Then_WaitsForTheSegmentThatStartsThere", dated, 10, .init(sequence: 13, frame: 0, dueAt: 103)),
+            ("When_LeadEndsOnSegment_Then_StartsNow", dated, 7, .init(sequence: 12, frame: 0, dueAt: 100)),
+            ("When_LeadIsPastThePlaylist_Then_AssumesWhereThePlayerIs", dated, 40, .init(sequence: 14, frame: 0, dueAt: 72)),
+            ("When_StationTellsNoTime_Then_AssumesWhereThePlayerIs", makeSegments(10...14), 6, .init(sequence: 13, frame: 0, dueAt: 100))
+        ]
+        for testCase in cases {
+            XCTAssertEqual(
+                HLSAudioStream.startPosition(
+                    in: testCase.segments, targetDuration: 6, leadSeconds: testCase.lead, playerPoint: player, now: 100
+                ),
+                testCase.want,
+                testCase.name
+            )
+        }
     }
 
     func testHLSAudioStream_Start_EmitsSegmentsInOrderAtPlaybackSpeed() async {

@@ -137,6 +137,10 @@ final class AudioPlayerManager: ObservableObject {
             }
             return nil
         }
+        transcriber.liveHLSPlayerPointProvider = { [weak self] in
+            guard let self, self.currentItem?.isLive == true, let date = self.player?.currentItem?.currentDate() else { return nil }
+            return HLSPlayerPoint(at: ProcessInfo.processInfo.systemUptime, date: date)
+        }
         transcriber.onPodcastAudioNeeded = { [weak self] in
             guard case .episode(let subscriptionID, let podcastName, let episode) = self?.currentItem else { return }
             PodcastDownloadStore.shared.download(

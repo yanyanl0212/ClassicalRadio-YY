@@ -626,7 +626,7 @@ struct LiveSubtitleView: View {
                     ProgressView()
                         .controlSize(.small)
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("已捕获口播，正在对齐播放延迟（\(Int(transcriber.liveDelaySeconds))s）…")
+                        Text("已捕获口播，正在对齐播放延迟（\(transcriber.liveDelayText)）…")
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(AppTheme.textPrimary)
                         Text("若觉得字幕偏快或偏慢，可用上方「-2s / +2s」实时微调同步。")
@@ -659,16 +659,16 @@ struct LiveSubtitleView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
 
-            Text("同步延迟：\(Int(transcriber.liveDelaySeconds))s")
+            Text("同步延迟：\(transcriber.liveDelayText)")
                 .font(.caption.monospacedDigit().weight(.medium))
                 .foregroundStyle(.secondary)
 
             Spacer()
 
             Button {
-                transcriber.adjustLiveDelay(by: -2)
+                transcriber.adjustLiveDelay(by: -LiveStreamTranscriber.liveDelayStep)
             } label: {
-                Text("-2s")
+                Text("-0.5s")
                     .font(.caption.monospacedDigit().weight(.semibold))
                     .foregroundStyle(AppTheme.utilitySlate)
                     .padding(.horizontal, 9)
@@ -676,13 +676,13 @@ struct LiveSubtitleView: View {
                     .background(Capsule().fill(AppTheme.utilitySoftBackground))
             }
             .buttonStyle(.plain)
-            .disabled(transcriber.liveDelaySeconds <= 0)
-            .help("字幕偏慢时点此提前 2 秒")
+            .disabled(!transcriber.canDecreaseLiveDelay)
+            .help("字幕偏慢时点此提前 0.5 秒")
 
             Button {
-                transcriber.adjustLiveDelay(by: 2)
+                transcriber.adjustLiveDelay(by: LiveStreamTranscriber.liveDelayStep)
             } label: {
-                Text("+2s")
+                Text("+0.5s")
                     .font(.caption.monospacedDigit().weight(.semibold))
                     .foregroundStyle(AppTheme.utilitySlate)
                     .padding(.horizontal, 9)
@@ -690,8 +690,8 @@ struct LiveSubtitleView: View {
                     .background(Capsule().fill(AppTheme.utilitySoftBackground))
             }
             .buttonStyle(.plain)
-            .disabled(transcriber.liveDelaySeconds >= 25)
-            .help("字幕抢跑偏快时点此延后 2 秒")
+            .disabled(!transcriber.canIncreaseLiveDelay)
+            .help("字幕抢跑偏快时点此延后 0.5 秒")
 
             Button {
                 transcriber.autoCalibrateLiveDelay()
