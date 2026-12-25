@@ -13,13 +13,13 @@
 | `ClassicalRadioApp.swift` | App 入口、窗口尺寸与全局设计色板 `AppTheme` |
 | `Models.swift` | 订阅、单集、播放项、队列与历史数据结构 |
 | `SubscriptionStore.swift` | 订阅持久化（`UserDefaults`）、预置源初始化、每个电台的字幕语言 |
-| `StationCatalog.swift` | 内置电台的介绍与默认语言、`TEST_STATIONS` 测试电台 |
+| `StationCatalog.swift` | 内置电台的介绍与默认语言、`TEST_STATIONS` 测试电台与测试播客 |
 | `AudioPlayerManager.swift` | `AVPlayer` 播放核心、ICY 元数据、后台/锁屏控制、睡眠定时、播客队列与续播 |
 | `LiveStreamTranscriber.swift` | `Speech` 实时语音识别、句子级防抖、电台延迟补偿 |
 | `HLSAudioStream.swift` | 按播放速度读取 HLS 电台的音频，供识别和录音使用 |
 | `RadioRecorder.swift` | 电台录音，直接保存电台原始音频流 |
 | `PodcastAudioCache.swift` | 播客音频文件缓存，超过上限时删最久没用的 |
-| `PodcastDownloads.swift` | 单集下载、进度与已下载列表 |
+| `PodcastDownloads.swift` | 单集下载、进度与已下载列表；语音识别要用的音频也从这里下载 |
 | `TranscriptParser.swift` / `RSSParser.swift` | 官方字幕（SRT / VTT / JSON）与播客 RSS 解析 |
 | `TrackFavorites.swift` / `EpisodeFavorites.swift` | 收藏曲目（含 Apple Music 匹配）与收藏单集 |
 | `PodcastEpisodesView.swift` / `AddSubscriptionView.swift` | 两边共用的单集列表、播放列表与添加页面 |
