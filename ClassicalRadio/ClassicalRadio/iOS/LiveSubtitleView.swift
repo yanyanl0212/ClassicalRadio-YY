@@ -13,6 +13,7 @@ struct LiveSubtitleView: View {
     private static let browseTimeout = Duration.seconds(4)
 
     @State private var copiedFeedback = false
+    @State private var isSentenceCopied = false
     @State private var copiedHistoryListFeedback = false
     @State private var subtitleSortNewestFirst = true
     /// 播客字幕窗口内的独立进度条拖拽状态
@@ -83,6 +84,18 @@ struct LiveSubtitleView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .bottom) {
+            if isSentenceCopied {
+                Label("已复制", systemImage: "checkmark")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.surfaceBackground)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 10)
+                    .background(Capsule().fill(AppTheme.utilitySlate))
+                    .padding(.bottom, 24)
+                    .transition(.opacity)
+            }
+        }
         .tint(AppTheme.utilitySlate)
     }
 
@@ -449,6 +462,7 @@ struct LiveSubtitleView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 2)
             .contentShape(Rectangle())
+            .contextMenu { sentenceMenu(text: cue.text, seekTime: cue.startTime) }
             .id(cue.id)
             .animation(.easeInOut(duration: 0.25), value: isActive)
     }
@@ -545,7 +559,7 @@ struct LiveSubtitleView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
                                 .lineLimit(2)
-                                .textSelection(.enabled)
+                                .contextMenu { sentenceMenu(text: previousText, seekTime: nil) }
                         }
 
                         if !currentText.isEmpty {
@@ -553,7 +567,7 @@ struct LiveSubtitleView: View {
                                 .font(.title3.weight(.semibold))
                                 .foregroundStyle(AppTheme.textPrimary)
                                 .lineSpacing(4)
-                                .textSelection(.enabled)
+                                .contextMenu { sentenceMenu(text: currentText, seekTime: nil) }
                                 .contentTransition(.opacity)
                                 .animation(.easeInOut(duration: 0.2), value: currentText)
                         }
@@ -569,7 +583,7 @@ struct LiveSubtitleView: View {
                 Divider()
             }
 
-            historyListView(items: transcriber.history, allowSeek: true)
+            historyListView(items: transcriber.history)
         }
     }
 
@@ -749,15 +763,17 @@ struct LiveSubtitleView: View {
                             Text(verbatim: entry.text)
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
-                                .textSelection(.enabled)
                                 .multilineTextAlignment(.leading)
 
                             Text(entry.sourceLabel)
                                 .font(.caption2)
                                 .foregroundStyle(.secondary.opacity(0.75))
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.vertical, 3)
+                    .contentShape(Rectangle())
+                    .contextMenu { sentenceMenu(text: entry.text, seekTime: nil) }
                 }
                 .listStyle(.plain)
             }
@@ -808,14 +824,14 @@ struct LiveSubtitleView: View {
                                 .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
                                 .lineSpacing(5)
                                 .lineLimit(2)
-                                .textSelection(.enabled)
+                                .contextMenu { sentenceMenu(text: previousSpeech, seekTime: nil) }
                         }
 
                         Text(verbatim: activeSpeech)
                             .font(.title3.weight(.semibold))
                             .foregroundStyle(AppTheme.textPrimary)
                             .lineSpacing(7)
-                            .textSelection(.enabled)
+                            .contextMenu { sentenceMenu(text: activeSpeech, seekTime: nil) }
                             .contentTransition(.opacity)
                             .animation(.easeInOut(duration: 0.25), value: activeSpeech)
                     }
@@ -923,12 +939,12 @@ struct LiveSubtitleView: View {
 
     // MARK: - 识别健康状态徽标
 
-    // MARK: - 播客实时转写历史记录列表（支持点击任意一句跳转回听）
+    // MARK: - 播客实时转写历史记录列表（长按任意一句复制或跳转回听）
 
-    private func historyListView(items: [SubtitleHistoryItem], allowSeek: Bool) -> some View {
+    private func historyListView(items: [SubtitleHistoryItem]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(allowSeek ? "字幕历史记录（点击任意一句跳转回听）" : "字幕历史记录")
+                Text("字幕历史记录（长按可复制或回听）")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -951,36 +967,49 @@ struct LiveSubtitleView: View {
                 Spacer()
             } else {
                 List(items.reversed()) { entry in
-                    Button {
-                        if allowSeek, let seekTime = entry.seekTime {
-                            player.seek(to: seekTime)
-                        }
-                    } label: {
-                        HStack(alignment: .top, spacing: 12) {
-                            Text(entry.timestampLabel)
-                                .font(.caption.monospacedDigit())
-                                .foregroundStyle(allowSeek && entry.seekTime != nil ? AppTheme.utilitySlate : AppTheme.textSecondary)
-                                .padding(.top, 2)
-                                .frame(minWidth: 52, alignment: .leading)
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(entry.timestampLabel)
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(entry.seekTime != nil ? AppTheme.utilitySlate : AppTheme.textSecondary)
+                            .padding(.top, 2)
+                            .frame(minWidth: 52, alignment: .leading)
 
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(verbatim: entry.text)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                    .textSelection(.enabled)
-                                    .multilineTextAlignment(.leading)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: entry.text)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .multilineTextAlignment(.leading)
 
-                                Text(entry.sourceLabel)
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                            }
+                            Text(entry.sourceLabel)
+                                .font(.caption2)
+                                .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
                         }
-                        .padding(.vertical, 3)
-                        .contentShape(Rectangle())
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.vertical, 3)
+                    .contentShape(Rectangle())
+                    .contextMenu { sentenceMenu(text: entry.text, seekTime: entry.seekTime) }
                 }
                 .listStyle(.plain)
+            }
+        }
+    }
+
+    /// Live radio passes no seek time, because it cannot go back.
+    @ViewBuilder
+    private func sentenceMenu(text: String, seekTime: Double?) -> some View {
+        Button {
+            copySentence(text)
+        } label: {
+            Label("复制这句", systemImage: "doc.on.doc")
+        }
+
+        if let seekTime {
+            Button {
+                stopBrowsing()
+                player.seek(to: seekTime)
+            } label: {
+                Label("从这里播放", systemImage: "play.fill")
             }
         }
     }
@@ -1032,6 +1061,14 @@ struct LiveSubtitleView: View {
         copiedFeedback = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
             copiedFeedback = false
+        }
+    }
+
+    private func copySentence(_ text: String) {
+        writeToClipboard(text)
+        withAnimation { isSentenceCopied = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            withAnimation { isSentenceCopied = false }
         }
     }
 
