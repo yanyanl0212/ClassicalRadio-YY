@@ -177,6 +177,8 @@ struct TrackHistoryList: View {
         let detail = [track.artist, shownStationID == nil ? entry.stationName : nil]
             .compactMap { $0 }
             .joined(separator: " · ")
+        // Known only for rows opened before. Looking every row up ahead would be a request per row.
+        let isMissing = favorites.appleMusicLookup(for: entry.title)?.level == .searchFallback
 
         return HStack(spacing: 10) {
             Text(Self.timeFormatter.string(from: entry.timestamp))
@@ -187,26 +189,41 @@ struct TrackHistoryList: View {
                 Text(verbatim: track.title)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(2)
                 if !detail.isEmpty {
                     Text(verbatim: detail)
                         .font(.caption)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
+                if isMissing {
+                    Text("点过，没找到")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
+                }
             }
-            .lineLimit(2)
             .frame(maxWidth: .infinity, alignment: .leading)
 
             Button {
                 openInAppleMusic(entry)
             } label: {
-                AppleMusicBadge(size: 20)
+                Group {
+                    if isMissing {
+                        Image(systemName: "magnifyingglass")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .frame(width: 20, height: 20)
+                            .background(RoundedRectangle(cornerRadius: 5.5, style: .continuous).fill(AppTheme.utilitySoftBackground))
+                    } else {
+                        AppleMusicBadge(size: 20)
+                    }
+                }
                     .opacity(openingAppleMusicID == entry.id ? 0.35 : 1)
                     .frame(width: 34, height: 40)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
             .disabled(openingAppleMusicID == entry.id)
-            .accessibilityLabel("在 Apple Music 中打开")
+            .accessibilityLabel(isMissing ? "去 Apple Music 搜" : "在 Apple Music 中打开")
 
             Button {
                 favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
