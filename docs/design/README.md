@@ -157,3 +157,28 @@
 - `e3ea455` feat(ios): drop the count and source tag from the subtitle pages
 
 </details>
+
+## 第十一轮：「我的」分组、关于和反馈、Apple Music、字幕语言
+
+![第十一轮：「我的」分组、关于和反馈、Apple Music、字幕语言](round-11.png)
+
+更新记录：听电台、听播客、字幕、我的
+
+<details><summary>提交</summary>
+
+- `1dc9103` feat(ios): group the Mine page and list podcasts heard
+- `5a1927c` feat(ios): show and choose the subtitle language where it matters
+- `fd37be8` feat(ios): add the about page with backup, restore and feedback
+- `42204fb` feat(ios): make the way to Apple Music easy to see
+- `cf51bb1` fix: send AirPlay as audio, not as video
+
+</details>
+
+## 下一轮想做的
+
+还没设计，先记在这里。
+
+- 个性化：App 的背景可以换颜色或图片。
+- 整理界面上的文字，去掉技术词。
+- 电台录音可以单独存到手机外面。
+- 识曲：要付费开发者账号才能开通。
