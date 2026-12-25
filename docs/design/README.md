@@ -189,6 +189,22 @@
 
 </details>
 
+## 第十二轮：回到上次听的、图标、播客介绍、识曲入口
+
+![第十二轮：回到上次听的、图标、播客介绍、识曲入口](round-12.png)
+
+更新记录：听电台、听播客、我的
+
+<details><summary>提交</summary>
+
+- `621982b` refactor: gather the music code in one folder
+- `d464891` feat: show the app icon on the lock screen card and the about page
+- `3e59a7b` feat(ios): put the way back to the last station or episode in the player bar
+- `8cb1aa1` feat(ios): introduce each podcast in its own words
+- `0d45989` feat(ios): offer to name the piece where a station does not
+
+</details>
+
 ## 下一轮想做的
 
 还没设计，先记在这里。
@@ -196,6 +212,8 @@
 - 个性化：App 的背景可以换颜色或图片。
 - 整理界面上的文字，去掉技术词。
 - 电台录音可以单独存到手机外面。
-- 识曲：要付费开发者账号才能开通。
+- 识曲：入口已经有了，要付费开发者账号才能开通。
+- 字幕和声音对齐：每个电台需要的延迟从 2 秒到 20 秒不等，现在所有台共用一个数。改成 App 自己一直算。调研结果在第十二轮的图里。
+- 封面：电台或节目有自己的封面就用自己的，没有才用 App 的图标。
 - 上架前查清苹果对 Apple Music 图标的使用规定。现在的红色音符是自己画的。
 - App 只能在美国区的 Apple Music 里找曲子，少数曲子中国区没有，跳过去会说「内容不可用」。
