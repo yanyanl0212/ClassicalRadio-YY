@@ -378,6 +378,23 @@ struct ContentView: View {
                                 }
                             }
                         }
+
+                        if !StationCatalog.testPodcasts.isEmpty {
+                            Section("测试播客") {
+                                ForEach(StationCatalog.testPodcasts) { test in
+                                    let isCurrent = player.currentItem?.subscriptionID == test.id
+                                    NavigationLink(value: test.station) {
+                                        SubscriptionRow(
+                                            subscription: test.station,
+                                            detail: test.purpose,
+                                            isCurrent: isCurrent,
+                                            isPlaying: player.isPlaying
+                                        )
+                                    }
+                                    .listRowBackground(isCurrent ? AppTheme.podcastRowHighlight : nil)
+                                }
+                            }
+                        }
                     }
                     .listStyle(.insetGrouped)
                     .contentMargins(.top, 8, for: .scrollContent)

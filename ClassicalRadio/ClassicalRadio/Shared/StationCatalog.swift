@@ -8,7 +8,7 @@ struct StationInfo {
     var sendsTrackTitles: Bool?
 }
 
-/// A real station for checking a feature by hand.
+/// A real station or podcast for checking a feature by hand.
 struct TestStation: Identifiable {
     let station: Subscription
     let purpose: String
@@ -40,6 +40,34 @@ enum StationCatalog {
             TestStation(
                 station: Subscription(name: "WQXR New York", urlString: "https://stream.wqxr.org/wqxr", type: .radio),
                 purpose: "测曲名和人声 · 英语 · MP3"
+            )
+        ]
+        #else
+        return []
+        #endif
+    }()
+
+    /// Same flag as `testStations`. The IDs are fixed so progress and downloads still match after a restart.
+    static let testPodcasts: [TestStation] = {
+        #if TEST_STATIONS
+        return [
+            TestStation(
+                station: Subscription(
+                    id: UUID(uuidString: "7E570000-0000-0000-0000-000000000001")!,
+                    name: "Podnews Daily",
+                    urlString: "https://podnews.net/rss",
+                    type: .podcast
+                ),
+                purpose: "自带字幕 · 英语 · 每集约 3 分钟"
+            ),
+            TestStation(
+                station: Subscription(
+                    id: UUID(uuidString: "7E570000-0000-0000-0000-000000000002")!,
+                    name: "6 Minute English",
+                    urlString: "https://podcasts.files.bbci.co.uk/p02pc9tn.rss",
+                    type: .podcast
+                ),
+                purpose: "没有字幕，测识别 · 英语 · 每集约 6 分钟"
             )
         ]
         #else
