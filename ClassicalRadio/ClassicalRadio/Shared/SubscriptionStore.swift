@@ -68,6 +68,7 @@ final class SubscriptionStore: ObservableObject {
 
     func subscription(id: UUID) -> Subscription? {
         subscriptions.first { $0.id == id }
+            ?? StationCatalog.testStations.first { $0.id == id }?.station
     }
 
     /// The user's choice, then the preset for built-in stations, then English.

@@ -8,7 +8,45 @@ struct StationInfo {
     var sendsTrackTitles: Bool?
 }
 
+/// A real station for checking a feature by hand.
+struct TestStation: Identifiable {
+    let station: Subscription
+    let purpose: String
+
+    var id: UUID { station.id }
+}
+
 enum StationCatalog {
+    /// Empty unless the app is built with the TEST_STATIONS flag. A plain debug build does not show them.
+    static let testStations: [TestStation] = {
+        #if TEST_STATIONS
+        return [
+            TestStation(
+                station: Subscription(
+                    name: "BBC World Service",
+                    urlString: "https://as-hls-ww-live.akamaized.net/pool_87948813/live/ww/bbc_world_service/bbc_world_service.isml/bbc_world_service-audio=96000.norewind.m3u8",
+                    type: .radio
+                ),
+                purpose: "测人声字幕 · 英语 · HLS"
+            ),
+            TestStation(
+                station: Subscription(
+                    name: "Radio Swiss Classic",
+                    urlString: "https://stream.srg-ssr.ch/m/rsc_de/mp3_128",
+                    type: .radio
+                ),
+                purpose: "测曲名 · 德语 · MP3"
+            ),
+            TestStation(
+                station: Subscription(name: "WQXR New York", urlString: "https://stream.wqxr.org/wqxr", type: .radio),
+                purpose: "测曲名和人声 · 英语 · MP3"
+            )
+        ]
+        #else
+        return []
+        #endif
+    }()
+
     static func info(for urlString: String) -> StationInfo? {
         infoByURL[urlString.lowercased()]
     }
@@ -58,6 +96,10 @@ enum StationCatalog {
             ("https://live.amperwave.net/direct/audacy-wfanamaac-imc", StationInfo(
                 summary: "纽约的体育谈话台，讨论本地球队和比赛。",
                 language: .english
+            )),
+            ("https://as-hls-ww-live.akamaized.net/pool_87948813/live/ww/bbc_world_service/bbc_world_service.isml/bbc_world_service-audio=96000.norewind.m3u8", StationInfo(
+                summary: "英国广播公司（BBC）的国际台，以新闻和谈话节目为主。",
+                language: .englishUK
             )),
             ("https://feeds.fireside.fm/shengdongjixi/rss", StationInfo(summary: nil, language: .chinese))
         ]

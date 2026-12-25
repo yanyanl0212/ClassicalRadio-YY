@@ -65,32 +65,7 @@ struct ContentView: View {
                 } else {
                     List {
                         ForEach(items) { subscription in
-                            let isCurrent = player.currentItem?.subscriptionID == subscription.id
-                            HStack(spacing: 4) {
-                                Button {
-                                    player.playLive(subscription: subscription)
-                                } label: {
-                                    SubscriptionRow(
-                                        subscription: subscription,
-                                        isCurrent: isCurrent,
-                                        isPlaying: player.isPlaying
-                                    )
-                                }
-                                .buttonStyle(.plain)
-
-                                Button {
-                                    stationInfo = subscription
-                                } label: {
-                                    Image(systemName: "info.circle")
-                                        .font(.system(size: 18))
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                        .frame(width: 40, height: 44)
-                                        .contentShape(Rectangle())
-                                }
-                                .buttonStyle(.plain)
-                                .accessibilityLabel("电台介绍：\(subscription.name)")
-                            }
-                            .listRowBackground(isCurrent ? AppTheme.radioRowHighlight : nil)
+                            radioRow(for: subscription)
                             .contextMenu {
                                 Button(role: .destructive) {
                                     store.delete(subscription)
@@ -101,6 +76,14 @@ struct ContentView: View {
                         }
                         .onDelete { offsets in
                             store.delete(from: items, at: offsets)
+                        }
+
+                        if !StationCatalog.testStations.isEmpty {
+                            Section("测试电台") {
+                                ForEach(StationCatalog.testStations) { test in
+                                    radioRow(for: test.station, detail: test.purpose)
+                                }
+                            }
                         }
                     }
                     .listStyle(.insetGrouped)
@@ -121,6 +104,37 @@ struct ContentView: View {
                 }
             }
         }
+    }
+
+    private func radioRow(for subscription: Subscription, detail: String? = nil) -> some View {
+        let isCurrent = player.currentItem?.subscriptionID == subscription.id
+
+        return HStack(spacing: 4) {
+            Button {
+                player.playLive(subscription: subscription)
+            } label: {
+                SubscriptionRow(
+                    subscription: subscription,
+                    detail: detail,
+                    isCurrent: isCurrent,
+                    isPlaying: player.isPlaying
+                )
+            }
+            .buttonStyle(.plain)
+
+            Button {
+                stationInfo = subscription
+            } label: {
+                Image(systemName: "info.circle")
+                    .font(.system(size: 18))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 40, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("电台介绍：\(subscription.name)")
+        }
+        .listRowBackground(isCurrent ? AppTheme.radioRowHighlight : nil)
     }
 
     private var podcastTab: some View {
@@ -269,6 +283,7 @@ struct SleepTimerMenuButton: View {
 
 private struct SubscriptionRow: View {
     let subscription: Subscription
+    var detail: String?
     let isCurrent: Bool
     let isPlaying: Bool
 
@@ -291,7 +306,7 @@ private struct SubscriptionRow: View {
                     .foregroundStyle(isCurrent ? iconColor : AppTheme.textPrimary)
                     .lineLimit(1)
 
-                Text(verbatim: subscription.hostDisplay)
+                Text(verbatim: detail ?? subscription.hostDisplay)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
                     .lineLimit(1)
