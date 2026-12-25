@@ -63,7 +63,7 @@ struct TrackHistoryList: View {
     @ObservedObject private var favorites = FavoriteTrackStore.shared
 
     @State private var scope = Scope.station
-    @State private var isConfirmingClear = false
+    @State private var isListCopied = false
     @State private var openingAppleMusicID: UUID?
     @State private var isShowingFavorites = false
 
@@ -114,6 +114,18 @@ struct TrackHistoryList: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 14) {
+                // Plain words, not a menu: nothing here is hidden behind a tap.
+                Button(isListCopied ? "已复制" : "复制列表") {
+                    UIPasteboard.general.string = listText
+                    isListCopied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                        isListCopied = false
+                    }
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(isListCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                .disabled(entries.isEmpty)
+
                 Button {
                     isShowingFavorites = true
                 } label: {
@@ -128,36 +140,11 @@ struct TrackHistoryList: View {
                     .font(.footnote.weight(.semibold))
                 }
                 .accessibilityLabel("收藏曲目")
-
-                Menu {
-                    Button {
-                        UIPasteboard.general.string = listText
-                    } label: {
-                        Label("复制列表", systemImage: "doc.on.doc")
-                    }
-                    Button(role: .destructive) {
-                        isConfirmingClear = true
-                    } label: {
-                        Label("清空", systemImage: "trash")
-                    }
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .disabled(entries.isEmpty)
-                .accessibilityLabel("更多")
                 }
             }
         }
         .sheet(isPresented: $isShowingFavorites) {
             FavoriteTracksView()
-        }
-        .alert(shownStationID == nil ? "清空全部听过的曲目？" : "清空这个台的曲目列表？", isPresented: $isConfirmingClear) {
-            Button("取消", role: .cancel) {}
-            Button("清空", role: .destructive) {
-                history.clear(stationID: shownStationID)
-            }
-        } message: {
-            Text("收藏的曲目会保留。")
         }
     }
 

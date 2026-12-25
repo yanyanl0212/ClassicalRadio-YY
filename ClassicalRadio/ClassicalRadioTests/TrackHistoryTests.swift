@@ -34,8 +34,8 @@ final class TrackHistoryTests: XCTestCase {
             ("When_OtherStationSameTitle_Then_Added", stationB, "Bach - Air", 2)
         ]
         for testCase in cases {
+            try? FileManager.default.removeItem(at: fileURL)
             let store = TrackHistoryStore(fileURL: fileURL)
-            store.clear()
             store.add(title: "Bach - Air", stationID: stationA, stationName: "A")
 
             store.add(title: testCase.title, stationID: testCase.station, stationName: "X")
@@ -56,23 +56,5 @@ final class TrackHistoryTests: XCTestCase {
         XCTAssertEqual(kept.first?.title, "Track \(TrackHistoryStore.maxEntriesPerStation)")
         XCTAssertEqual(kept.last?.title, "Track 1")
         XCTAssertEqual(store.entries(for: stationB).map(\.title), ["Other"])
-    }
-
-    func testTrackHistoryStore_Clear() {
-        let cases: [(name: String, station: UUID?, want: [String])] = [
-            ("When_Station_Then_OthersStay", stationA, ["B"]),
-            ("When_NoStation_Then_Empty", nil, [])
-        ]
-        for testCase in cases {
-            let store = TrackHistoryStore(fileURL: fileURL)
-            store.clear()
-            store.add(title: "One", stationID: stationA, stationName: "A")
-            store.add(title: "Two", stationID: stationB, stationName: "B")
-
-            store.clear(stationID: testCase.station)
-
-            XCTAssertEqual(store.entries.map(\.stationName), testCase.want, testCase.name)
-            XCTAssertEqual(TrackHistoryStore(fileURL: fileURL).entries.count, testCase.want.count, testCase.name)
-        }
     }
 }

@@ -63,16 +63,6 @@ final class TrackHistoryStore: ObservableObject {
         return missing.filter { kept.contains($0.id) }.count
     }
 
-    /// Clears one station, or every station when `stationID` is nil.
-    func clear(stationID: UUID? = nil) {
-        if let stationID {
-            entries.removeAll { $0.stationID == stationID }
-        } else {
-            entries = []
-        }
-        save()
-    }
-
     private func save() {
         try? FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(),
