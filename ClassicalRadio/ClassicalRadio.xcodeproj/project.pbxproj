@@ -71,6 +71,7 @@
 		A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
 		A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
 		A10000100000000000000078 /* PodcastInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000078 /* PodcastInfoView.swift */; platformFilter = ios; };
+		A10000100000000000000079 /* MusicRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000079 /* MusicRecognizer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -127,6 +128,7 @@
 		B10000100000000000000075 /* TrackTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTitle.swift; sourceTree = "<group>"; };
 		B10000100000000000000076 /* AppleMusicCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicCatalog.swift; sourceTree = "<group>"; };
 		B10000100000000000000078 /* PodcastInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastInfoView.swift; sourceTree = "<group>"; };
+		B10000100000000000000079 /* MusicRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicRecognizer.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -208,6 +210,7 @@
 				B10000100000000000000076 /* AppleMusicCatalog.swift */,
 				B10000010000000000000016 /* FavoriteTrackStore.swift */,
 				B10000100000000000000069 /* TrackHistory.swift */,
+				B10000100000000000000079 /* MusicRecognizer.swift */,
 				B10000100000000000000075 /* TrackTitle.swift */,
 			);
 			path = Music;
@@ -387,6 +390,7 @@
 				A10000100000000000000075 /* TrackTitle.swift in Sources */,
 				A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
 				A10000100000000000000078 /* PodcastInfoView.swift in Sources */,
+				A10000100000000000000079 /* MusicRecognizer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

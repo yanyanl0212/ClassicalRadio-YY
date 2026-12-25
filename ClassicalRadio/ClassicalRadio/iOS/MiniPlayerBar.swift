@@ -29,6 +29,7 @@ struct MiniPlayerBar: View {
     @State private var isAddressCopied = false
     @State private var isHoveringSubtitleToggle = false
     @State private var isShowingSavedHint = false
+    @State private var isExplainingRecognition = false
     @State private var savedHintTimer: Task<Void, Never>?
 
     var body: some View {
@@ -87,6 +88,11 @@ struct MiniPlayerBar: View {
         }
         .sheet(isPresented: $showingPodcastQueueSheet) {
             PodcastQueueAndHistoryView()
+        }
+        .alert("听歌识曲还没开通", isPresented: $isExplainingRecognition) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text("这个功能要用苹果的识曲服务，现在的版本还用不了。\n开通后，点一下就能听出正在放的是什么曲子。")
         }
     }
 
@@ -685,10 +691,28 @@ struct MiniPlayerBar: View {
                     }
                     // Easier to hit than the line is tall.
                     .padding(.vertical, -7)
+                } else if player.errorMessage == nil, !player.isBuffering {
+                    recognizeButton
                 }
             }
             .frame(minHeight: 30)
         }
+    }
+
+    /// Shown where a station names no track. Gray while recognition is not enabled.
+    private var recognizeButton: some View {
+        Button {
+            isExplainingRecognition = true
+        } label: {
+            Label("听一下是什么曲子", systemImage: "waveform")
+                .font(.caption2.weight(.medium))
+                .foregroundStyle(MusicRecognizer.isAvailable ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.7))
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                .fixedSize()
+        }
+        .buttonStyle(.plain)
     }
 
     @ViewBuilder
@@ -727,6 +751,7 @@ struct MiniPlayerBar: View {
             Text(player.isBuffering ? "正在缓冲…" : "正在直播 · 暂时没有曲目信息")
                 .font(.caption)
                 .foregroundStyle(AppTheme.textSecondary)
+                .lineLimit(1)
                 .frame(minHeight: 24)
         }
     }
