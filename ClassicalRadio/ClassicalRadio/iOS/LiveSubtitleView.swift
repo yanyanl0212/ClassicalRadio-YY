@@ -787,8 +787,9 @@ struct LiveSubtitleView: View {
                             proxy.scrollTo(lastID, anchor: .bottom)
                         }
                     }
-                    .onChange(of: transcriber.history.count) { _, _ in
-                        guard !subtitleSortNewestFirst, let lastID = transcriber.history.last?.id else { return }
+                    // The count stays the same once the history is full.
+                    .onChange(of: transcriber.history.last?.id) { _, lastID in
+                        guard !subtitleSortNewestFirst, let lastID else { return }
                         withAnimation(.easeOut(duration: 0.25)) {
                             proxy.scrollTo(lastID, anchor: .bottom)
                         }
