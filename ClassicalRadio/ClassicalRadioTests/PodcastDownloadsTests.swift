@@ -62,6 +62,53 @@ final class PodcastDownloadStoreTests: XCTestCase {
         XCTAssertTrue(store.progress.isEmpty)
     }
 
+    func testPodcastDownloadStore_Download_ListsFinishedEpisode() async {
+        let store = makeStore(statusCode: 200)
+        store.download(makeEntry(1))
+
+        await wait { store.downloading.isEmpty }
+
+        XCTAssertEqual(store.episodes.map(\.episode.id), ["1"])
+        XCTAssertNil(store.errorMessage)
+    }
+
+    func testPodcastDownloadStore_Download_ReportsErrorPage() async {
+        let store = makeStore(statusCode: 404)
+        store.download(makeEntry(1))
+
+        await wait { store.downloading.isEmpty }
+
+        XCTAssertTrue(store.episodes.isEmpty)
+        XCTAssertEqual(store.errorMessage, "下载失败：HTTP 404")
+    }
+
+    func testPodcastDownloadStore_Download_FetchesAgainWhenFileIsGone() async throws {
+        let store = makeStore(statusCode: 200)
+        try add(1, bytes: 30, to: store)
+        cache.deleteAll()
+
+        store.download(makeEntry(1))
+        XCTAssertEqual(store.downloading.count, 1)
+        await wait { store.downloading.isEmpty }
+
+        XCTAssertEqual(store.episodes.count, 1)
+        XCTAssertTrue(cache.contains(makeEntry(1).id))
+    }
+
+    private func makeStore(statusCode: Int) -> PodcastDownloadStore {
+        EpisodeStub.statusCode = statusCode
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [EpisodeStub.self]
+        return PodcastDownloadStore(cache: cache, configuration: configuration)
+    }
+
+    private func wait(until condition: () -> Bool) async {
+        for _ in 0..<100 where !condition() {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+        XCTAssertTrue(condition())
+    }
+
     private func add(_ number: Int, bytes: Int, to store: PodcastDownloadStore) throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try Data(count: bytes).write(to: file)
@@ -85,4 +132,21 @@ final class PodcastDownloadStoreTests: XCTestCase {
             )
         )
     }
+}
+
+private final class EpisodeStub: URLProtocol {
+    nonisolated(unsafe) static var statusCode = 200
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+
+    override func startLoading() {
+        let response = HTTPURLResponse(url: request.url!, statusCode: Self.statusCode, httpVersion: nil, headerFields: nil)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(count: 50))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+
+    override func stopLoading() {}
 }

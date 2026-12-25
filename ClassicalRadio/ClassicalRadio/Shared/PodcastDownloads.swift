@@ -25,11 +25,13 @@ final class PodcastDownloadStore: ObservableObject {
     @Published var errorMessage: String?
 
     private let cache: PodcastAudioCache
+    private let configuration: URLSessionConfiguration
     private let storageKey = "classical_radio_downloaded_episodes_v1"
     private var sessions: [URL: URLSession] = [:]
 
-    init(cache: PodcastAudioCache) {
+    init(cache: PodcastAudioCache, configuration: URLSessionConfiguration = .ephemeral) {
         self.cache = cache
+        self.configuration = configuration
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([DownloadedEpisode].self, from: data) {
             episodes = decoded
@@ -47,9 +49,10 @@ final class PodcastDownloadStore: ObservableObject {
         Self.sizeText(cache.size(of: entry.id))
     }
 
+    /// Does nothing if the audio is already here or on its way.
     func download(_ entry: DownloadedEpisode) {
         let url = entry.id
-        guard sessions[url] == nil, !isDownloaded(entry.episode) else { return }
+        guard sessions[url] == nil, !cache.contains(url) else { return }
         progress[url] = 0
         downloading.append(entry)
 
@@ -80,7 +83,7 @@ final class PodcastDownloadStore: ObservableObject {
                 }
             }
         )
-        let session = URLSession(configuration: .ephemeral, delegate: delegate, delegateQueue: nil)
+        let session = URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
         sessions[url] = session
         var request = URLRequest(url: url)
         request.setValue("ClassicalRadio/1.0 (iOS; macOS)", forHTTPHeaderField: "User-Agent")

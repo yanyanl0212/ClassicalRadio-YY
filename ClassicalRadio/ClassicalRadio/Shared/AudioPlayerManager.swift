@@ -130,10 +130,9 @@ final class AudioPlayerManager: ObservableObject {
             }
             return nil
         }
-        transcriber.onPodcastAudioCached = { [weak self] url in
-            guard case .episode(let subscriptionID, let podcastName, let episode) = self?.currentItem,
-                  episode.audioURL == url else { return }
-            PodcastDownloadStore.shared.add(
+        transcriber.onPodcastAudioNeeded = { [weak self] in
+            guard case .episode(let subscriptionID, let podcastName, let episode) = self?.currentItem else { return }
+            PodcastDownloadStore.shared.download(
                 DownloadedEpisode(subscriptionID: subscriptionID, podcastName: podcastName, episode: episode)
             )
         }

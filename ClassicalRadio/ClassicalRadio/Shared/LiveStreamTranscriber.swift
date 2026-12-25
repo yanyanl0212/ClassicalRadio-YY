@@ -130,6 +130,9 @@ final class LiveStreamTranscriber: ObservableObject {
     /// 仅电台直播使用：读取 AVPlayer 当前直播缓冲秒数（仅作参考提示）
     var livePlaybackBufferDelayProvider: (() -> Double?)?
 
+    /// Called when recognition needs the audio of the current episode in `PodcastAudioCache`.
+    var onPodcastAudioNeeded: (() -> Void)?
+
     private var currentURL: URL?
     private var currentIsLive = false
     private var isPausedForPlayback = false
@@ -138,8 +141,6 @@ final class LiveStreamTranscriber: ObservableObject {
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
 
     // 直播模式网络流
-    /// Called with the episode URL when recognition has downloaded its audio.
-    var onPodcastAudioCached: ((URL) -> Void)?
     private var streamTask: URLSessionDataTask?
     private var streamSession: URLSession?
     private var streamDecoder: StreamAudioDecoder?
@@ -149,8 +150,7 @@ final class LiveStreamTranscriber: ObservableObject {
     private var detectedHLSURLs: Set<URL> = []
 
     // 播客模式本地缓存 + 精准时间同步读取器
-    private var downloadTask: URLSessionDownloadTask?
-    private var downloadSession: URLSession?
+    private var podcastDownloadObserver: AnyCancellable?
     private var podcastFeeder: SyncedPodcastAudioFeeder?
 
     // 健康检查与轮换定时器
@@ -367,7 +367,6 @@ final class LiveStreamTranscriber: ObservableObject {
         liveStationSessionID = UUID()
         clearLiveDisplayQueue()
         teardownActiveRecognitionPipeline(keepActiveFlag: false)
-        cancelDownloadTask()
         clearTransientSentences()
         updateHealth(.idle)
 
@@ -394,58 +393,29 @@ final class LiveStreamTranscriber: ObservableObject {
             return
         }
 
-        let gen = UUID()
-        sessionGeneration = gen
         updateHealth(.preparing("正在缓冲播客音频以同步时间轴…"))
+        onPodcastAudioNeeded?()
 
-        cancelDownloadTask()
-
-        let delegate = PodcastDownloadDelegate(
-            onProgress: { [weak self] fraction in
-                Task { @MainActor in
-                    guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                    let percent = Int((fraction * 100).rounded())
-                    self.updateHealth(.preparing("正在缓冲同步音频 (\(percent)%)…"))
+        // The download belongs to the store, so pausing or seeking only stops the waiting.
+        let downloads = PodcastDownloadStore.shared
+        podcastDownloadObserver = downloads.$progress
+            .map { $0[url] }
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] progress in
+                guard let self else { return }
+                if let progress {
+                    self.updateHealth(.preparing("正在缓冲同步音频 (\(Int((progress * 100).rounded()))%)…"))
+                    return
                 }
-            },
-            onFinished: { [weak self] tempURL in
-                do {
-                    let destination = try PodcastAudioCache.shared.store(tempURL, for: url)
-                    Task { @MainActor in
-                        self?.onPodcastAudioCached?(url)
-                        guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                        if self.playbackPlayingProvider?() == false {
-                            self.isPausedForPlayback = true
-                            self.updateHealth(.paused)
-                        } else {
-                            self.startSpeechTaskWithPodcastFile(localURL: destination, remoteURL: url)
-                        }
-                    }
-                } catch {
-                    Task { @MainActor in
-                        guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                        self.updateHealth(.interrupted("缓存播客音频失败：\(error.localizedDescription)"))
-                    }
-                }
-            },
-            onError: { [weak self] message in
-                Task { @MainActor in
-                    guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                    self.updateHealth(.interrupted("缓冲播客音频失败：\(message)"))
+                self.podcastDownloadObserver = nil
+                if let localURL = PodcastAudioCache.shared.localFile(for: url) {
+                    self.startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: url)
+                } else {
+                    self.updateHealth(.interrupted(downloads.errorMessage ?? "下载已取消"))
+                    downloads.errorMessage = nil
                 }
             }
-        )
-
-        let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 30
-        let session = URLSession(configuration: config, delegate: delegate, delegateQueue: nil)
-        downloadSession = session
-
-        var req = URLRequest(url: url)
-        req.setValue("ClassicalRadio/1.0 (iOS; macOS)", forHTTPHeaderField: "User-Agent")
-        let task = session.downloadTask(with: req)
-        downloadTask = task
-        task.resume()
     }
 
     private func startSpeechTaskWithPodcastFile(localURL: URL, remoteURL: URL) {
@@ -854,6 +824,7 @@ final class LiveStreamTranscriber: ObservableObject {
         pauseCommitWorkItem?.cancel()
         pauseCommitWorkItem = nil
 
+        podcastDownloadObserver = nil
         podcastFeeder?.stop()
         podcastFeeder = nil
 
@@ -1136,13 +1107,6 @@ final class LiveStreamTranscriber: ObservableObject {
         if history.count > 200 {
             history.removeFirst(history.count - 200)
         }
-    }
-
-    private func cancelDownloadTask() {
-        downloadTask?.cancel()
-        downloadTask = nil
-        downloadSession?.invalidateAndCancel()
-        downloadSession = nil
     }
 
     private func clearTransientSentences() {
