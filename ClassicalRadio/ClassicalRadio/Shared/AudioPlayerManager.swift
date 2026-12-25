@@ -8,7 +8,14 @@ final class AudioPlayerManager: ObservableObject {
     static let shared = AudioPlayerManager()
 
     @Published private(set) var currentItem: PlaybackItem?
-    @Published private(set) var isPlaying = false
+    @Published private(set) var isPlaying = false {
+        didSet {
+            // iOS suspends the app soon after playback stops, so a recording cannot go on.
+            if !isPlaying {
+                RadioRecorder.shared.stop()
+            }
+        }
+    }
     @Published private(set) var isBuffering = false
     @Published private(set) var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
@@ -121,6 +128,13 @@ final class AudioPlayerManager: ObservableObject {
                 }
             }
             return nil
+        }
+        transcriber.onPodcastAudioCached = { [weak self] url in
+            guard case .episode(let subscriptionID, let podcastName, let episode) = self?.currentItem,
+                  episode.audioURL == url else { return }
+            PodcastDownloadStore.shared.add(
+                DownloadedEpisode(subscriptionID: subscriptionID, podcastName: podcastName, episode: episode)
+            )
         }
         loadPodcastQueueAndHistory()
         configureAudioSession()
@@ -399,6 +413,18 @@ final class AudioPlayerManager: ObservableObject {
         ))
     }
 
+    func playDownload(_ entry: DownloadedEpisode) {
+        startPlayback(item: .episode(
+            subscriptionID: entry.subscriptionID,
+            podcastName: entry.podcastName,
+            episode: entry.episode
+        ))
+    }
+
+    func playRecording(_ recording: Recording) {
+        startPlayback(item: .recording(recording, file: RadioRecorder.shared.fileURL(for: recording)))
+    }
+
     func removeFromHistory(at offsets: IndexSet) {
         for index in offsets.sorted(by: >) where podcastPlayHistory.indices.contains(index) {
             podcastPlayHistory.remove(at: index)
@@ -539,6 +565,11 @@ final class AudioPlayerManager: ObservableObject {
         let asset: AVURLAsset
         if item.isLive {
             asset = AVURLAsset(url: item.url)
+        } else if case .recording(_, let file) = item {
+            // A raw stream has no index, so without this the length and seeking are only a guess.
+            asset = AVURLAsset(url: file, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
+        } else if let localFile = PodcastAudioCache.shared.localFile(for: item.url) {
+            asset = AVURLAsset(url: localFile)
         } else {
             asset = AVURLAsset(
                 url: item.url,
@@ -783,6 +814,10 @@ final class AudioPlayerManager: ObservableObject {
                     self.currentTime = self.duration
                     self.transcriber.handlePlaybackPaused()
                     self.updateNowPlayingInfo()
+                } else if case .recording = currentItem {
+                    // Back to the start, so the play button works again.
+                    self.pause()
+                    self.seek(to: 0)
                 }
             }
         }

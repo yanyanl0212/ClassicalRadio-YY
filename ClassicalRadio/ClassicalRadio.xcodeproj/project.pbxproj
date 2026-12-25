@@ -47,6 +47,17 @@
 		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; platformFilter = ios; };
 		A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000060 /* TrackFavoritesTests.swift */; };
 		A20000100000000000000016 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
+		A10000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
+		A20000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
+		A20000100000000000000062 /* PodcastAudioCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000062 /* PodcastAudioCacheTests.swift */; };
+		A10000100000000000000063 /* PodcastDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000063 /* PodcastDownloads.swift */; };
+		A20000100000000000000063 /* PodcastDownloads.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000063 /* PodcastDownloads.swift */; };
+		A10000100000000000000065 /* DownloadedEpisodesList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000065 /* DownloadedEpisodesList.swift */; platformFilter = ios; };
+		A20000100000000000000068 /* PodcastDownloadsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000068 /* PodcastDownloadsTests.swift */; };
+		A10000100000000000000064 /* RadioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000064 /* RadioRecorder.swift */; };
+		A20000100000000000000064 /* RadioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000064 /* RadioRecorder.swift */; };
+		A10000100000000000000066 /* RecordingsList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000066 /* RecordingsList.swift */; platformFilter = ios; };
+		A20000100000000000000067 /* RadioRecorderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000067 /* RadioRecorderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -86,6 +97,14 @@
 		B10000100000000000000058 /* MineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineView.swift; sourceTree = "<group>"; };
 		B10000100000000000000059 /* DeleteConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteConfirmation.swift; sourceTree = "<group>"; };
 		B10000100000000000000060 /* TrackFavoritesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavoritesTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000061 /* PodcastAudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastAudioCache.swift; sourceTree = "<group>"; };
+		B10000100000000000000062 /* PodcastAudioCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastAudioCacheTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000063 /* PodcastDownloads.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastDownloads.swift; sourceTree = "<group>"; };
+		B10000100000000000000065 /* DownloadedEpisodesList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DownloadedEpisodesList.swift; sourceTree = "<group>"; };
+		B10000100000000000000068 /* PodcastDownloadsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastDownloadsTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000064 /* RadioRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioRecorder.swift; sourceTree = "<group>"; };
+		B10000100000000000000066 /* RecordingsList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordingsList.swift; sourceTree = "<group>"; };
+		B10000100000000000000067 /* RadioRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioRecorderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -153,6 +172,9 @@
 				B10000100000000000000040 /* HLSAudioStream.swift */,
 				B10000100000000000000050 /* StationCatalog.swift */,
 				B10000100000000000000051 /* EpisodeFavorites.swift */,
+				B10000100000000000000061 /* PodcastAudioCache.swift */,
+				B10000100000000000000063 /* PodcastDownloads.swift */,
+				B10000100000000000000064 /* RadioRecorder.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -169,6 +191,8 @@
 				B10000100000000000000057 /* FavoriteTracksView.swift */,
 				B10000100000000000000058 /* MineView.swift */,
 				B10000100000000000000059 /* DeleteConfirmation.swift */,
+				B10000100000000000000065 /* DownloadedEpisodesList.swift */,
+				B10000100000000000000066 /* RecordingsList.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -192,6 +216,9 @@
 				B10000100000000000000055 /* ModelsTests.swift */,
 				B10000100000000000000056 /* EpisodeFavoritesTests.swift */,
 				B10000100000000000000060 /* TrackFavoritesTests.swift */,
+				B10000100000000000000062 /* PodcastAudioCacheTests.swift */,
+				B10000100000000000000068 /* PodcastDownloadsTests.swift */,
+				B10000100000000000000067 /* RadioRecorderTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -309,6 +336,11 @@
 				A10000100000000000000057 /* FavoriteTracksView.swift in Sources */,
 				A10000100000000000000058 /* MineView.swift in Sources */,
 				A10000100000000000000059 /* DeleteConfirmation.swift in Sources */,
+				A10000100000000000000061 /* PodcastAudioCache.swift in Sources */,
+				A10000100000000000000063 /* PodcastDownloads.swift in Sources */,
+				A10000100000000000000065 /* DownloadedEpisodesList.swift in Sources */,
+				A10000100000000000000064 /* RadioRecorder.swift in Sources */,
+				A10000100000000000000066 /* RecordingsList.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -329,6 +361,12 @@
 				A20000100000000000000056 /* EpisodeFavoritesTests.swift in Sources */,
 				A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */,
 				A20000100000000000000016 /* TrackFavorites.swift in Sources */,
+				A20000100000000000000061 /* PodcastAudioCache.swift in Sources */,
+				A20000100000000000000062 /* PodcastAudioCacheTests.swift in Sources */,
+				A20000100000000000000063 /* PodcastDownloads.swift in Sources */,
+				A20000100000000000000068 /* PodcastDownloadsTests.swift in Sources */,
+				A20000100000000000000064 /* RadioRecorder.swift in Sources */,
+				A20000100000000000000067 /* RadioRecorderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -138,6 +138,8 @@ final class LiveStreamTranscriber: ObservableObject {
     private var recognitionRequest: SFSpeechAudioBufferRecognitionRequest?
 
     // 直播模式网络流
+    /// Called with the episode URL when recognition has downloaded its audio.
+    var onPodcastAudioCached: ((URL) -> Void)?
     private var streamTask: URLSessionDataTask?
     private var streamSession: URLSession?
     private var streamDecoder: StreamAudioDecoder?
@@ -149,7 +151,6 @@ final class LiveStreamTranscriber: ObservableObject {
     // 播客模式本地缓存 + 精准时间同步读取器
     private var downloadTask: URLSessionDownloadTask?
     private var downloadSession: URLSession?
-    private var cachedLocalFiles: [URL: URL] = [:]
     private var podcastFeeder: SyncedPodcastAudioFeeder?
 
     // 健康检查与轮换定时器
@@ -388,7 +389,7 @@ final class LiveStreamTranscriber: ObservableObject {
     }
 
     private func prepareCachedPodcastAndStart(url: URL) {
-        if let localURL = cachedLocalFiles[url], FileManager.default.fileExists(atPath: localURL.path) {
+        if let localURL = url.isFileURL ? url : PodcastAudioCache.shared.localFile(for: url) {
             startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: url)
             return
         }
@@ -408,18 +409,11 @@ final class LiveStreamTranscriber: ObservableObject {
                 }
             },
             onFinished: { [weak self] tempURL in
-                let ext = url.pathExtension.isEmpty ? "mp3" : url.pathExtension
-                let hash = Self.stableFilenameHash(url.absoluteString)
-                let cacheDir = FileManager.default.temporaryDirectory
-                    .appendingPathComponent("ClassicalRadioSpeechCache", isDirectory: true)
-                try? FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
-                let destination = cacheDir.appendingPathComponent("\(hash).\(ext)")
-                try? FileManager.default.removeItem(at: destination)
                 do {
-                    try FileManager.default.moveItem(at: tempURL, to: destination)
+                    let destination = try PodcastAudioCache.shared.store(tempURL, for: url)
                     Task { @MainActor in
+                        self?.onPodcastAudioCached?(url)
                         guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                        self.cachedLocalFiles[url] = destination
                         if self.playbackPlayingProvider?() == false {
                             self.isPausedForPlayback = true
                             self.updateHealth(.paused)
@@ -1513,15 +1507,6 @@ final class LiveStreamTranscriber: ObservableObject {
         return String(format: "%02d:%02d", minutes, secs)
     }
 
-    private static func stableFilenameHash(_ string: String) -> String {
-        var hash: UInt64 = 14695981039346656037
-        for byte in string.utf8 {
-            hash ^= UInt64(byte)
-            hash &*= 1099511628211
-        }
-        return String(hash, radix: 16)
-    }
-
     private static func fileTypeHint(for url: URL) -> AudioFileTypeID {
         let ext = url.pathExtension.lowercased()
         if ext == "mp3" { return kAudioFileMP3Type }
@@ -1680,49 +1665,6 @@ private final class SyncedPodcastAudioFeeder {
 }
 
 // MARK: - 播客音频下载代理（带进度回调）
-
-private final class PodcastDownloadDelegate: NSObject, URLSessionDownloadDelegate {
-    private let onProgress: (Double) -> Void
-    private let onFinished: (URL) -> Void
-    private let onError: (String) -> Void
-
-    init(
-        onProgress: @escaping (Double) -> Void,
-        onFinished: @escaping (URL) -> Void,
-        onError: @escaping (String) -> Void
-    ) {
-        self.onProgress = onProgress
-        self.onFinished = onFinished
-        self.onError = onError
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
-        guard totalBytesExpectedToWrite > 0 else { return }
-        let fraction = min(1.0, max(0.0, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
-        onProgress(fraction)
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        onFinished(location)
-    }
-
-    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        guard let error else { return }
-        let nsError = error as NSError
-        if nsError.code == NSURLErrorCancelled { return }
-        onError(error.localizedDescription)
-    }
-}
 
 // MARK: - 直播流代理与解码器（用于 24 小时电台）
 

@@ -9,6 +9,7 @@ struct MiniPlayerBar: View {
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @ObservedObject private var favorites = FavoriteTrackStore.shared
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     private enum ExpandedLivePanel {
         case track
@@ -62,6 +63,14 @@ struct MiniPlayerBar: View {
         }
         .sheet(isPresented: $showingTracksSheet) {
             LiveTracksView()
+        }
+        .alert("录音", isPresented: Binding(
+            get: { recorder.errorMessage != nil },
+            set: { if !$0 { recorder.errorMessage = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(recorder.errorMessage ?? "")
         }
         .sheet(isPresented: $showingPodcastQueueSheet) {
             PodcastQueueAndHistoryView()
@@ -183,8 +192,10 @@ struct MiniPlayerBar: View {
                         episodeHeader(for: item)
                         episodeHeartButton(for: item)
                     }
-                    ExpandingPanel(isExpanded: isEpisodeNotesExpanded) {
-                        InlineEpisodeNotesCard(item: item)
+                    if item.episodeID != nil {
+                        ExpandingPanel(isExpanded: isEpisodeNotesExpanded) {
+                            InlineEpisodeNotesCard(item: item)
+                        }
                     }
                 }
             }
@@ -346,6 +357,8 @@ struct MiniPlayerBar: View {
             .buttonStyle(.plain)
             .accessibilityHint("展开或收起电台简介")
 
+            recordButton(for: item)
+
             Button {
                 withAnimation(.easeInOut(duration: 0.22)) {
                     expandedLivePanel = isTrackOpen ? nil : .track
@@ -369,6 +382,38 @@ struct MiniPlayerBar: View {
             .buttonStyle(.plain)
             .accessibilityLabel("曲目")
         }
+    }
+
+    private func recordButton(for item: PlaybackItem) -> some View {
+        let isRecording = recorder.startedAt != nil
+
+        return Button {
+            if isRecording {
+                recorder.stop()
+            } else {
+                recorder.start(stationID: item.subscriptionID, stationName: item.title, url: item.url)
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: isRecording ? "stop.fill" : "record.circle")
+                    .font(.system(size: 11, weight: .semibold))
+                if let startedAt = recorder.startedAt {
+                    Text(startedAt, style: .timer)
+                        .font(.caption2.weight(.semibold).monospacedDigit())
+                } else {
+                    Text("录音")
+                        .font(.caption2.weight(.semibold))
+                }
+            }
+            .fixedSize()
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(isRecording ? AppTheme.liveBadge : AppTheme.utilitySoftBackground))
+            .foregroundStyle(isRecording ? Color.white : AppTheme.utilitySlate)
+        }
+        .buttonStyle(.plain)
+        .disabled(!isRecording && !player.isPlaying)
+        .accessibilityLabel(isRecording ? "停止录音" : "录音")
     }
 
     private func inlineStationInfoCard(for item: PlaybackItem) -> some View {
@@ -498,10 +543,12 @@ struct MiniPlayerBar: View {
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                     .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-                    .rotationEffect(.degrees(isEpisodeNotesExpanded ? 90 : 0))
+                if item.episodeID != nil {
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .rotationEffect(.degrees(isEpisodeNotesExpanded ? 90 : 0))
+                }
             }
 
             if let error = player.errorMessage {

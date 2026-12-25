@@ -115,6 +115,7 @@ struct Episode: Identifiable, Codable, Equatable, Hashable {
 enum PlaybackItem: Equatable {
     case live(subscriptionID: UUID, name: String, url: URL)
     case episode(subscriptionID: UUID, podcastName: String, episode: Episode)
+    case recording(Recording, file: URL)
 
     var title: String {
         switch self {
@@ -122,6 +123,8 @@ enum PlaybackItem: Equatable {
             return name
         case .episode(_, _, let episode):
             return episode.title
+        case .recording(let recording, _):
+            return recording.title
         }
     }
 
@@ -131,6 +134,8 @@ enum PlaybackItem: Equatable {
             return "24 小时古典音乐直播"
         case .episode(_, let podcastName, _):
             return podcastName
+        case .recording(let recording, _):
+            return recording.stationName
         }
     }
 
@@ -140,11 +145,18 @@ enum PlaybackItem: Equatable {
             return url
         case .episode(_, _, let episode):
             return episode.audioURL
+        case .recording(_, let file):
+            return file
         }
     }
 
     var isLive: Bool {
         if case .live = self { return true }
+        return false
+    }
+
+    func isPlaying(_ recording: Recording) -> Bool {
+        if case .recording(let current, _) = self { return current.id == recording.id }
         return false
     }
 
@@ -154,6 +166,8 @@ enum PlaybackItem: Equatable {
             return id
         case .episode(let id, _, _):
             return id
+        case .recording(let recording, _):
+            return recording.stationID
         }
     }
 

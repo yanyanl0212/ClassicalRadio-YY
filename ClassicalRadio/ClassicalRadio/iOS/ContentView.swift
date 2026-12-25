@@ -54,7 +54,7 @@ struct ContentView: View {
     @Namespace private var tabSwitchNamespace
 
     @State private var selectedPage: HomePage = .radio
-    @State private var podcastNavPath = NavigationPath()
+    @State private var navigationPath = NavigationPath()
     @State private var activeAddType: SourceType?
     @State private var showingPodcastQueue = false
     @State private var stationInfo: Subscription?
@@ -63,7 +63,7 @@ struct ContentView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            NavigationStack(path: $podcastNavPath) {
+            NavigationStack(path: $navigationPath) {
                 VStack(spacing: 0) {
                     fixedHeaderBar
 
@@ -87,6 +87,9 @@ struct ContentView: View {
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: Subscription.self) { subscription in
                     PodcastEpisodesView(subscription: subscription)
+                }
+                .navigationDestination(for: MineSection.self) { section in
+                    section.page
                 }
             }
             .tint(selectedPage.tint)
@@ -229,7 +232,7 @@ struct ContentView: View {
     }
 
     private func radioRow(for subscription: Subscription, detail: String? = nil) -> some View {
-        let isCurrent = player.currentItem?.subscriptionID == subscription.id
+        let isCurrent = player.currentItem?.isLive == true && player.currentItem?.subscriptionID == subscription.id
 
         return HStack(spacing: 4) {
             Button {
@@ -381,7 +384,7 @@ struct ContentView: View {
                 }
             }
 
-            if player.currentItem?.isLive != false, let lastEntry = player.lastPlayedPodcastEntry {
+            if player.currentItem?.episodeID == nil, let lastEntry = player.lastPlayedPodcastEntry {
                 podcastResumeDrawer(entry: lastEntry)
                     .padding(.bottom, 12)
             }

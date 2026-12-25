@@ -1,60 +1,104 @@
 import SwiftUI
 
-/// 「我的」页。要加新内容，在 MineSection 里加一项。
-struct MineView: View {
-    private enum MineSection: CaseIterable, Identifiable {
-        case tracks
-        case episodes
+/// 「我的」页里的一行，点开是它自己的页面。要加新功能，在这里加一项。
+enum MineSection: CaseIterable, Identifiable {
+    case tracks
+    case episodes
+    case downloads
+    case recordings
 
-        var id: Self { self }
+    var id: Self { self }
 
-        var title: String {
+    var title: String {
+        switch self {
+        case .tracks:
+            return "收藏曲目"
+        case .episodes:
+            return "收藏单集"
+        case .downloads:
+            return "缓存播客"
+        case .recordings:
+            return "电台录音"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .tracks:
+            return "music.note.list"
+        case .episodes:
+            return "heart"
+        case .downloads:
+            return "arrow.down.circle"
+        case .recordings:
+            return "waveform"
+        }
+    }
+
+    @MainActor @ViewBuilder
+    var page: some View {
+        Group {
             switch self {
             case .tracks:
-                return "收藏曲目"
+                FavoriteTracksList()
             case .episodes:
-                return "收藏单集"
+                FavoriteEpisodesList()
+            case .downloads:
+                DownloadedEpisodesList()
+            case .recordings:
+                RecordingsList()
             }
         }
+        .navigationTitle(title)
+        .navigationBarTitleDisplayMode(.inline)
     }
+}
 
+struct MineView: View {
     @ObservedObject private var favoriteTracks = FavoriteTrackStore.shared
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
-
-    @State private var section: MineSection = .tracks
+    @ObservedObject private var downloads = PodcastDownloadStore.shared
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     var body: some View {
-        VStack(spacing: 0) {
-            Picker("我的", selection: $section) {
-                ForEach(MineSection.allCases) { section in
-                    Text(label(for: section)).tag(section)
-                }
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+        List(MineSection.allCases) { section in
+            NavigationLink(value: section) {
+                HStack(spacing: 12) {
+                    Image(systemName: section.systemImage)
+                        .font(.system(size: 17, weight: .medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 42, height: 42)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(AppTheme.utilitySoftBackground))
 
-            Group {
-                switch section {
-                case .tracks:
-                    FavoriteTracksList()
-                case .episodes:
-                    FavoriteEpisodesList()
+                    Text(section.title)
+                        .font(.body.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+
+                    Spacer()
+
+                    Text(detail(for: section))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
                 }
+                .padding(.vertical, 4)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentMargins(.top, 8, for: .scrollContent)
         }
+        .listStyle(.insetGrouped)
+        .contentMargins(.top, 8, for: .scrollContent)
     }
 
-    private func label(for section: MineSection) -> String {
-        let count: Int
+    private func detail(for section: MineSection) -> String {
         switch section {
         case .tracks:
-            count = favoriteTracks.tracks.count
+            return favoriteTracks.tracks.isEmpty ? "" : "\(favoriteTracks.tracks.count) 首"
         case .episodes:
-            count = favoriteEpisodes.episodes.count
+            return favoriteEpisodes.episodes.isEmpty ? "" : "\(favoriteEpisodes.episodes.count) 集"
+        case .downloads:
+            return downloads.episodes.isEmpty
+                ? "" : "\(downloads.episodes.count) 集 · \(PodcastDownloadStore.sizeText(downloads.totalBytes))"
+        case .recordings:
+            return recorder.recordings.isEmpty
+                ? "" : "\(recorder.recordings.count) 段 · \(PodcastDownloadStore.sizeText(recorder.totalBytes))"
         }
-        return count == 0 ? section.title : "\(section.title) \(count)"
     }
 }

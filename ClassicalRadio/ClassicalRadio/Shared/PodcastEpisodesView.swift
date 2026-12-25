@@ -13,6 +13,7 @@ struct PodcastEpisodesView: View {
     @EnvironmentObject private var store: SubscriptionStore
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
+    @ObservedObject private var downloads = PodcastDownloadStore.shared
     @State private var pendingDeletion: Subscription?
     #endif
 
@@ -99,6 +100,50 @@ struct PodcastEpisodesView: View {
         .tint(AppTheme.podcastPrimary)
     }
 
+    #if os(iOS)
+    @ViewBuilder
+    private func downloadButton(for episode: Episode) -> some View {
+        if let progress = downloads.progress[episode.audioURL] {
+            Button {
+                downloads.cancelDownload(of: episode)
+            } label: {
+                ZStack {
+                    Circle().stroke(AppTheme.utilitySoftBackground, lineWidth: 3)
+                    Circle()
+                        .trim(from: 0, to: progress)
+                        .stroke(AppTheme.utilitySlate, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Image(systemName: "stop.fill")
+                        .font(.system(size: 8))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                }
+                .frame(width: 24, height: 24)
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("取消下载")
+        } else {
+            let isDownloaded = downloads.isDownloaded(episode)
+            Button {
+                downloads.download(
+                    DownloadedEpisode(subscriptionID: subscription.id, podcastName: subscription.name, episode: episode)
+                )
+            } label: {
+                Image(systemName: isDownloaded ? "arrow.down.circle.fill" : "arrow.down")
+                    .font(.system(size: isDownloaded ? 17 : 13, weight: .semibold))
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(isDownloaded ? AppTheme.podcastIconTileActive : AppTheme.utilitySoftBackground))
+                    .foregroundStyle(isDownloaded ? AppTheme.podcastPrimary : AppTheme.utilitySlate)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(isDownloaded)
+            .accessibilityLabel(isDownloaded ? "已下载" : "下载")
+        }
+    }
+    #endif
+
     private var episodeList: some View {
         List {
             ForEach(episodes) { episode in
@@ -161,7 +206,7 @@ struct PodcastEpisodesView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // 单行水平居中排列（从左到右：次要 → 主要）：[单集介绍（仅 Mac）] [添加到播放列表] [播放/暂停]
+                    // 单行水平居中排列（从左到右：次要 → 主要）：[单集介绍（Mac）/ 下载（iPhone）] [添加到播放列表] [播放/暂停]
                     HStack(alignment: .center, spacing: 8) {
                         #if os(macOS)
                         Button {
@@ -177,6 +222,8 @@ struct PodcastEpisodesView: View {
                         .buttonStyle(.plain)
                         .help("单集介绍")
                         .accessibilityLabel("单集介绍")
+                        #else
+                        downloadButton(for: episode)
                         #endif
 
                         if !isCurrent {
@@ -271,6 +318,14 @@ struct PodcastEpisodesView: View {
             #endif
         }
         #if os(iOS)
+        .alert("下载失败", isPresented: Binding(
+            get: { downloads.errorMessage != nil },
+            set: { if !$0 { downloads.errorMessage = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(downloads.errorMessage ?? "")
+        }
         .confirmsDeletion(of: $pendingDeletion) { subscription in
             store.delete(subscription)
             dismiss()
