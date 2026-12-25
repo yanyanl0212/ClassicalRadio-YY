@@ -413,7 +413,8 @@ struct LiveSubtitleView: View {
                                 }
                         }
                     }
-                    .padding(.horizontal, 24)
+                    // Leaves room for the play button.
+                    .padding(.horizontal, 60)
                     // The first and last lines can reach the center too.
                     .padding(.vertical, centerY)
                 }
@@ -435,15 +436,20 @@ struct LiveSubtitleView: View {
                     scrollToActiveCue(proxy)
                 }
                 .onAppear {
-                    if let index = player.activeCueIndex, player.transcriptCues.indices.contains(index) {
-                        proxy.scrollTo(player.transcriptCues[index].id, anchor: .center)
-                    }
+                    scrollToActiveCue(proxy)
                 }
                 .onDisappear(perform: stopBrowsing)
             }
-            .overlay {
+            .background {
+                if centeredCueIndex != nil {
+                    Rectangle()
+                        .fill(AppTheme.utilitySlate.opacity(0.22))
+                        .frame(height: 1)
+                }
+            }
+            .overlay(alignment: .trailing) {
                 if let index = centeredCueIndex, player.transcriptCues.indices.contains(index) {
-                    browseLine(for: player.transcriptCues[index])
+                    playFromCueButton(player.transcriptCues[index])
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -467,35 +473,29 @@ struct LiveSubtitleView: View {
             .animation(.easeInOut(duration: 0.25), value: isActive)
     }
 
-    /// The line across the middle while the user drags: shows the time of the centered cue and plays from it.
-    private func browseLine(for cue: TranscriptCue) -> some View {
-        HStack(spacing: 8) {
-            Rectangle()
-                .fill(AppTheme.utilitySlate.opacity(0.25))
-                .frame(height: 1)
-                .allowsHitTesting(false)
-
-            Button {
-                stopBrowsing()
-                player.seek(to: cue.startTime)
-            } label: {
-                HStack(spacing: 6) {
-                    Text(cue.formattedStartTime)
-                        .font(.caption.monospacedDigit().weight(.medium))
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 12))
-                }
+    /// Sits at the right end of the line while the user drags. Shows the time of the centered cue and plays from it.
+    private func playFromCueButton(_ cue: TranscriptCue) -> some View {
+        Button {
+            stopBrowsing()
+            player.seek(to: cue.startTime)
+        } label: {
+            Image(systemName: "play.fill")
+                .font(.system(size: 13))
                 .foregroundStyle(AppTheme.surfaceBackground)
-                .padding(.horizontal, 12)
-                .frame(height: 32)
-                .background(Capsule().fill(AppTheme.utilitySlate))
-                .frame(minHeight: 44)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(AppTheme.utilitySlate))
+                .frame(width: 56, height: 56)
+                .overlay(alignment: .bottom) {
+                    Text(cue.formattedStartTime)
+                        .font(.caption2.monospacedDigit().weight(.medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .fixedSize()
+                        .offset(y: 4)
+                }
                 .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("从 \(cue.formattedStartTime) 播放")
         }
-        .padding(.horizontal, 12)
+        .buttonStyle(.plain)
+        .accessibilityLabel("从 \(cue.formattedStartTime) 播放")
     }
 
     private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
@@ -1018,8 +1018,17 @@ struct LiveSubtitleView: View {
         guard !player.isSubtitleLocked,
               let index = player.activeCueIndex,
               player.transcriptCues.indices.contains(index) else { return }
+        let cueID = player.transcriptCues[index].id
         withAnimation(.easeInOut(duration: 0.45)) {
-            proxy.scrollTo(player.transcriptCues[index].id, anchor: .center)
+            proxy.scrollTo(cueID, anchor: .center)
+        }
+        // A long jump lands off center, because the list only guesses the height of lines it has not shown yet.
+        Task {
+            try? await Task.sleep(for: .seconds(0.6))
+            guard !isUserScrolling, !player.isSubtitleLocked, player.activeCueIndex == index else { return }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                proxy.scrollTo(cueID, anchor: .center)
+            }
         }
     }
 
