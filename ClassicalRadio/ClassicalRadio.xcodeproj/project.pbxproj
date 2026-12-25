@@ -40,9 +40,11 @@
 		A20000100000000000000055 /* ModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000055 /* ModelsTests.swift */; };
 		A10000100000000000000051 /* EpisodeFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000051 /* EpisodeFavorites.swift */; };
 		A20000100000000000000051 /* EpisodeFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000051 /* EpisodeFavorites.swift */; };
-		A10000100000000000000053 /* FavoriteEpisodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000053 /* FavoriteEpisodesList.swift */; platformFilter = ios; };
+		A10000100000000000000053 /* FavoriteEpisodesList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000053 /* FavoriteEpisodesList.swift */; platformFilter = ios; };
 		A20000100000000000000056 /* EpisodeFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000056 /* EpisodeFavoritesTests.swift */; };
 		A10000100000000000000057 /* FavoriteTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000057 /* FavoriteTracksView.swift */; platformFilter = ios; };
+		A10000100000000000000058 /* MineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000058 /* MineView.swift */; platformFilter = ios; };
+		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; platformFilter = ios; };
 		A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000060 /* TrackFavoritesTests.swift */; };
 		A20000100000000000000016 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
 /* End PBXBuildFile section */
@@ -78,9 +80,11 @@
 		B10000100000000000000052 /* StationInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationInfoView.swift; sourceTree = "<group>"; };
 		B10000100000000000000055 /* ModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsTests.swift; sourceTree = "<group>"; };
 		B10000100000000000000051 /* EpisodeFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeFavorites.swift; sourceTree = "<group>"; };
-		B10000100000000000000053 /* FavoriteEpisodesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteEpisodesList.swift; sourceTree = "<group>"; };
+		B10000100000000000000053 /* FavoriteEpisodesList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteEpisodesList.swift; sourceTree = "<group>"; };
 		B10000100000000000000056 /* EpisodeFavoritesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodeFavoritesTests.swift; sourceTree = "<group>"; };
 		B10000100000000000000057 /* FavoriteTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteTracksView.swift; sourceTree = "<group>"; };
+		B10000100000000000000058 /* MineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineView.swift; sourceTree = "<group>"; };
+		B10000100000000000000059 /* DeleteConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteConfirmation.swift; sourceTree = "<group>"; };
 		B10000100000000000000060 /* TrackFavoritesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavoritesTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -161,8 +165,10 @@
 				B10000010000000000000013 /* LiveSubtitleView.swift */,
 				B10000010000000000000018 /* LiveTracksView.swift */,
 				B10000100000000000000052 /* StationInfoView.swift */,
-				B10000100000000000000053 /* FavoriteEpisodesView.swift */,
+				B10000100000000000000053 /* FavoriteEpisodesList.swift */,
 				B10000100000000000000057 /* FavoriteTracksView.swift */,
+				B10000100000000000000058 /* MineView.swift */,
+				B10000100000000000000059 /* DeleteConfirmation.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -299,8 +305,10 @@
 				A10000100000000000000050 /* StationCatalog.swift in Sources */,
 				A10000100000000000000052 /* StationInfoView.swift in Sources */,
 				A10000100000000000000051 /* EpisodeFavorites.swift in Sources */,
-				A10000100000000000000053 /* FavoriteEpisodesView.swift in Sources */,
+				A10000100000000000000053 /* FavoriteEpisodesList.swift in Sources */,
 				A10000100000000000000057 /* FavoriteTracksView.swift in Sources */,
+				A10000100000000000000058 /* MineView.swift in Sources */,
+				A10000100000000000000059 /* DeleteConfirmation.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

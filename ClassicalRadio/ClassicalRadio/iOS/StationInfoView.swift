@@ -8,6 +8,7 @@ struct StationInfoView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var store: SubscriptionStore
     @State private var isAddressCopied = false
+    @State private var pendingDeletion: Subscription?
 
     var body: some View {
         let info = StationCatalog.info(for: station.urlString)
@@ -38,11 +39,11 @@ struct StationInfoView: View {
                     }
                 }
 
-                if store.subscription(id: station.id) != nil {
+                // Test stations are not in the list, so they cannot be deleted.
+                if store.subscriptions.contains(where: { $0.id == station.id }) {
                     Section {
                         Button(role: .destructive) {
-                            store.delete(station)
-                            dismiss()
+                            pendingDeletion = station
                         } label: {
                             HStack {
                                 Spacer()
@@ -61,6 +62,10 @@ struct StationInfoView: View {
                         dismiss()
                     }
                 }
+            }
+            .confirmsDeletion(of: $pendingDeletion) { station in
+                store.delete(station)
+                dismiss()
             }
             .presentationDetents([.medium, .large])
             .presentationDragIndicator(.visible)

@@ -1,45 +1,28 @@
 import SwiftUI
 
 /// 收藏的播客单集：点击播放，左滑或点红心取消收藏
-struct FavoriteEpisodesView: View {
-    @Environment(\.dismiss) private var dismiss
+struct FavoriteEpisodesList: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if favorites.episodes.isEmpty {
-                    ContentUnavailableView {
-                        Label("还没有收藏的单集", systemImage: "heart")
-                    } description: {
-                        Text("播放时点标题右边的红心，或在单集列表里长按某一期，就能收藏。")
-                    }
-                } else {
-                    List {
-                        ForEach(favorites.episodes) { favorite in
-                            row(for: favorite)
-                        }
-                        .onDelete { offsets in
-                            favorites.delete(at: offsets)
-                        }
-                    }
-                    .listStyle(.plain)
+        if favorites.episodes.isEmpty {
+            ContentUnavailableView {
+                Label("还没有收藏的单集", systemImage: "heart")
+            } description: {
+                Text("播放时点标题右边的红心，或在单集列表里长按某一期，就能收藏。")
+            }
+        } else {
+            List {
+                ForEach(favorites.episodes) { favorite in
+                    row(for: favorite)
+                }
+                .onDelete { offsets in
+                    favorites.delete(at: offsets)
                 }
             }
-            .navigationTitle("收藏的单集")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") {
-                        dismiss()
-                    }
-                }
-            }
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
+            .listStyle(.insetGrouped)
         }
-        .tint(AppTheme.utilitySlate)
     }
 
     private func row(for favorite: FavoriteEpisode) -> some View {

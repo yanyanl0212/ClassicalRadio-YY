@@ -9,10 +9,11 @@ struct PodcastEpisodesView: View {
     let subscription: Subscription
 
     @EnvironmentObject private var player: AudioPlayerManager
+    #if os(iOS)
     @EnvironmentObject private var store: SubscriptionStore
     @Environment(\.dismiss) private var dismiss
-    #if os(iOS)
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
+    @State private var pendingDeletion: Subscription?
     #endif
 
     @State private var episodes: [Episode] = []
@@ -107,7 +108,11 @@ struct PodcastEpisodesView: View {
 
                 HStack(alignment: .center, spacing: 12) {
                     Button {
+                        #if os(iOS)
                         activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
+                        #else
+                        player.playEpisode(episode, from: subscription)
+                        #endif
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: episode.title)
@@ -121,6 +126,15 @@ struct PodcastEpisodesView: View {
                                         .font(.caption)
                                         .foregroundStyle(AppTheme.textSecondary)
                                 }
+
+                                #if os(iOS)
+                                if !isCurrent,
+                                   let position = player.resumePosition(subscriptionID: subscription.id, episodeID: episode.id) {
+                                    Text("听到 \(AudioPlayerManager.formatTime(position))")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AppTheme.podcastPrimary)
+                                }
+                                #endif
 
                                 if let queuePos {
                                     Text(queuePos == 1 ? "下一集播放" : "队列 #\(queuePos)")
@@ -147,8 +161,24 @@ struct PodcastEpisodesView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // 单行水平居中排列（从左到右：次要 → 主要）：[添加到播放列表] [播放/暂停]
+                    // 单行水平居中排列（从左到右：次要 → 主要）：[单集介绍（仅 Mac）] [添加到播放列表] [播放/暂停]
                     HStack(alignment: .center, spacing: 8) {
+                        #if os(macOS)
+                        Button {
+                            activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
+                        } label: {
+                            Image(systemName: "doc.text")
+                                .font(.system(size: 13, weight: .medium))
+                                .frame(width: 28, height: 28)
+                                .background(Circle().fill(AppTheme.utilitySoftBackground))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("单集介绍")
+                        .accessibilityLabel("单集介绍")
+                        #endif
+
                         if !isCurrent {
                             let isQueued = queuePos != nil
                             Button {
@@ -224,11 +254,11 @@ struct PodcastEpisodesView: View {
                 }
             }
 
+            #if os(iOS)
             if store.subscription(id: subscription.id) != nil {
                 Section {
                     Button(role: .destructive) {
-                        store.delete(subscription)
-                        dismiss()
+                        pendingDeletion = subscription
                     } label: {
                         HStack {
                             Spacer()
@@ -238,8 +268,13 @@ struct PodcastEpisodesView: View {
                     }
                 }
             }
+            #endif
         }
         #if os(iOS)
+        .confirmsDeletion(of: $pendingDeletion) { subscription in
+            store.delete(subscription)
+            dismiss()
+        }
         .listStyle(.plain)
         #else
         .listStyle(.inset)

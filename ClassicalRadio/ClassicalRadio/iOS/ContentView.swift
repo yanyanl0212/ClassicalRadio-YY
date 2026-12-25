@@ -1,20 +1,64 @@
 import SwiftUI
 
+/// 首页顶部的几页。它和 SourceType（订阅的类型）分开，因为「我的」不是一种订阅。
+enum HomePage: CaseIterable, Identifiable {
+    case radio
+    case podcast
+    case mine
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .radio, .podcast:
+            return sourceType?.tabTitle ?? ""
+        case .mine:
+            return "我的"
+        }
+    }
+
+    /// The kind of subscription this page lists. Nil when it lists none.
+    var sourceType: SourceType? {
+        switch self {
+        case .radio:
+            return .radio
+        case .podcast:
+            return .podcast
+        case .mine:
+            return nil
+        }
+    }
+
+    var tint: Color {
+        sourceType.map(AppTheme.primary(for:)) ?? AppTheme.utilitySlate
+    }
+
+    var selectedBackground: Color {
+        sourceType.map(AppTheme.iconTileIdle(for:)) ?? AppTheme.utilitySoftBackground
+    }
+
+    init(_ sourceType: SourceType) {
+        switch sourceType {
+        case .radio:
+            self = .radio
+        case .podcast:
+            self = .podcast
+        }
+    }
+}
+
 struct ContentView: View {
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
-    @ObservedObject private var favorites = FavoriteTrackStore.shared
-    @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
 
     @Namespace private var tabSwitchNamespace
 
-    @State private var selectedTab: SourceType = .radio
+    @State private var selectedPage: HomePage = .radio
     @State private var podcastNavPath = NavigationPath()
     @State private var activeAddType: SourceType?
-    @State private var showingFavorites = false
-    @State private var showingFavoriteEpisodes = false
     @State private var showingPodcastQueue = false
     @State private var stationInfo: Subscription?
+    @State private var pendingDeletion: Subscription?
     @State private var isResumeDrawerExpanded = false
 
     var body: some View {
@@ -23,17 +67,20 @@ struct ContentView: View {
                 VStack(spacing: 0) {
                     fixedHeaderBar
 
-                    TabView(selection: $selectedTab) {
+                    TabView(selection: $selectedPage) {
                         radioPage
-                            .tag(SourceType.radio)
+                            .tag(HomePage.radio)
 
                         podcastPage
-                            .tag(SourceType.podcast)
+                            .tag(HomePage.podcast)
+
+                        MineView()
+                            .tag(HomePage.mine)
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
-                    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selectedTab)
+                    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selectedPage)
                 }
-                .onChange(of: selectedTab) { _, _ in
+                .onChange(of: selectedPage) { _, _ in
                     isResumeDrawerExpanded = false
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
@@ -42,7 +89,7 @@ struct ContentView: View {
                     PodcastEpisodesView(subscription: subscription)
                 }
             }
-            .tint(AppTheme.primary(for: selectedTab))
+            .tint(selectedPage.tint)
 
             MiniPlayerBar()
         }
@@ -50,16 +97,11 @@ struct ContentView: View {
             AddSubscriptionView(initialType: sourceType) { name, urlString, type in
                 store.add(name: name, urlString: urlString, type: type)
                 withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
-                    selectedTab = type
+                    selectedPage = HomePage(type)
                 }
             }
         }
-        .sheet(isPresented: $showingFavorites) {
-            FavoriteTracksView()
-        }
-        .sheet(isPresented: $showingFavoriteEpisodes) {
-            FavoriteEpisodesView()
-        }
+        .confirmsDeletion(of: $pendingDeletion, onDelete: store.delete)
         .sheet(isPresented: $showingPodcastQueue) {
             PodcastQueueAndHistoryView()
         }
@@ -77,14 +119,11 @@ struct ContentView: View {
             Spacer(minLength: 8)
 
             HStack(spacing: 8) {
-                headerFavoritesButton
-
                 SleepTimerMenuButton()
 
-                addButton(
-                    title: selectedTab == .radio ? "添加电台" : "添加播客",
-                    type: selectedTab
-                )
+                if let type = selectedPage.sourceType {
+                    addButton(title: "添加\(type.tabTitle)", type: type)
+                }
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
@@ -98,29 +137,25 @@ struct ContentView: View {
 
     private var topTabSwitcher: some View {
         HStack(spacing: 2) {
-            ForEach(SourceType.allCases) { type in
-                let isSelected = selectedTab == type
+            ForEach(HomePage.allCases) { page in
+                let isSelected = selectedPage == page
                 Button {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
-                        selectedTab = type
+                        selectedPage = page
                     }
                 } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: type.systemImage)
-                            .font(.system(size: 12, weight: .semibold))
-                        Text(type == .radio ? "电台" : "播客")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .foregroundStyle(isSelected ? AppTheme.primary(for: type) : AppTheme.textSecondary)
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background {
-                        if isSelected {
-                            Capsule()
-                                .fill(AppTheme.iconTileIdle(for: type))
-                                .matchedGeometryEffect(id: "tabIndicator", in: tabSwitchNamespace)
+                    Text(page.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(isSelected ? page.tint : AppTheme.textSecondary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background {
+                            if isSelected {
+                                Capsule()
+                                    .fill(page.selectedBackground)
+                                    .matchedGeometryEffect(id: "tabIndicator", in: tabSwitchNamespace)
+                            }
                         }
-                    }
                 }
                 .buttonStyle(.plain)
             }
@@ -129,41 +164,6 @@ struct ContentView: View {
         .background(Capsule().fill(AppTheme.surfaceBackground))
         .overlay(Capsule().stroke(AppTheme.borderSubtle, lineWidth: 1))
         .fixedSize()
-    }
-
-    private var headerFavoritesButton: some View {
-        let isRadio = selectedTab == .radio
-        let count = isRadio ? favorites.tracks.count : favoriteEpisodes.episodes.count
-        let symbolName: String = isRadio
-            ? "music.note.list"
-            : (count == 0 ? "bookmark" : "bookmark.fill")
-
-        return Button {
-            if isRadio {
-                showingFavorites = true
-            } else {
-                showingFavoriteEpisodes = true
-            }
-        } label: {
-            HStack(spacing: 4) {
-                Image(systemName: symbolName)
-                    .symbolRenderingMode(.monochrome)
-                    .contentTransition(.symbolEffect(.replace))
-                if count > 0 {
-                    Text("\(count)")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .contentTransition(.numericText())
-                }
-            }
-            .foregroundStyle(AppTheme.utilitySlate)
-            .padding(.horizontal, 4)
-            .padding(.vertical, 3)
-            .animation(.easeInOut(duration: 0.25), value: selectedTab)
-            .animation(.easeInOut(duration: 0.2), value: count)
-        }
-        .buttonStyle(.plain)
-        .tint(AppTheme.utilitySlate)
-        .accessibilityLabel(isRadio ? "收藏曲目" : "收藏的单集")
     }
 
     private func addButton(title: String, type: SourceType) -> some View {
@@ -200,7 +200,7 @@ struct ContentView: View {
                             radioRow(for: subscription)
                                 .contextMenu {
                                     Button(role: .destructive) {
-                                        store.delete(subscription)
+                                        pendingDeletion = subscription
                                     } label: {
                                         Label("删除电台", systemImage: "trash")
                                     }
@@ -220,7 +220,8 @@ struct ContentView: View {
                 }
             }
 
-            if player.currentItem?.isLive != true, let lastRadio = player.lastPlayedRadio {
+            if player.currentItem?.isLive != true,
+               let lastRadio = player.lastPlayedRadio.flatMap({ store.subscription(id: $0.id) }) {
                 radioResumeDrawer(station: lastRadio)
                     .padding(.bottom, 12)
             }
@@ -368,7 +369,7 @@ struct ContentView: View {
                             .listRowBackground(isCurrent ? AppTheme.podcastRowHighlight : nil)
                             .contextMenu {
                                 Button(role: .destructive) {
-                                    store.delete(subscription)
+                                    pendingDeletion = subscription
                                 } label: {
                                     Label("删除播客", systemImage: "trash")
                                 }
@@ -439,7 +440,7 @@ struct ContentView: View {
                                         if entry.completed {
                                             return "已听完"
                                         }
-                                        if let sec = entry.lastPositionSeconds, sec > 1 {
+                                        if let sec = entry.resumePosition {
                                             return "停在 \(AudioPlayerManager.formatTime(sec))"
                                         }
                                         return "点击继续"
