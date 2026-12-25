@@ -235,14 +235,25 @@ struct LiveSubtitleView: View {
                         transcriber.toggle(for: item.url, isLive: item.isLive)
                     }
 
-                    Picker("语言", selection: $transcriber.selectedLanguage) {
-                        ForEach(SpeechLanguage.allCases) { lang in
-                            Text(lang.label).tag(lang)
+                    Menu {
+                        Picker("语言", selection: $transcriber.selectedLanguage) {
+                            ForEach(SpeechLanguage.allCases) { lang in
+                                Text(lang.label).tag(lang)
+                            }
                         }
+                    } label: {
+                        HStack(spacing: 3) {
+                            Text(transcriber.selectedLanguage.label)
+                            Image(systemName: "chevron.down")
+                                .imageScale(.small)
+                        }
+                        .font(.caption.weight(.medium))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                        .foregroundStyle(AppTheme.utilitySlate)
                     }
-                    .labelsHidden()
-                    .pickerStyle(.menu)
-                    .controlSize(.small)
+                    .accessibilityLabel("语言")
                     .onChange(of: transcriber.selectedLanguage) { _, _ in
                         transcriber.restartIfActive(url: item.url, isLive: item.isLive)
                     }
