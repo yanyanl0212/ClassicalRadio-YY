@@ -11,6 +11,8 @@ struct MiniPlayerBar: View {
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
     @ObservedObject private var recorder = RadioRecorder.shared
 
+    private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
+
     private enum ExpandedLivePanel {
         case track
         case info
@@ -143,19 +145,7 @@ struct MiniPlayerBar: View {
                 showingSubtitleSheet = true
             }
 
-            // 仅保留锁定当前句按钮（小型字幕框统一使用共通深海蓝灰 #2B3A55）
-            Button {
-                player.isSubtitleLocked.toggle()
-            } label: {
-                Image(systemName: player.isSubtitleLocked ? "lock.fill" : "lock.open")
-                    .font(.system(size: 13))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .frame(width: 26, height: 26)
-                    .background(Circle().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground))
-            }
-            .buttonStyle(.plain)
-            .help(player.isSubtitleLocked ? "已锁定当前句，点击恢复更新" : "锁定当前句方便阅读核对")
-            .accessibilityLabel(player.isSubtitleLocked ? "解除锁定字幕" : "锁定当前句")
+            SubtitleLockButton()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -231,103 +221,183 @@ struct MiniPlayerBar: View {
                 }
             }
 
-            ZStack {
-                HStack {
-                    // 开关小型字幕框；点字幕框打开完整字幕页
-                    let isSubtitleBarActive = isShowingSubtitleCard(for: item)
-                    Button {
-                        toggleSubtitles(for: item)
-                    } label: {
-                        Text("字幕")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(isSubtitleBarActive ? AppTheme.miniPlayerBackground : AppTheme.utilitySlate)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7).fill(
-                                    isSubtitleBarActive
-                                        ? AppTheme.utilitySlate
-                                        : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
-                                )
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1)
-                            )
-                            .frame(minWidth: 44, minHeight: 44, alignment: .leading)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { isHoveringSubtitleToggle = $0 }
-                    .accessibilityLabel("字幕")
-                    .accessibilityAddTraits(isSubtitleBarActive ? .isSelected : [])
-
-                    Spacer()
-
-                    if !item.isLive {
-                        PodcastQueueToolbarButton {
-                            showingPodcastQueueSheet = true
-                        }
-                        .padding(.trailing, 8)
-                    }
-
-                    // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
-                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                        .frame(width: 24, height: 24)
+            if item.isLive {
+                ZStack {
+                    secondaryControls(for: item)
+                    playPauseButton
                 }
+                .padding(.top, 4)
+            } else {
+                podcastPlaybackControls
+                secondaryControls(for: item)
+            }
+        }
+    }
 
-                HStack(spacing: 14) {
-                    if !item.isLive {
-                        Button {
-                            player.skip(by: -15)
-                        } label: {
-                            Image(systemName: "gobackward.15")
-                                .font(.system(size: 22))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("快退 15 秒")
-                    }
+    private var podcastPlaybackControls: some View {
+        let nextEpisode = player.podcastQueue.first
 
-                    Button {
-                        player.togglePlayPause()
-                    } label: {
-                        ZStack {
-                            Circle().fill(AppTheme.utilitySlate)
-                            if player.isBuffering && player.isPlaying {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(AppTheme.miniPlayerBackground)
-                            } else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(AppTheme.miniPlayerBackground)
-                            }
-                        }
-                        .frame(width: 54, height: 54)
-                        .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+        return HStack(spacing: 0) {
+            speedMenu
 
-                    if !item.isLive {
-                        Button {
-                            player.skip(by: 15)
-                        } label: {
-                            Image(systemName: "goforward.15")
-                                .font(.system(size: 22))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
+            Spacer()
+
+            Button {
+                player.skip(by: -15)
+            } label: {
+                Image(systemName: "gobackward.15")
+                    .font(.system(size: 22))
+                    .foregroundStyle(AppTheme.utilitySlate)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("快退 15 秒")
+
+            Spacer()
+
+            playPauseButton
+
+            Spacer()
+
+            Button {
+                player.skip(by: 15)
+            } label: {
+                Image(systemName: "goforward.15")
+                    .font(.system(size: 22))
+                    .foregroundStyle(AppTheme.utilitySlate)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("快进 15 秒")
+
+            Spacer()
+
+            Button {
+                _ = player.playNextInQueue()
+            } label: {
+                Image(systemName: "forward.end.fill")
+                    .font(.system(size: 18))
+                    .foregroundStyle(AppTheme.utilitySlate)
+                    .opacity(nextEpisode == nil ? 0.35 : 1)
+                    .frame(width: 52, height: 44)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(nextEpisode == nil)
+            .accessibilityLabel("播放下一集")
+        }
+    }
+
+    /// 字幕、播放列表、投屏
+    private func secondaryControls(for item: PlaybackItem) -> some View {
+        HStack {
+            subtitleButton(for: item)
+
+            Spacer()
+
+            if !item.isLive {
+                PodcastQueueToolbarButton {
+                    showingPodcastQueueSheet = true
+                }
+                .padding(.trailing, 8)
+            }
+
+            // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
+            AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
+                .frame(width: 24, height: 24)
+        }
+    }
+
+    /// 开关小型字幕框；点字幕框打开完整字幕页
+    private func subtitleButton(for item: PlaybackItem) -> some View {
+        let isSubtitleBarActive = isShowingSubtitleCard(for: item)
+
+        return Button {
+            toggleSubtitles(for: item)
+        } label: {
+            Text("字幕")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(isSubtitleBarActive ? AppTheme.miniPlayerBackground : AppTheme.utilitySlate)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 4)
+                .background(
+                    RoundedRectangle(cornerRadius: 7).fill(
+                        isSubtitleBarActive
+                            ? AppTheme.utilitySlate
+                            : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
+                    )
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1)
+                )
+                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { isHoveringSubtitleToggle = $0 }
+        .accessibilityLabel("字幕")
+        .accessibilityAddTraits(isSubtitleBarActive ? .isSelected : [])
+    }
+
+    private var playPauseButton: some View {
+        Button {
+            player.togglePlayPause()
+        } label: {
+            ZStack {
+                Circle().fill(AppTheme.utilitySlate)
+                if player.isBuffering && player.isPlaying {
+                    ProgressView()
+                        .controlSize(.small)
+                        .tint(AppTheme.miniPlayerBackground)
+                } else {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 22))
+                        .foregroundStyle(AppTheme.miniPlayerBackground)
+                }
+            }
+            .frame(width: 54, height: 54)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
+                Button {
+                    player.setPlaybackRate(rate)
+                } label: {
+                    HStack {
+                        Text(formattedSpeed(rate))
+                        if abs(player.playbackRate - rate) < 0.01 {
+                            Image(systemName: "checkmark")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("快进 15 秒")
                     }
                 }
             }
-            .padding(.top, 4)
+        } label: {
+            Text(formattedSpeed(player.playbackRate))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1))
+                .frame(width: 52, height: 44)
+                .contentShape(Rectangle())
         }
+        .accessibilityLabel("播放倍速")
+    }
+
+    private func formattedSpeed(_ rate: Float) -> String {
+        if abs(rate - 0.5) < 0.01 { return "0.5x" }
+        if abs(rate - 0.8) < 0.01 { return "0.8x" }
+        if abs(rate - 1.0) < 0.01 { return "1x" }
+        if abs(rate - 1.25) < 0.01 { return "1.25x" }
+        if abs(rate - 1.5) < 0.01 { return "1.5x" }
+        return String(format: "%.2gx", rate)
     }
 
     private func stationHeader(for item: PlaybackItem) -> some View {
@@ -594,9 +664,6 @@ struct MiniPlayerBar: View {
         if player.isBuffering {
             return "正在缓冲…"
         }
-        if player.isSubtitleLocked && player.subtitlesEnabled {
-            return "字幕已锁定 · 暂停更新"
-        }
         return item.subtitle
     }
 
@@ -706,5 +773,35 @@ private struct InlineEpisodeNotesCard: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(AppTheme.utilitySoftBackground)
         )
+    }
+}
+
+/// 锁定当前句，小字幕框和完整字幕页共用
+struct SubtitleLockButton: View {
+    @EnvironmentObject private var player: AudioPlayerManager
+
+    var body: some View {
+        let isLocked = player.isSubtitleLocked
+
+        Button {
+            player.isSubtitleLocked.toggle()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: isLocked ? "lock.fill" : "lock.open")
+                    .font(.system(size: 12))
+                if isLocked {
+                    Text("已锁定")
+                        .font(.caption.weight(.semibold))
+                }
+            }
+            .fixedSize()
+            .padding(.horizontal, isLocked ? 10 : 0)
+            .frame(minWidth: 28, minHeight: 28)
+            .background(Capsule().fill(isLocked ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground))
+            .foregroundStyle(isLocked ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isLocked ? "解除锁定字幕" : "锁定当前句")
     }
 }

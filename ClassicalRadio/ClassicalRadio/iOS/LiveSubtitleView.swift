@@ -8,7 +8,6 @@ struct LiveSubtitleView: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
-    private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
     private static let cueListSpace = "cueList"
     private static let browseTimeout = Duration.seconds(4)
 
@@ -16,10 +15,6 @@ struct LiveSubtitleView: View {
     @State private var isSentenceCopied = false
     @State private var copiedHistoryListFeedback = false
     @State private var subtitleSortNewestFirst = false
-    /// 播客字幕窗口内的独立进度条拖拽状态
-    @State private var isDraggingPodcastSlider = false
-    @State private var podcastSliderValue: Double = 0
-    @State private var showingPodcastQueueSheet = false
     @State private var isHoveringCloseButton = false
     @State private var isUserScrolling = false
     @State private var centeredCueIndex: Int?
@@ -34,17 +29,11 @@ struct LiveSubtitleView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         nativeCloseButton
                     }
-                    if player.currentItem?.isLive == false {
+                    if player.currentItem != nil {
                         ToolbarItem(placement: .topBarTrailing) {
-                            playlistButton
+                            playPauseButton
                         }
                     }
-                }
-                .onChange(of: player.currentItem) { _, _ in
-                    resetPodcastSlider()
-                }
-                .sheet(isPresented: $showingPodcastQueueSheet) {
-                    PodcastQueueAndHistoryView()
                 }
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -99,127 +88,10 @@ struct LiveSubtitleView: View {
         .tint(AppTheme.utilitySlate)
     }
 
-    private func resetPodcastSlider() {
-        isDraggingPodcastSlider = false
-        podcastSliderValue = 0
-    }
-
-    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先）
+    // MARK: - 播客字幕视图（官方字幕优先）
 
     private func podcastLyricsContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 顶部节目信息 + 倍速 + 播放控制行（与播客主界面一致的向后 15s / 播放 / 向前 15s / 播放下一集）
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Text(verbatim: item.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-
-                    Spacer(minLength: 4)
-
-                    HStack(spacing: 8) {
-                        speedMenu
-
-                        Button {
-                            player.skip(by: -15)
-                        } label: {
-                            Image(systemName: "gobackward.15")
-                                .font(.system(size: 17))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .help("向后 15s")
-                        .accessibilityLabel("快退 15 秒")
-
-                        Button {
-                            player.togglePlayPause()
-                        } label: {
-                            if player.isBuffering && player.isPlaying {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .frame(width: 28, height: 28)
-                            } else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 19))
-                                    .foregroundStyle(AppTheme.utilitySlate)
-                                    .frame(width: 28, height: 28)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-
-                        Button {
-                            player.skip(by: 15)
-                        } label: {
-                            Image(systemName: "goforward.15")
-                                .font(.system(size: 17))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .help("向前 15s")
-                        .accessibilityLabel("快进 15 秒")
-
-                        let nextEpisode = player.podcastQueue.first
-                        Button {
-                            _ = player.playNextInQueue()
-                        } label: {
-                            Image(systemName: "forward.end.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .opacity(nextEpisode == nil ? 0.35 : 1.0)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(nextEpisode == nil)
-                        .help(nextEpisode.map { "播放下一集：\($0.episode.title)" } ?? "播放下一集（播放列表为空）")
-                        .accessibilityLabel("播放下一集")
-                    }
-                }
-
-                // 播客字幕窗口内可拖拽 / 点击跳转播放进度条
-                VStack(spacing: 2) {
-                    Slider(
-                        value: Binding(
-                            get: { isDraggingPodcastSlider ? podcastSliderValue : player.currentTime },
-                            set: { newValue in
-                                podcastSliderValue = newValue
-                                isDraggingPodcastSlider = true
-                            }
-                        ),
-                        in: 0...max(player.duration, 1),
-                        onEditingChanged: { editing in
-                            if editing {
-                                isDraggingPodcastSlider = true
-                            } else {
-                                player.seek(to: podcastSliderValue)
-                                isDraggingPodcastSlider = false
-                            }
-                        }
-                    )
-                    .tint(AppTheme.utilitySlate)
-                    .controlSize(.small)
-
-                    HStack {
-                        Text(AudioPlayerManager.formatTime(isDraggingPodcastSlider ? podcastSliderValue : player.currentTime))
-                        Spacer()
-                        Text(AudioPlayerManager.formatTime(player.duration))
-                    }
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
-
-            Divider()
-
             subtitleControlBar(for: item)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
@@ -308,21 +180,6 @@ struct LiveSubtitleView: View {
         .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 
-    private var lockButton: some View {
-        Button {
-            player.isSubtitleLocked.toggle()
-        } label: {
-            Image(systemName: player.isSubtitleLocked ? "lock.fill" : "lock.open")
-                .font(.system(size: 14))
-                .foregroundStyle(AppTheme.utilitySlate)
-                .frame(width: 32, height: 32)
-                .background(Circle().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground))
-                .contentShape(Circle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(player.isSubtitleLocked ? "解除锁定字幕" : "锁定当前句")
-    }
-
     private var copyAllButton: some View {
         Button {
             copyFullSubtitles(player.copyAllSubtitlesToClipboard())
@@ -343,55 +200,15 @@ struct LiveSubtitleView: View {
         .disabled(player.subtitleHistoryItems.isEmpty && player.displayedCurrentLine.isEmpty)
     }
 
-    private var playlistButton: some View {
+    /// This page covers the player bar, so pausing must stay possible here.
+    private var playPauseButton: some View {
         Button {
-            showingPodcastQueueSheet = true
+            player.togglePlayPause()
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: "list.number")
-                if !player.podcastQueue.isEmpty {
-                    Text("\(player.podcastQueue.count)")
-                        .font(.caption.weight(.medium))
-                }
-            }
-            .foregroundStyle(AppTheme.utilitySlate)
-        }
-        .accessibilityLabel("播放列表与历史")
-    }
-
-    private var speedMenu: some View {
-        Menu {
-            ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
-                Button {
-                    player.setPlaybackRate(rate)
-                } label: {
-                    HStack {
-                        Text(formattedSpeed(rate))
-                        if abs(player.playbackRate - rate) < 0.01 {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
-        } label: {
-            Text(formattedSpeed(player.playbackRate))
-                .font(.caption.weight(.semibold))
+            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
                 .foregroundStyle(AppTheme.utilitySlate)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1))
         }
-        .fixedSize()
-        .accessibilityLabel("播放倍速")
-    }
-
-    private func formattedSpeed(_ rate: Float) -> String {
-        if abs(rate - 0.5) < 0.01 { return "0.5x" }
-        if abs(rate - 0.8) < 0.01 { return "0.8x" }
-        if abs(rate - 1.0) < 0.01 { return "1x" }
-        if abs(rate - 1.25) < 0.01 { return "1.25x" }
-        if abs(rate - 1.5) < 0.01 { return "1.5x" }
-        return String(format: "%.2gx", rate)
+        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
     }
 
     private var syncedPodcastLyricsList: some View {
@@ -453,7 +270,7 @@ struct LiveSubtitleView: View {
                 }
             }
             .overlay(alignment: .topTrailing) {
-                lockButton
+                SubtitleLockButton()
                     .padding(12)
             }
         }
@@ -574,7 +391,7 @@ struct LiveSubtitleView: View {
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                    lockButton
+                    SubtitleLockButton()
                 }
                 .padding(.horizontal, 22)
                 .padding(.vertical, 14)
@@ -591,39 +408,7 @@ struct LiveSubtitleView: View {
 
     private func liveRadioContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 顶部电台标题 + 播放控制
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(Color.white)
-                            .frame(width: 6, height: 6)
-                        Text("LIVE")
-                            .font(.caption2.weight(.bold))
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(AppTheme.liveBadge))
-                    .foregroundStyle(.white)
-
-                    Text(verbatim: item.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-
-                    Spacer()
-
-                    Button {
-                        player.togglePlayPause()
-                    } label: {
-                        Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-                }
-
                 subtitleControlBar(for: item)
 
                 // 电台直播字幕同步延迟微调条（解决电台缓冲导致字幕比耳朵快的问题）
@@ -844,7 +629,7 @@ struct LiveSubtitleView: View {
                         .animation(.easeInOut(duration: 0.25), value: activeSpeech)
                         .frame(maxWidth: .infinity, alignment: .leading)
 
-                    lockButton
+                    SubtitleLockButton()
                 }
                 .padding(14)
                 .background(
