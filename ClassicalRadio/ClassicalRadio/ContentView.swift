@@ -211,7 +211,7 @@ struct SleepTimerMenuButton: View {
         } label: {
             let isActive = player.activeSleepTimer != .off
             HStack(spacing: 4) {
-                Image(systemName: isActive ? "moon.fill" : "moon")
+                Image(systemName: "timer")
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppTheme.utilitySlate)
                 if let remaining = player.sleepRemainingText {
