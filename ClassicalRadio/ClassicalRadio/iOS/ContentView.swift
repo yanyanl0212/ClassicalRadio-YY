@@ -57,6 +57,7 @@ struct ContentView: View {
     @State private var navigationPath = NavigationPath()
     @State private var activeAddType: SourceType?
     @State private var stationInfo: Subscription?
+    @State private var podcastInfo: Subscription?
     @State private var pendingDeletion: Subscription?
 
     var body: some View {
@@ -105,6 +106,9 @@ struct ContentView: View {
         .confirmsDeletion(of: $pendingDeletion, onDelete: store.delete)
         .sheet(item: $stationInfo) { station in
             StationInfoView(station: station)
+        }
+        .sheet(item: $podcastInfo) { podcast in
+            PodcastInfoView(podcast: podcast)
         }
     }
 
@@ -255,6 +259,21 @@ struct ContentView: View {
         .listRowBackground(isCurrent ? AppTheme.radioRowHighlight : nil)
     }
 
+    private func podcastInfoButton(for podcast: Subscription) -> some View {
+        Button {
+            podcastInfo = podcast
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.system(size: 18))
+                .foregroundStyle(AppTheme.textSecondary)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        // Inside a NavigationLink, this keeps the tap from opening the row.
+        .buttonStyle(.borderless)
+        .accessibilityLabel("节目介绍：\(podcast.name)")
+    }
+
     private func starButton(for subscription: Subscription) -> some View {
         let isStarred = subscription.starredAt != nil
 
@@ -298,6 +317,7 @@ struct ContentView: View {
                                         isPlaying: player.isPlaying
                                     )
                                     starButton(for: subscription)
+                                    podcastInfoButton(for: subscription)
                                 }
                             }
                             .listRowBackground(isCurrent ? AppTheme.podcastRowHighlight : nil)
@@ -315,12 +335,15 @@ struct ContentView: View {
                                 ForEach(StationCatalog.testPodcasts) { test in
                                     let isCurrent = player.currentItem?.subscriptionID == test.id
                                     NavigationLink(value: test.station) {
-                                        SubscriptionRow(
-                                            subscription: test.station,
-                                            detail: test.purpose,
-                                            isCurrent: isCurrent,
-                                            isPlaying: player.isPlaying
-                                        )
+                                        HStack(spacing: 4) {
+                                            SubscriptionRow(
+                                                subscription: test.station,
+                                                detail: test.purpose,
+                                                isCurrent: isCurrent,
+                                                isPlaying: player.isPlaying
+                                            )
+                                            podcastInfoButton(for: test.station)
+                                        }
                                     }
                                     .listRowBackground(isCurrent ? AppTheme.podcastRowHighlight : nil)
                                 }

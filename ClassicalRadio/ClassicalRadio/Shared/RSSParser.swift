@@ -129,7 +129,12 @@ final class RSSFeedService {
     nonisolated static func parseFeed(_ data: Data, baseURL: URL) throws -> PodcastFeed {
         let parser = PodcastXMLParser(data: data, baseURL: baseURL)
         let episodes = try parser.parse()
-        return PodcastFeed(episodes: episodes, language: parser.feedLanguage)
+        return PodcastFeed(
+            episodes: episodes,
+            language: parser.feedLanguage,
+            summary: parser.feedSummary,
+            author: parser.feedAuthor
+        )
     }
 }
 
@@ -137,6 +142,47 @@ final class RSSFeedService {
 struct PodcastFeed {
     let episodes: [Episode]
     let language: String?
+    /// The podcast's own words about itself.
+    let summary: String?
+    let author: String?
+
+    var info: PodcastInfo {
+        PodcastInfo(
+            summary: summary,
+            author: author,
+            language: language,
+            episodeCount: episodes.count,
+            latestEpisodeDate: episodes.compactMap(\.pubDate).max()
+        )
+    }
+}
+
+/// What the app tells about a podcast. Kept after the first read, so it shows without a wait.
+struct PodcastInfo: Codable, Equatable {
+    var summary: String?
+    var author: String?
+    var language: String?
+    var episodeCount: Int
+    var latestEpisodeDate: Date?
+
+    private static let storageKey = "classical_radio_podcast_info_v1"
+
+    static func saved(for feedURL: String) -> PodcastInfo? {
+        all()[feedURL]
+    }
+
+    func save(for feedURL: String) {
+        var infos = Self.all()
+        infos[feedURL] = self
+        guard let data = try? JSONEncoder().encode(infos) else { return }
+        UserDefaults.standard.set(data, forKey: Self.storageKey)
+    }
+
+    private static func all() -> [String: PodcastInfo] {
+        guard let data = UserDefaults.standard.data(forKey: storageKey),
+              let infos = try? JSONDecoder().decode([String: PodcastInfo].self, from: data) else { return [:] }
+        return infos
+    }
 }
 
 private final class PodcastXMLParser: NSObject, XMLParserDelegate {
@@ -144,6 +190,23 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     private let baseURL: URL
     private var episodes: [Episode] = []
     private(set) var feedLanguage: String?
+    private var feedDescription = ""
+    private var feedItunesSummary = ""
+    private var feedItunesAuthor = ""
+    /// Open elements, innermost last. Tells a channel's own description from the one of its image.
+    private var elementPath: [String] = []
+
+    var feedSummary: String? {
+        let description = Self.stripHTMLPreservingLinks(feedDescription)
+        let summary = Self.stripHTMLPreservingLinks(feedItunesSummary)
+        let text = description.count >= summary.count ? description : summary
+        return text.isEmpty ? nil : text
+    }
+
+    var feedAuthor: String? {
+        let text = Self.cleanText(feedItunesAuthor)
+        return text.isEmpty ? nil : text
+    }
 
     private var inItem = false
     private var currentElement = ""
@@ -190,6 +253,7 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     ) {
         let name = elementName.lowercased()
         currentElement = name
+        elementPath.append(name)
 
         if name == "item" || name == "entry" {
             inItem = true
@@ -263,6 +327,18 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
                     feedLanguage = (feedLanguage ?? "") + text
                 }
             }
+            if elementPath.dropLast().last == "channel" {
+                switch currentElement {
+                case "description":
+                    feedDescription += string
+                case "itunes:summary":
+                    feedItunesSummary += string
+                case "itunes:author":
+                    feedItunesAuthor += string
+                default:
+                    break
+                }
+            }
             return
         }
 
@@ -291,6 +367,9 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
         qualifiedName qName: String?
     ) {
         let lower = elementName.lowercased()
+        if elementPath.last == lower {
+            elementPath.removeLast()
+        }
         guard lower == "item" || lower == "entry" else {
             if currentElement == lower {
                 currentElement = ""
@@ -334,6 +413,42 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
             .replacingOccurrences(of: "\n", with: " ")
             .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static let namedEntities: [String: String] = [
+        "amp": "&", "apos": "'", "quot": "\"", "lt": "<", "gt": ">", "nbsp": " ",
+        "ldquo": "\u{201C}", "rdquo": "\u{201D}", "lsquo": "\u{2018}", "rsquo": "\u{2019}",
+        "hellip": "\u{2026}", "mdash": "\u{2014}", "ndash": "\u{2013}"
+    ]
+
+    /// Feeds often escape twice, so `&amp;ldquo;` has to become a quote mark. Two passes cover that.
+    static func decodeEntities(_ text: String) -> String {
+        guard let regex = try? NSRegularExpression(pattern: "&(#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z]+);") else { return text }
+        var result = text
+        for _ in 0..<2 {
+            let source = result as NSString
+            var decoded = ""
+            var position = 0
+            for match in regex.matches(in: result, range: NSRange(location: 0, length: source.length)) {
+                decoded += source.substring(with: NSRange(location: position, length: match.range.location - position))
+                let name = source.substring(with: match.range(at: 1))
+                decoded += character(forEntity: name) ?? source.substring(with: match.range)
+                position = match.range.location + match.range.length
+            }
+            decoded += source.substring(from: position)
+            if decoded == result {
+                break
+            }
+            result = decoded
+        }
+        return result
+    }
+
+    private static func character(forEntity name: String) -> String? {
+        guard name.hasPrefix("#") else { return namedEntities[name.lowercased()] }
+        let digits = name.dropFirst()
+        let code = digits.lowercased().hasPrefix("x") ? UInt32(digits.dropFirst(), radix: 16) : UInt32(digits)
+        return code.flatMap(Unicode.Scalar.init).map { String(Character($0)) }
     }
 
     /// 清理单集介绍 HTML，同时保留段落换行与外链 URL，方便在独立「单集介绍」面板阅读和点击打开
@@ -380,19 +495,7 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
         text = text.replacingOccurrences(of: #"(?i)<\s*li[^>]*>"#, with: "• ", options: .regularExpression)
         text = text.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
 
-        let entities: [(String, String)] = [
-            ("&amp;", "&"),
-            ("&apos;", "'"),
-            ("&#39;", "'"),
-            ("&#039;", "'"),
-            ("&quot;", "\""),
-            ("&lt;", "<"),
-            ("&gt;", ">"),
-            ("&nbsp;", " ")
-        ]
-        for (entity, replacement) in entities {
-            text = text.replacingOccurrences(of: entity, with: replacement)
-        }
+        text = decodeEntities(text)
 
         text = text
             .replacingOccurrences(of: "\r\n", with: "\n")

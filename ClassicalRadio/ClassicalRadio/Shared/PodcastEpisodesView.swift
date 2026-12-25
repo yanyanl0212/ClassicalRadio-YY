@@ -331,6 +331,7 @@ struct PodcastEpisodesView: View {
         do {
             let feed = try await RSSFeedService.shared.fetchFeed(from: subscription.urlString)
             episodes = feed.episodes
+            feed.info.save(for: subscription.urlString)
             if let language = feed.language.flatMap(SpeechLanguage.init(languageTag:)) {
                 store.setFeedLanguage(language, for: subscription.id)
             }

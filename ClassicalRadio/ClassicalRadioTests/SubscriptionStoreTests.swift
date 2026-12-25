@@ -116,6 +116,25 @@ final class SubscriptionStoreTests: XCTestCase {
         }
     }
 
+    func testRSSFeedService_ParseFeed_ReadsWhatThePodcastSaysOfItself() throws {
+        let xml = """
+        <rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>P</title>
+        <description>&lt;p&gt;About &amp;amp;ldquo;tennis&amp;amp;rdquo; &amp;#8212; weekly.&lt;/p&gt;</description>
+        <itunes:author>Rhapsody</itunes:author>
+        <image><title>P</title><description>logo</description></image>
+        <item><title>E1</title><description>first</description><pubDate>Mon, 01 Dec 2025 10:00:00 GMT</pubDate><enclosure url="https://pod.example/1.mp3" type="audio/mpeg"/></item>
+        <item><title>E2</title><pubDate>Mon, 08 Dec 2025 10:00:00 GMT</pubDate><enclosure url="https://pod.example/2.mp3" type="audio/mpeg"/></item>
+        </channel></rss>
+        """
+
+        let info = try RSSFeedService.parseFeed(Data(xml.utf8), baseURL: URL(string: "https://pod.example/rss")!).info
+
+        XCTAssertEqual(info.summary, "About \u{201C}tennis\u{201D} \u{2014} weekly.")
+        XCTAssertEqual(info.author, "Rhapsody")
+        XCTAssertEqual(info.episodeCount, 2)
+        XCTAssertEqual(info.latestEpisodeDate, Date(timeIntervalSince1970: 1_765_188_000))
+    }
+
     func testSubscriptionStore_SpeechLanguage_IgnoresUnknownValue() throws {
         let id = UUID()
         let saved = """

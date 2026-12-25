@@ -70,6 +70,7 @@
 		A20000100000000000000075 /* TrackTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000075 /* TrackTitle.swift */; };
 		A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
 		A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
+		A10000100000000000000078 /* PodcastInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000078 /* PodcastInfoView.swift */; platformFilter = ios; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -125,6 +126,7 @@
 		B10000100000000000000074 /* AppBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackupTests.swift; sourceTree = "<group>"; };
 		B10000100000000000000075 /* TrackTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTitle.swift; sourceTree = "<group>"; };
 		B10000100000000000000076 /* AppleMusicCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicCatalog.swift; sourceTree = "<group>"; };
+		B10000100000000000000078 /* PodcastInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastInfoView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -227,6 +229,7 @@
 				B10000100000000000000066 /* RecordingsList.swift */,
 				B10000100000000000000071 /* PodcastHistoryList.swift */,
 				B10000100000000000000072 /* AboutView.swift */,
+				B10000100000000000000078 /* PodcastInfoView.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -383,6 +386,7 @@
 				A10000100000000000000073 /* AppBackup.swift in Sources */,
 				A10000100000000000000075 /* TrackTitle.swift in Sources */,
 				A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
+				A10000100000000000000078 /* PodcastInfoView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
