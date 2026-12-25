@@ -6,13 +6,18 @@ struct AddSubscriptionView: View {
     @State private var type: SourceType
     @State private var name = ""
     @State private var urlString = ""
+    @State private var language = SpeechLanguage.preferred
     @State private var isResolving = false
     @State private var validationError: String?
 
     let initialType: SourceType
-    let onSave: (String, String, SourceType) -> Void
+    /// The language is nil for a podcast: its feed names it.
+    let onSave: (String, String, SourceType, SpeechLanguage?) -> Void
 
-    init(initialType: SourceType = .radio, onSave: @escaping (String, String, SourceType) -> Void) {
+    init(
+        initialType: SourceType = .radio,
+        onSave: @escaping (String, String, SourceType, SpeechLanguage?) -> Void
+    ) {
         self.initialType = initialType
         self.onSave = onSave
         _type = State(initialValue: initialType)
@@ -61,6 +66,20 @@ struct AddSubscriptionView: View {
                         .autocorrectionDisabled(true)
                         .help(urlTooltip)
                 }
+
+                #if os(iOS)
+                if type == .radio {
+                    Section {
+                        Picker("主持人说什么语言", selection: $language) {
+                            ForEach(SpeechLanguage.allCases) { item in
+                                Text(item.label).tag(item)
+                            }
+                        }
+                    } footer: {
+                        Text("用来显示字幕。之后在字幕卡片上也能换。")
+                    }
+                }
+                #endif
 
                 if let validationError {
                     Section {
@@ -121,7 +140,11 @@ struct AddSubscriptionView: View {
             isResolving = false
         }
 
-        onSave(trimmedName, finalURL, type)
+        #if os(iOS)
+        onSave(trimmedName, finalURL, type, type == .radio ? language : nil)
+        #else
+        onSave(trimmedName, finalURL, type, nil)
+        #endif
         dismiss()
     }
 }

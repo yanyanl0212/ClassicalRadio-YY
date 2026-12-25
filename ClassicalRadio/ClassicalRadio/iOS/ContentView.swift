@@ -97,8 +97,8 @@ struct ContentView: View {
             MiniPlayerBar()
         }
         .sheet(item: $activeAddType) { sourceType in
-            AddSubscriptionView(initialType: sourceType) { name, urlString, type in
-                store.add(name: name, urlString: urlString, type: type)
+            AddSubscriptionView(initialType: sourceType) { name, urlString, type, language in
+                store.add(name: name, urlString: urlString, type: type, language: language)
                 withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                     selectedPage = HomePage(type)
                 }

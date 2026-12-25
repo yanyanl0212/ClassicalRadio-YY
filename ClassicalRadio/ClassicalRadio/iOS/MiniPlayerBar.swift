@@ -145,11 +145,46 @@ struct MiniPlayerBar: View {
                 showingSubtitleSheet = true
             }
 
+            // Shown where the speech is recognized, so a wrong language is easy to spot.
+            if item.isLive || !(player.hasTimedTranscript || player.isLoadingTranscript) {
+                languageMenu(for: item)
+            }
+
             SubtitleLockButton()
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(AppTheme.utilityCardSoftTint)
+    }
+
+    private func languageMenu(for item: PlaybackItem) -> some View {
+        Menu {
+            Picker("主持人说什么语言", selection: Binding(
+                get: { transcriber.selectedLanguage },
+                set: { language in
+                    store.setSpeechLanguage(language, for: item.subscriptionID)
+                    transcriber.selectedLanguage = language
+                    transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+                }
+            )) {
+                ForEach(SpeechLanguage.allCases) { language in
+                    Text(language.label).tag(language)
+                }
+            }
+        } label: {
+            HStack(spacing: 2) {
+                Text(transcriber.selectedLanguage.label)
+                Image(systemName: "chevron.down")
+                    .imageScale(.small)
+            }
+            .font(.caption2.weight(.medium))
+            .fixedSize()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(AppTheme.surfaceBackground))
+            .foregroundStyle(AppTheme.utilitySlate)
+        }
+        .accessibilityLabel("字幕语言")
     }
 
     private var idleContent: some View {

@@ -61,6 +61,61 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(SubscriptionStore().speechLanguage(for: station.id), .french)
     }
 
+    func testSubscriptionStore_Add_KeepsChosenLanguage() throws {
+        let store = SubscriptionStore()
+
+        store.add(name: "中文台", urlString: "https://radio.example/zh", type: .radio, language: .chinese)
+
+        let station = try XCTUnwrap(SubscriptionStore().subscriptions.first { $0.name == "中文台" })
+        XCTAssertEqual(store.speechLanguage(for: station.id), .chinese)
+    }
+
+    func testSubscriptionStore_SetFeedLanguage() throws {
+        let cases: [(name: String, chosen: SpeechLanguage?, want: SpeechLanguage)] = [
+            ("When_NothingChosen_Then_FeedLanguage", nil, .french),
+            ("When_UserChose_Then_Kept", .german, .german)
+        ]
+        for testCase in cases {
+            UserDefaults.standard.removeObject(forKey: storageKey)
+            let store = SubscriptionStore()
+            store.add(name: "播客", urlString: "https://pod.example/rss", type: .podcast, language: testCase.chosen)
+            let podcast = try XCTUnwrap(store.subscriptions.first { $0.name == "播客" }, testCase.name)
+
+            store.setFeedLanguage(.french, for: podcast.id)
+
+            XCTAssertEqual(SubscriptionStore().speechLanguage(for: podcast.id), testCase.want, testCase.name)
+        }
+    }
+
+    func testSpeechLanguage_InitLanguageTag() {
+        let cases: [(tag: String, want: SpeechLanguage?)] = [
+            ("zh-cn", .chinese), ("zh-Hans-CN", .chinese), ("en", .english), ("en-US", .english),
+            ("en-GB", .englishUK), (" de-AT ", .german), ("fr", .french), ("ja", nil), ("", nil)
+        ]
+        for testCase in cases {
+            XCTAssertEqual(SpeechLanguage(languageTag: testCase.tag), testCase.want, testCase.tag)
+        }
+    }
+
+    func testRSSFeedService_ParseFeed_ReadsFeedLanguage() throws {
+        let cases: [(name: String, channel: String, want: String?)] = [
+            ("When_ChannelHasLanguage_Then_Read", "<language>zh-cn</language>", "zh-cn"),
+            ("When_NoLanguage_Then_Nil", "", nil)
+        ]
+        for testCase in cases {
+            let xml = """
+            <rss><channel><title>P</title>\(testCase.channel)
+            <item><title>E</title><language>ja</language><enclosure url="https://pod.example/e.mp3" type="audio/mpeg"/></item>
+            </channel></rss>
+            """
+
+            let feed = try RSSFeedService.parseFeed(Data(xml.utf8), baseURL: URL(string: "https://pod.example/rss")!)
+
+            XCTAssertEqual(feed.language, testCase.want, testCase.name)
+            XCTAssertEqual(feed.episodes.count, 1, testCase.name)
+        }
+    }
+
     func testSubscriptionStore_SpeechLanguage_IgnoresUnknownValue() throws {
         let id = UUID()
         let saved = """

@@ -92,6 +92,10 @@ final class RSSFeedService {
     }
 
     func fetchEpisodes(from urlString: String) async throws -> [Episode] {
+        try await fetchFeed(from: urlString).episodes
+    }
+
+    func fetchFeed(from urlString: String) async throws -> PodcastFeed {
         guard let url = Self.makeValidURL(from: urlString) else {
             throw RSSParserError.invalidURL
         }
@@ -112,22 +116,34 @@ final class RSSFeedService {
             throw RSSParserError.networkFailure(error.localizedDescription)
         }
 
-        let episodes = try await Task.detached(priority: .userInitiated) {
-            let parser = PodcastXMLParser(data: data, baseURL: url)
-            return try parser.parse()
+        let feed = try await Task.detached(priority: .userInitiated) {
+            try Self.parseFeed(data, baseURL: url)
         }.value
 
-        if episodes.isEmpty {
+        if feed.episodes.isEmpty {
             throw RSSParserError.noEpisodesFound
         }
-        return episodes
+        return feed
     }
+
+    nonisolated static func parseFeed(_ data: Data, baseURL: URL) throws -> PodcastFeed {
+        let parser = PodcastXMLParser(data: data, baseURL: baseURL)
+        let episodes = try parser.parse()
+        return PodcastFeed(episodes: episodes, language: parser.feedLanguage)
+    }
+}
+
+/// What a podcast feed holds. `language` is the feed's own tag, such as "en-us".
+struct PodcastFeed {
+    let episodes: [Episode]
+    let language: String?
 }
 
 private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     private let data: Data
     private let baseURL: URL
     private var episodes: [Episode] = []
+    private(set) var feedLanguage: String?
 
     private var inItem = false
     private var currentElement = ""
@@ -240,7 +256,15 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     }
 
     func parser(_ parser: XMLParser, foundCharacters string: String) {
-        guard inItem else { return }
+        guard inItem else {
+            if currentElement == "language" {
+                let text = string.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !text.isEmpty {
+                    feedLanguage = (feedLanguage ?? "") + text
+                }
+            }
+            return
+        }
 
         switch currentElement {
         case "title":

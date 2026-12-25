@@ -13,6 +13,28 @@ enum SpeechLanguage: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The language of the phone, or English when subtitles do not support it.
+    static var preferred: SpeechLanguage {
+        Locale.preferredLanguages.first.flatMap(SpeechLanguage.init(languageTag:)) ?? .english
+    }
+
+    /// Reads a tag such as "zh-cn" or "en". Nil for a language subtitles do not support.
+    init?(languageTag: String) {
+        let tag = languageTag.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        switch tag.prefix(2) {
+        case "zh":
+            self = .chinese
+        case "de":
+            self = .german
+        case "fr":
+            self = .french
+        case "en":
+            self = tag.hasPrefix("en-gb") ? .englishUK : .english
+        default:
+            return nil
+        }
+    }
+
     var label: String {
         switch self {
         case .englishUK: return "英语 (UK)"

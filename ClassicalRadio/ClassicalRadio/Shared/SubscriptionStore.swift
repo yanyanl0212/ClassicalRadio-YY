@@ -41,16 +41,17 @@ final class SubscriptionStore: ObservableObject {
         starredFirst(.podcast)
     }
 
-    func add(name: String, urlString: String, type: SourceType) {
+    func add(name: String, urlString: String, type: SourceType, language: SpeechLanguage? = nil) {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let normalizedURL = RSSFeedService.normalizeURLString(urlString)
         guard !trimmedName.isEmpty, !normalizedURL.isEmpty else { return }
 
-        let newItem = Subscription(
+        var newItem = Subscription(
             name: trimmedName,
             urlString: normalizedURL,
             type: type
         )
+        newItem.speechLanguage = language?.rawValue
         subscriptions.insert(newItem, at: 0)
         save()
     }
@@ -74,13 +75,21 @@ final class SubscriptionStore: ObservableObject {
     /// The user's choice, then the preset for built-in stations, then English.
     func speechLanguage(for id: UUID) -> SpeechLanguage {
         guard let subscription = subscription(id: id) else { return .english }
-        return subscription.speechLanguage.flatMap(SpeechLanguage.init)
+        return subscription.speechLanguage.flatMap(SpeechLanguage.init(rawValue:))
             ?? StationCatalog.info(for: subscription.urlString)?.language
             ?? .english
     }
 
     func setSpeechLanguage(_ language: SpeechLanguage, for id: UUID) {
         guard let index = subscriptions.firstIndex(where: { $0.id == id }) else { return }
+        subscriptions[index].speechLanguage = language.rawValue
+        save()
+    }
+
+    /// Uses the language a podcast feed names, unless the user has chosen one.
+    func setFeedLanguage(_ language: SpeechLanguage, for id: UUID) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == id }),
+              subscriptions[index].speechLanguage == nil else { return }
         subscriptions[index].speechLanguage = language.rawValue
         save()
     }

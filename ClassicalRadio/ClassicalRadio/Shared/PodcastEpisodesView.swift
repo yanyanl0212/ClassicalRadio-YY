@@ -9,8 +9,8 @@ struct PodcastEpisodesView: View {
     let subscription: Subscription
 
     @EnvironmentObject private var player: AudioPlayerManager
-    #if os(iOS)
     @EnvironmentObject private var store: SubscriptionStore
+    #if os(iOS)
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
     @ObservedObject private var downloads = PodcastDownloadStore.shared
@@ -329,8 +329,11 @@ struct PodcastEpisodesView: View {
         isLoading = true
         errorMessage = nil
         do {
-            let fetched = try await RSSFeedService.shared.fetchEpisodes(from: subscription.urlString)
-            episodes = fetched
+            let feed = try await RSSFeedService.shared.fetchFeed(from: subscription.urlString)
+            episodes = feed.episodes
+            if let language = feed.language.flatMap(SpeechLanguage.init(languageTag:)) {
+                store.setFeedLanguage(language, for: subscription.id)
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
