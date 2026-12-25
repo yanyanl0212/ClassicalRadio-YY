@@ -232,18 +232,22 @@ struct MiniPlayerBar: View {
                     Button {
                         player.subtitlesEnabled.toggle()
                     } label: {
-                        Image(systemName: isSubtitleBarActive ? "captions.bubble.fill" : "captions.bubble")
-                            .font(.system(size: 15.5))
+                        Text("字幕")
+                            .font(.caption.weight(.semibold))
                             .foregroundStyle(AppTheme.utilitySlate)
-                            .frame(width: 26, height: 26)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
                             .background(
-                                Circle().fill(
+                                RoundedRectangle(cornerRadius: 7).fill(
                                     isSubtitleBarActive
                                         ? AppTheme.utilityActiveBackground
                                         : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
                                 )
                             )
-                            .contentShape(Circle())
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1)
+                            )
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .onHover { isHoveringSubtitleToggle = $0 }
