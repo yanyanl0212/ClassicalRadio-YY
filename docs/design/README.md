@@ -174,6 +174,21 @@
 
 </details>
 
+## 第十一轮补充：曲目列表、曲目卡片、小字幕卡片、播放速度
+
+![第十一轮补充：曲目列表、曲目卡片、小字幕卡片、播放速度](round-11b.png)
+
+更新记录：听电台、听播客、字幕
+
+<details><summary>提交</summary>
+
+- `82351a8` feat(ios): copy the track list with one plain button
+- `214c8aa` feat(ios): say what Apple Music has before leaving for it
+- `9b5a62b` feat(ios): mark tracks Apple Music did not have
+- `5f0433c` feat(ios): lay the subtitle card in two rows, step the speed with a tap
+
+</details>
+
 ## 下一轮想做的
 
 还没设计，先记在这里。
@@ -182,3 +197,5 @@
 - 整理界面上的文字，去掉技术词。
 - 电台录音可以单独存到手机外面。
 - 识曲：要付费开发者账号才能开通。
+- 上架前查清苹果对 Apple Music 图标的使用规定。现在的红色音符是自己画的。
+- App 只能在美国区的 Apple Music 里找曲子，少数曲子中国区没有，跳过去会说「内容不可用」。
