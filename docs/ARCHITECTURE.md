@@ -12,7 +12,7 @@
 | :--- | :--- |
 | `ClassicalRadioApp.swift` | App 入口、窗口尺寸与全局设计色板 `AppTheme` |
 | `Models.swift` | 订阅、单集、播放项、队列与历史数据结构 |
-| `SubscriptionStore.swift` | 订阅持久化（`UserDefaults`）、预置源初始化、每个电台的字幕语言 |
+| `SubscriptionStore.swift` | 订阅持久化（`UserDefaults`）、预置源初始化、星标排序、每个电台的字幕语言 |
 | `StationCatalog.swift` | 内置电台的介绍与默认语言、`TEST_STATIONS` 测试电台与测试播客 |
 | `AudioPlayerManager.swift` | `AVPlayer` 播放核心、ICY 元数据、后台/锁屏控制、睡眠定时、播客队列与续播 |
 | `LiveStreamTranscriber.swift` | `Speech` 实时语音识别、句子级防抖、电台延迟补偿 |
