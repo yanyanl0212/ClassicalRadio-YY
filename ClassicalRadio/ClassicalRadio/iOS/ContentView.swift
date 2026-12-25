@@ -501,29 +501,27 @@ struct ContentView: View {
     }
 }
 
-/// 电台与播客共用的睡眠定时菜单按钮（统一使用深海蓝灰 #2B3A55，强制覆盖父容器 tint，确保电台与播客完全一致）
+/// 电台与播客共用的睡眠定时闹钟按钮（支持拨动/滑动自由调节 1~120 分钟，统一使用深海蓝灰 #2B3A55）
 struct SleepTimerMenuButton: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @State private var isHovering = false
+    @State private var showingPicker = false
+    @State private var draftMinutes: Int = 30
+
+    private let quickPresets = [15, 30, 45, 60]
 
     var body: some View {
-        Menu {
-            ForEach(SleepTimerOption.allCases) { option in
-                Button {
-                    player.setSleepTimer(option)
-                } label: {
-                    HStack {
-                        Text(option.label)
-                        if player.activeSleepTimer == option {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
+        let isActive = player.isSleepTimerActive
+        Button {
+            if isActive && player.activeSleepMinutes > 0 {
+                draftMinutes = player.activeSleepMinutes
+            } else if draftMinutes <= 0 {
+                draftMinutes = 30
             }
+            showingPicker.toggle()
         } label: {
-            let isActive = player.activeSleepTimer != .off
             HStack(spacing: 4) {
-                Image(systemName: "timer")
+                Image(systemName: isActive ? "alarm.fill" : "alarm")
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppTheme.utilitySlate)
                 if let remaining = player.sleepRemainingText {
@@ -541,12 +539,98 @@ struct SleepTimerMenuButton: View {
                         : (isHovering ? AppTheme.utilitySoftBackground : Color.clear)
                 )
             )
+            .contentShape(Capsule())
         }
+        .buttonStyle(.plain)
         .foregroundStyle(AppTheme.utilitySlate)
         .tint(AppTheme.utilitySlate)
         .onHover { isHovering = $0 }
-        .help(player.sleepRemainingText.map { "睡眠定时剩余 \($0)" } ?? "睡眠定时")
-        .accessibilityLabel("睡眠定时")
+        .help(player.sleepRemainingText.map { "定时关闭剩余 \($0)" } ?? "定时关闭")
+        .accessibilityLabel("定时关闭")
+        .popover(isPresented: $showingPicker, arrowEdge: .top) {
+            sleepTimerPopoverContent
+                .presentationCompactAdaptation(.popover)
+        }
+    }
+
+    private var sleepTimerPopoverContent: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Label("定时关闭", systemImage: "alarm")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                Spacer()
+                if let remaining = player.sleepRemainingText {
+                    Text("剩余 \(remaining)")
+                        .font(.caption.monospacedDigit().weight(.medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                }
+            }
+
+            Picker("定时分钟", selection: $draftMinutes) {
+                ForEach(1...120, id: \.self) { minute in
+                    Text("\(minute) 分钟").tag(minute)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(height: 128)
+            .clipped()
+
+            // 快捷预设
+            HStack(spacing: 6) {
+                ForEach(quickPresets, id: \.self) { preset in
+                    let isSelected = draftMinutes == preset
+                    Button {
+                        draftMinutes = preset
+                    } label: {
+                        Text("\(preset)分")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(isSelected ? .white : AppTheme.utilitySlate)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 5)
+                            .background(
+                                Capsule().fill(isSelected ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            HStack(spacing: 8) {
+                if player.isSleepTimerActive {
+                    Button {
+                        player.setSleepTimerMinutes(0)
+                        showingPicker = false
+                    } label: {
+                        Text("关闭定时")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 7)
+                            .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button {
+                    player.setSleepTimerMinutes(draftMinutes)
+                    showingPicker = false
+                } label: {
+                    Text(player.isSleepTimerActive ? "更新定时" : "开始定时")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(AppTheme.utilitySlate))
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(14)
+        .frame(width: 264)
     }
 }
 
