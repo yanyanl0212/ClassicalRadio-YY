@@ -321,8 +321,10 @@ struct MiniPlayerBar: View {
             nowPlayingRow(title: "播放出错", detail: error, isTrack: false)
         } else if player.isBuffering {
             nowPlayingRow(title: "正在缓冲…", detail: nil, isTrack: false)
-        } else if let rawTitle = player.currentTrackTitle, !rawTitle.isEmpty {
-            let track = TrackTitleParts(rawTitle)
+        } else if let rawTitle = player.currentTrackTitle,
+                  case let track = TrackTitleParts(rawTitle),
+                  // Between tracks, some stations send their own name and website.
+                  track.artist != item.title {
             HStack(spacing: 0) {
                 Button {
                     showingTracksSheet = true
