@@ -21,7 +21,6 @@ struct MiniPlayerBar: View {
     @State private var showingTracksSheet = false
     @State private var showingPodcastQueueSheet = false
     @State private var isEpisodeNotesExpanded = false
-    @State private var isNotesCopied = false
     @State private var expandedLivePanel: ExpandedLivePanel?
     @State private var isAddressCopied = false
     @State private var isHoveringSubtitleToggle = false
@@ -54,7 +53,6 @@ struct MiniPlayerBar: View {
             expandedLivePanel = nil
             isEpisodeNotesExpanded = false
             isAddressCopied = false
-            isNotesCopied = false
             if let item {
                 transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
             }
@@ -170,22 +168,24 @@ struct MiniPlayerBar: View {
     private func activePlayerContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 8) {
             if item.isLive {
-                stationHeader(for: item)
-                if expandedLivePanel == .info {
-                    inlineStationInfoCard(for: item)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                } else if expandedLivePanel == .track {
-                    nowPlayingCard(for: item)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                VStack(spacing: 0) {
+                    stationHeader(for: item)
+                    ExpandingPanel(isExpanded: expandedLivePanel == .info) {
+                        inlineStationInfoCard(for: item)
+                    }
+                    ExpandingPanel(isExpanded: expandedLivePanel == .track) {
+                        nowPlayingCard(for: item)
+                    }
                 }
             } else {
-                HStack(spacing: 8) {
-                    episodeHeader(for: item)
-                    episodeHeartButton(for: item)
-                }
-                if isEpisodeNotesExpanded {
-                    inlineEpisodeNotesCard(for: item)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
+                VStack(spacing: 0) {
+                    HStack(spacing: 8) {
+                        episodeHeader(for: item)
+                        episodeHeartButton(for: item)
+                    }
+                    ExpandingPanel(isExpanded: isEpisodeNotesExpanded) {
+                        InlineEpisodeNotesCard(item: item)
+                    }
                 }
             }
 
@@ -363,6 +363,8 @@ struct MiniPlayerBar: View {
                     Capsule().fill(isTrackOpen ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
                 )
                 .foregroundStyle(isTrackOpen ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+                // Keeps the label on the button while the bar grows.
+                .geometryGroup()
             }
             .buttonStyle(.plain)
             .accessibilityLabel("曲目")
@@ -527,56 +529,6 @@ struct MiniPlayerBar: View {
         .accessibilityHint("展开或收起单集介绍")
     }
 
-    private func inlineEpisodeNotesCard(for item: PlaybackItem) -> some View {
-        let payload = EpisodeNotesPayload.from(playbackItem: item)
-
-        return VStack(alignment: .leading, spacing: 6) {
-            if let payload, payload.hasNotes {
-                ScrollView {
-                    Text(payload.attributedNotes)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineSpacing(4)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .textSelection(.enabled)
-                }
-                .frame(maxHeight: 160)
-
-                HStack {
-                    if !payload.metadataLine.isEmpty {
-                        Text(verbatim: payload.metadataLine)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 4)
-                    Button {
-                        UIPasteboard.general.string = payload.copyableText
-                        isNotesCopied = true
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-                            isNotesCopied = false
-                        }
-                    } label: {
-                        Label(isNotesCopied ? "已复制" : "复制介绍", systemImage: isNotesCopied ? "checkmark" : "doc.on.doc")
-                            .font(.caption2.weight(.medium))
-                            .foregroundStyle(isNotesCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                }
-            } else {
-                Text("暂无单集介绍")
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary)
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(AppTheme.utilitySoftBackground)
-        )
-    }
-
     @ViewBuilder
     private func episodeHeartButton(for item: PlaybackItem) -> some View {
         if case .episode(let subscriptionID, let podcastName, let episode) = item {
@@ -633,5 +585,79 @@ struct AudioRoutePickerButton: UIViewRepresentable {
 
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
         uiView.prioritizesVideoDevices = false
+    }
+}
+
+/// Opens in place by growing in height. The content stays in the view tree, so it does not slide in.
+private struct ExpandingPanel<Content: View>: View {
+    let isExpanded: Bool
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        content
+            .padding(.top, 8)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(height: isExpanded ? nil : 0, alignment: .top)
+            .clipped()
+            .opacity(isExpanded ? 1 : 0)
+            .allowsHitTesting(isExpanded)
+            .accessibilityHidden(!isExpanded)
+    }
+}
+
+/// A separate view, so the notes are not parsed again each time the playback time changes.
+private struct InlineEpisodeNotesCard: View {
+    let item: PlaybackItem
+
+    @State private var isNotesCopied = false
+
+    var body: some View {
+        let payload = EpisodeNotesPayload.from(playbackItem: item)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            if let payload, payload.hasNotes {
+                ScrollView {
+                    Text(payload.attributedNotes)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineSpacing(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 160)
+
+                HStack {
+                    if !payload.metadataLine.isEmpty {
+                        Text(verbatim: payload.metadataLine)
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        UIPasteboard.general.string = payload.copyableText
+                        isNotesCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                            isNotesCopied = false
+                        }
+                    } label: {
+                        Label(isNotesCopied ? "已复制" : "复制介绍", systemImage: isNotesCopied ? "checkmark" : "doc.on.doc")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(isNotesCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Text("暂无单集介绍")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(AppTheme.utilitySoftBackground)
+        )
     }
 }
