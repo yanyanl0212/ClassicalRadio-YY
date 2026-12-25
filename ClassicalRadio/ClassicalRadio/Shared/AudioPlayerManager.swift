@@ -243,6 +243,8 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     private var lastSavedHistoryProgressAt: Date = .distantPast
+    /// Set until the new episode is ready to seek. The time observer reports 0 before that.
+    private var pendingResumePosition: Double?
 
     var lastPlayedPodcastEntry: PodcastPlayHistoryEntry? {
         podcastPlayHistory.first
@@ -253,19 +255,13 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     func resumePodcast(from entry: PodcastPlayHistoryEntry) {
-        let resumeTime = (!entry.completed && (entry.lastPositionSeconds ?? 0) > 1)
-            ? entry.lastPositionSeconds
-            : nil
-        startPlayback(item: .episode(subscriptionID: entry.subscriptionID, podcastName: entry.podcastName, episode: entry.episode))
-        if let resumeTime {
-            Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(600))
-                guard case .episode(let subID, _, let ep) = self.currentItem,
-                      subID == entry.subscriptionID,
-                      ep.id == entry.episode.id else { return }
-                self.seek(to: resumeTime)
-            }
-        }
+        playFromHistory(entry)
+    }
+
+    /// Where the user stopped in an episode, or nil to start from the beginning.
+    func resumePosition(subscriptionID: UUID, episodeID: String) -> Double? {
+        let key = "\(subscriptionID.uuidString)|\(episodeID)"
+        return podcastPlayHistory.first { $0.uniqueEpisodeKey == key }?.resumePosition
     }
 
     // MARK: - 播客播放列表（Up Next 队列）与播放历史
@@ -450,7 +446,8 @@ final class AudioPlayerManager: ObservableObject {
         guard case .episode(let subscriptionID, _, let episode) = currentItem else { return }
         guard force || Date().timeIntervalSince(lastSavedHistoryProgressAt) >= 5 else { return }
         let key = "\(subscriptionID.uuidString)|\(episode.id)"
-        guard let idx = podcastPlayHistory.firstIndex(where: { $0.uniqueEpisodeKey == key }) else { return }
+        guard let idx = podcastPlayHistory.firstIndex(where: { $0.uniqueEpisodeKey == key }),
+              !podcastPlayHistory[idx].completed else { return }
         let sec = max(0, currentTime)
         guard sec.isFinite else { return }
         podcastPlayHistory[idx].lastPositionSeconds = sec
@@ -517,7 +514,12 @@ final class AudioPlayerManager: ObservableObject {
         transcriber.stop(clearHistory: true)
 
         currentItem = item
-        currentTime = 0
+        if case .episode(let subID, _, let episode) = item {
+            pendingResumePosition = resumePosition(subscriptionID: subID, episodeID: episode.id)
+        } else {
+            pendingResumePosition = nil
+        }
+        currentTime = pendingResumePosition ?? 0
         duration = 0
         currentTrackTitle = nil
         trackHistory = []
@@ -647,6 +649,7 @@ final class AudioPlayerManager: ObservableObject {
     func seek(to seconds: Double) {
         guard let player, let currentItem, !currentItem.isLive else { return }
         isSeeking = true
+        pendingResumePosition = nil
         currentTime = seconds
         syncActiveTranscriptCue(at: seconds)
         let cmTime = CMTime(seconds: seconds, preferredTimescale: 600)
@@ -713,6 +716,9 @@ final class AudioPlayerManager: ObservableObject {
                     self.errorMessage = nil
                     self.errorDetail = nil
                     self.updateDuration(from: observedItem)
+                    if let position = self.pendingResumePosition {
+                        self.seek(to: position)
+                    }
                     if let currentItem = self.currentItem, currentItem.isLive, self.currentTrackTitle == nil {
                         self.inspectInitialAssetMetadata(from: observedItem, for: currentItem)
                     }
@@ -749,7 +755,7 @@ final class AudioPlayerManager: ObservableObject {
         timeObserverToken = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
             Task { @MainActor in
                 guard let self else { return }
-                if !self.isSeeking && time.seconds.isFinite {
+                if !self.isSeeking && self.pendingResumePosition == nil && time.seconds.isFinite {
                     self.currentTime = max(0, time.seconds)
                     self.syncActiveTranscriptCue(at: self.currentTime)
                     self.saveCurrentPodcastProgress()

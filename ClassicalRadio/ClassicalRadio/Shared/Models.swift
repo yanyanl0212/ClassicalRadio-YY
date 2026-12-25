@@ -339,6 +339,12 @@ struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
         "\(subscriptionID.uuidString)|\(episode.id)"
     }
 
+    /// Where to continue from. Nil for a finished episode or one that has barely started.
+    var resumePosition: Double? {
+        guard !completed, let lastPositionSeconds, lastPositionSeconds > 1 else { return nil }
+        return lastPositionSeconds
+    }
+
     var formattedPlayedDate: String {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "zh_CN")
