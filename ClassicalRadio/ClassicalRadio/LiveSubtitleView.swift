@@ -29,9 +29,6 @@ struct LiveSubtitleView: View {
     @State private var openingAppleMusicKey: String?
     @State private var selectedLiveHistoryTab: LiveHistoryTab = .subtitles
     @State private var subtitleSortNewestFirst = true
-    /// 播客单集介绍的独立展示状态（与实时字幕文本、字幕历史数组、滚动位置完全隔离）
-    @State private var showEpisodeNotes = false
-    @State private var activeEpisodeNotes: EpisodeNotesPayload?
     /// 播客字幕窗口内的独立进度条拖拽状态
     @State private var isDraggingPodcastSlider = false
     @State private var podcastSliderValue: Double = 0
@@ -49,11 +46,8 @@ struct LiveSubtitleView: View {
             sheetMainBody
         }
         .frame(minWidth: 520, minHeight: 680)
-        .onChange(of: player.currentItem) { _, newItem in
-            handleItemChanged(newItem)
-        }
-        .onAppear {
-            activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+        .onChange(of: player.currentItem) { _, _ in
+            resetPodcastSlider()
         }
         .sheet(isPresented: $showingFavoritesSheet) {
             FavoritesView()
@@ -71,11 +65,8 @@ struct LiveSubtitleView: View {
                         nativeCloseButton
                     }
                 }
-                .onChange(of: player.currentItem) { _, newItem in
-                    handleItemChanged(newItem)
-                }
-                .onAppear {
-                    activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+                .onChange(of: player.currentItem) { _, _ in
+                    resetPodcastSlider()
                 }
                 .sheet(isPresented: $showingFavoritesSheet) {
                     FavoritesView()
@@ -150,16 +141,12 @@ struct LiveSubtitleView: View {
         .tint(AppTheme.utilitySlate)
     }
 
-    private func handleItemChanged(_ newItem: PlaybackItem?) {
-        activeEpisodeNotes = newItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+    private func resetPodcastSlider() {
         isDraggingPodcastSlider = false
         podcastSliderValue = 0
-        if newItem?.isLive == true {
-            showEpisodeNotes = false
-        }
     }
 
-    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先 + 独立单集介绍）
+    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先）
 
     private func podcastLyricsContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
@@ -274,59 +261,51 @@ struct LiveSubtitleView: View {
             .padding(.top, 12)
             .padding(.bottom, 10)
 
-            // 独立分段切换：「实时字幕」vs「单集介绍」（状态完全隔离，不清空或打断字幕）
-            Picker("播客面板模式", selection: $showEpisodeNotes) {
-                Text("实时字幕").tag(false)
-                Text("单集介绍").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 20)
-            .padding(.bottom, 10)
+            Divider()
+
+            miniSubtitleToggle
 
             Divider()
 
-            // ZStack 保持字幕与历史列表常驻挂载，切换「单集介绍」时完全保留识别任务与历史滚动位置
-            ZStack {
-                VStack(spacing: 0) {
-                    // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
-                    listeningAssistBar
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
+            // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
+            listeningAssistBar
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
 
-                    Divider()
+            Divider()
 
-                    if player.isLoadingTranscript {
-                        VStack(spacing: 12) {
-                            ProgressView()
-                            Text("正在加载官方时间轴字幕…")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
-                        }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if player.hasTimedTranscript {
-                        syncedPodcastLyricsList
-                    } else {
-                        noOfficialTranscriptFallback(for: item)
-                    }
+            if player.isLoadingTranscript {
+                VStack(spacing: 12) {
+                    ProgressView()
+                    Text("正在加载官方时间轴字幕…")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
-                .opacity(showEpisodeNotes ? 0 : 1)
-                .allowsHitTesting(!showEpisodeNotes)
-                .accessibilityHidden(showEpisodeNotes)
-
-                if showEpisodeNotes {
-                    EpisodeNotesContentView(
-                        payload: activeEpisodeNotes ?? EpisodeNotesPayload.from(playbackItem: item),
-                        showCloseButton: true,
-                        onClose: {
-                            showEpisodeNotes = false
-                        }
-                    )
-                    .transition(.opacity)
-                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if player.hasTimedTranscript {
+                syncedPodcastLyricsList
+            } else {
+                noOfficialTranscriptFallback(for: item)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func speechToggle(for item: PlaybackItem) -> some View {
+        Toggle("语音识别", isOn: Binding(
+            get: { transcriber.isActive },
+            set: { _ in transcriber.toggle(for: item.url, isLive: item.isLive) }
+        ))
+        .font(.subheadline)
+        .tint(AppTheme.statusPositive)
+    }
+
+    private var miniSubtitleToggle: some View {
+        Toggle("在播放栏上方显示字幕条", isOn: $player.subtitlesEnabled)
+            .font(.subheadline)
+            .tint(AppTheme.statusPositive)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
     }
 
     private var listeningAssistBar: some View {
@@ -399,7 +378,7 @@ struct LiveSubtitleView: View {
                 .buttonStyle(.plain)
                 .help("查看播客播放列表与播放历史")
 
-                // 有官方时间轴字幕（不显示「停止转写」栏）时，在快捷条提供一键复制全文
+                // 有官方时间轴字幕（不显示语音识别栏）时，在快捷条提供一键复制全文
                 if player.hasTimedTranscript {
                     Button {
                         copyFullSubtitles(player.copyAllSubtitlesToClipboard())
@@ -522,8 +501,10 @@ struct LiveSubtitleView: View {
 
     private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 识别状态健康徽标 + 语言选择 + 启停转写 + 复制全文（紧挨着停止转写按钮）
+            // 语音识别开关 + 识别状态徽标 + 语言选择 + 复制全文
             VStack(spacing: 10) {
+                speechToggle(for: item)
+
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         healthStatusBadge
@@ -539,21 +520,6 @@ struct LiveSubtitleView: View {
                             transcriber.restartIfActive(url: item.url, isLive: false)
                         }
 
-                        Button {
-                            transcriber.toggle(for: item.url, isLive: false)
-                        } label: {
-                            Text(transcriber.isActive ? "停止转写" : "启用实时转写")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-
-                        // 「复制全文」移至「停止转写」按钮旁边
                         Button {
                             copyFullSubtitles(player.copyAllSubtitlesToClipboard())
                         } label: {
@@ -696,7 +662,9 @@ struct LiveSubtitleView: View {
                     .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
                 }
 
-                // 快捷操作栏：识别状态徽标 + 语言 + 启停口播字幕 + 锁定句
+                speechToggle(for: item)
+
+                // 快捷操作栏：识别状态徽标 + 语言 + 锁定句
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         healthStatusBadge
@@ -711,20 +679,6 @@ struct LiveSubtitleView: View {
                         .onChange(of: transcriber.selectedLanguage) { _, _ in
                             transcriber.restartIfActive(url: item.url, isLive: true)
                         }
-
-                        Button {
-                            transcriber.toggle(for: item.url, isLive: true)
-                        } label: {
-                            Text(transcriber.isActive ? "停止口播字幕" : "开启口播字幕")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
 
                         Button {
                             player.isSubtitleLocked.toggle()
@@ -789,6 +743,10 @@ struct LiveSubtitleView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
+
+            Divider()
+
+            miniSubtitleToggle
 
             Divider()
 
@@ -1010,7 +968,7 @@ struct LiveSubtitleView: View {
                     Text("暂无字幕记录")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
-                    Text("开启上方「口播字幕」后，识别到的主持人发言将按时间保存在这里。")
+                    Text("打开上方「语音识别」后，识别到的主持人发言将按时间保存在这里。")
                         .font(.caption2)
                         .foregroundStyle(.secondary.opacity(0.8))
                         .multilineTextAlignment(.center)
@@ -1228,7 +1186,7 @@ struct LiveSubtitleView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "waveform.and.mic")
                         .foregroundStyle(.secondary)
-                    Text("点击上方「开启口播字幕」，可在主持人发言时实时显示易读短句。")
+                    Text("打开上方「语音识别」，可在主持人发言时实时显示易读短句。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineSpacing(4)

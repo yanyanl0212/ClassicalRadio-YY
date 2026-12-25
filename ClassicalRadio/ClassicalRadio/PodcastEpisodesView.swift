@@ -318,18 +318,16 @@ struct EpisodeNotesPayload: Identifiable, Equatable {
     }
 }
 
-/// 独立的单集介绍面板内容（支持复制、外链打开、一键关闭与独立空状态「暂无单集介绍」）
+/// 独立的单集介绍面板内容（支持复制、外链打开与独立空状态「暂无单集介绍」）
 struct EpisodeNotesContentView: View {
     let payload: EpisodeNotesPayload?
-    let showCloseButton: Bool
-    let onClose: () -> Void
 
     @Environment(\.openURL) private var openURL
     @State private var copiedFeedback = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // 顶部独立工具栏：复制介绍 + 一键关闭
+            // 顶部独立工具栏：复制介绍
             HStack(spacing: 8) {
                 Label("单集介绍", systemImage: "doc.text")
                     .font(.caption.weight(.semibold))
@@ -354,21 +352,6 @@ struct EpisodeNotesContentView: View {
                         .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
                     }
                     .buttonStyle(.plain)
-                }
-
-                if showCloseButton {
-                    Button {
-                        onClose()
-                    } label: {
-                        Label("关闭", systemImage: "xmark")
-                            .font(.caption2.weight(.medium))
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                    .help("关闭单集介绍，返回实时字幕")
                 }
             }
             .padding(.horizontal, 20)
@@ -485,11 +468,7 @@ struct EpisodeNotesSheetView: View {
 
     var body: some View {
         NavigationStack {
-            EpisodeNotesContentView(
-                payload: payload,
-                showCloseButton: false,
-                onClose: { dismiss() }
-            )
+            EpisodeNotesContentView(payload: payload)
             .navigationTitle("单集介绍")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)

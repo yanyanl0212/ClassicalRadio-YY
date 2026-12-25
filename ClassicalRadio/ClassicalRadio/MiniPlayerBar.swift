@@ -15,6 +15,7 @@ struct MiniPlayerBar: View {
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0
     @State private var showingSubtitleSheet = false
+    @State private var episodeNotes: EpisodeNotesPayload?
     @State private var isHoveringSubtitleToggle = false
 
     var body: some View {
@@ -43,6 +44,9 @@ struct MiniPlayerBar: View {
         .background(AppTheme.miniPlayerBackground)
         .sheet(isPresented: $showingSubtitleSheet) {
             LiveSubtitleView()
+        }
+        .sheet(item: $episodeNotes) { payload in
+            EpisodeNotesSheetView(payload: payload)
         }
     }
 
@@ -170,11 +174,15 @@ struct MiniPlayerBar: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    showingSubtitleSheet = true
+                    if item.isLive {
+                        showingSubtitleSheet = true
+                    } else {
+                        episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
+                    }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityHint(item.isLive ? "字幕和曲目详情" : "字幕和详情")
+                .accessibilityHint(item.isLive ? "字幕和曲目详情" : "单集介绍")
 
                 // 电台收藏当前曲目（未收藏为深海蓝灰 #2B3A55，点击收藏后变为柔和心形语义红 #E05A5A）
                 if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
@@ -227,10 +235,10 @@ struct MiniPlayerBar: View {
 
             ZStack {
                 HStack {
-                    // 显示/隐藏底部小型实时字幕栏（未显示/未开启时与相邻默认图标一致，开启显示后呈柔和高亮）
+                    // 打开字幕窗口（小型字幕栏显示时呈柔和高亮）
                     let isSubtitleBarActive = player.subtitlesEnabled && shouldShowSubtitleCard(for: item)
                     Button {
-                        player.subtitlesEnabled.toggle()
+                        showingSubtitleSheet = true
                     } label: {
                         Text("字幕")
                             .font(.caption.weight(.semibold))
@@ -251,7 +259,7 @@ struct MiniPlayerBar: View {
                     }
                     .buttonStyle(.plain)
                     .onHover { isHoveringSubtitleToggle = $0 }
-                    .help(player.subtitlesEnabled ? "实时字幕：已开启（点击隐藏小型字幕栏）" : "实时字幕：已隐藏（点击显示小型字幕栏）")
+                    .help("打开字幕")
                     .accessibilityLabel("实时字幕")
 
                     Spacer()
