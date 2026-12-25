@@ -22,6 +22,7 @@
 		A10000010000000000000013 /* TranscriptParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000015 /* TranscriptParser.swift */; };
 		A10000010000000000000014 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
 		A10000010000000000000015 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000017 /* FavoritesView.swift */; };
+		A10000010000000000000018 /* LiveTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000018 /* LiveTracksView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -43,6 +44,7 @@
 		B10000010000000000000015 /* TranscriptParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptParser.swift; sourceTree = "<group>"; };
 		B10000010000000000000016 /* TrackFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavorites.swift; sourceTree = "<group>"; };
 		B10000010000000000000017 /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
+		B10000010000000000000018 /* LiveTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTracksView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -81,6 +83,7 @@
 				B10000010000000000000015 /* TranscriptParser.swift */,
 				B10000010000000000000016 /* TrackFavorites.swift */,
 				B10000010000000000000017 /* FavoritesView.swift */,
+				B10000010000000000000018 /* LiveTracksView.swift */,
 				B10000010000000000000010 /* Assets.xcassets */,
 				B10000010000000000000011 /* Info.plist */,
 				B10000010000000000000012 /* ClassicalRadio.entitlements */,
@@ -180,6 +183,7 @@
 				A10000010000000000000013 /* TranscriptParser.swift in Sources */,
 				A10000010000000000000014 /* TrackFavorites.swift in Sources */,
 				A10000010000000000000015 /* FavoritesView.swift in Sources */,
+				A10000010000000000000018 /* LiveTracksView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -15,6 +15,7 @@ struct MiniPlayerBar: View {
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0
     @State private var showingSubtitleSheet = false
+    @State private var showingTracksSheet = false
     @State private var episodeNotes: EpisodeNotesPayload?
     @State private var isHoveringSubtitleToggle = false
 
@@ -44,6 +45,9 @@ struct MiniPlayerBar: View {
         .background(AppTheme.miniPlayerBackground)
         .sheet(isPresented: $showingSubtitleSheet) {
             LiveSubtitleView()
+        }
+        .sheet(isPresented: $showingTracksSheet) {
+            LiveTracksView()
         }
         .sheet(item: $episodeNotes) { payload in
             EpisodeNotesSheetView(payload: payload)
@@ -175,14 +179,14 @@ struct MiniPlayerBar: View {
                 .contentShape(Rectangle())
                 .onTapGesture {
                     if item.isLive {
-                        showingSubtitleSheet = true
+                        showingTracksSheet = true
                     } else {
                         episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
                     }
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isButton)
-                .accessibilityHint(item.isLive ? "字幕和曲目详情" : "单集介绍")
+                .accessibilityHint(item.isLive ? "曲目" : "单集介绍")
 
                 // 电台收藏当前曲目（未收藏为深海蓝灰 #2B3A55，点击收藏后变为柔和心形语义红 #E05A5A）
                 if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
