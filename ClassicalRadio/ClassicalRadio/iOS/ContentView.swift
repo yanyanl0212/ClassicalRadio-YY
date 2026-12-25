@@ -89,11 +89,17 @@ struct ContentView: View {
                     Button {
                         showingFavorites = true
                     } label: {
-                        Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
-                            .symbolRenderingMode(.monochrome)
-                            .foregroundStyle(AppTheme.utilitySlate)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
+                        HStack(spacing: 4) {
+                            Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
+                                .symbolRenderingMode(.monochrome)
+                            if !favorites.tracks.isEmpty {
+                                Text("\(favorites.tracks.count)")
+                                    .font(.caption.weight(.medium))
+                            }
+                        }
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
                     }
                     .buttonStyle(.plain)
                     .tint(AppTheme.utilitySlate)
