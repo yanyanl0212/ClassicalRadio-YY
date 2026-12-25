@@ -22,6 +22,7 @@
 | `PodcastDownloads.swift` | 单集下载、进度与已下载列表；语音识别要用的音频也从这里下载 |
 | `TranscriptParser.swift` / `RSSParser.swift` | 官方字幕（SRT / VTT / JSON）与播客 RSS 解析 |
 | `TrackFavorites.swift` / `EpisodeFavorites.swift` | 收藏曲目（含 Apple Music 匹配）与收藏单集 |
+| `TrackHistory.swift` | 听过的曲目，每个台最多 100 首，存成一个文件 |
 | `PodcastEpisodesView.swift` / `AddSubscriptionView.swift` | 两边共用的单集列表、播放列表与添加页面 |
 
 ### `iOS/`
@@ -32,7 +33,7 @@
 | `MiniPlayerBar.swift` | 底部播放栏、小字幕卡片、原地展开的介绍与曲目、录音按钮 |
 | `LiveSubtitleView.swift` / `LiveTracksView.swift` / `StationInfoView.swift` | 完整字幕页、曲目页、电台介绍 |
 | `MineView.swift` | 「我的」功能列表，新功能在 `MineSection` 加一项 |
-| `FavoriteTracksView.swift` / `FavoriteEpisodesList.swift` / `DownloadedEpisodesList.swift` / `RecordingsList.swift` | 「我的」里的四个子页面 |
+| `FavoriteTracksView.swift` / `FavoriteEpisodesList.swift` / `DownloadedEpisodesList.swift` / `RecordingsList.swift` | 「我的」里的子页面（「听过的曲目」在 `LiveTracksView.swift`） |
 | `DeleteConfirmation.swift` | 删除前的确认弹窗 |
 
 ### `macOS/`

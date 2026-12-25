@@ -35,7 +35,7 @@
 ├── docs/
 │   ├── iOS安装指南.md         # Xcode 登录 Apple ID 与真机安装看图指南
 │   ├── app-map.html          # 功能全景图，下载后用浏览器打开
-│   ├── 改动示意图.md          # 每一轮改动的草图
+│   ├── design/               # 每一轮改动的草图，和对应的提交
 │   └── ARCHITECTURE.md       # 模块职责、配色规范与核心工程约定
 └── ClassicalRadio/           # Xcode 工程与全部 Swift 源码
 ```

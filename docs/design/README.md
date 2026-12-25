@@ -1,0 +1,159 @@
+# 各轮改动示意图
+
+动手改之前画的草图，按顺序排。后面的轮次会改掉前面的设计，**最终样子以[功能全景图](../assets/app-map.png)为准**。
+
+每一轮下面写了两样：改动记在[更新记录](../../CHANGELOG.md)的哪几节，以及对应哪些提交。
+
+## 第一轮：添加按钮、播放栏
+
+![第一轮：添加按钮、播放栏](round-1.png)
+
+更新记录：首页、听播客
+
+<details><summary>提交</summary>
+
+- `5229c7c` feat(ui): move add button to the navigation bar
+- `543a9b8` feat(ui): hide the tab bar inside a podcast
+- `4517126` feat(ui): use a timer icon for the sleep timer
+- `b837549` feat(ui): split the mini player into title, progress and controls
+- `835ef72` feat(ui): label the subtitle toggle with text
+- `cfc0366` feat(ui): enlarge the playback buttons in the mini player
+
+</details>
+
+## 第二轮：点标题看介绍，点字幕看字幕
+
+![第二轮：点标题看介绍，点字幕看字幕](round-2.png)
+
+更新记录：听电台、字幕
+
+<details><summary>提交</summary>
+
+- `b10d39b` feat(ui): open episode notes from the title and subtitles from the subtitle button
+- `8909d26` feat(ui): give radio tracks their own page
+
+</details>
+
+## 第三轮：iPhone 和 Mac 界面分开
+
+![第三轮：iPhone 和 Mac 界面分开](round-3.png)
+
+更新记录：给开发者、字幕
+
+<details><summary>提交</summary>
+
+- `8ae80ee` refactor(ui): split the iOS and macOS interfaces
+- `7d5dcb4` feat(ios): line up the radio and podcast subtitle controls
+- `77c6ab4` feat(ios): show the number of favorites on the home screen
+- `616ac92` fix(ios): make the language picker match the other subtitle buttons
+- `c87ce85` feat(ios): move the sentence lock next to the subtitle line
+
+</details>
+
+## 第四轮：突出曲目、电台介绍、播客字幕
+
+![第四轮：突出曲目、电台介绍、播客字幕](round-4.png)
+
+更新记录：听电台、听播客、字幕
+
+<details><summary>提交</summary>
+
+- `8e0a708` feat: recognize speech on HLS radio stations
+- `114fb6b` feat(ios): remember the subtitle language per station
+- `63c6e92` feat(ios): make the current track stand out and add station info
+- `7c4f841` feat(ios): open subtitles in the small card first
+- `7ab1e97` feat(ios): save favorite podcast episodes
+- `34b5580` feat(ios): browse podcast subtitles before jumping
+- `1150b3b` feat(ios): copy a single subtitle line with a long press
+- `40e9936` fix(ios): do not show a station's own name as a track
+- `d0ed2f1` fix(ios): center the current podcast line and keep it readable
+- `dfb1f89` feat(ios): add test stations behind a build flag
+
+</details>
+
+## 第五轮：顶部标签、删除确认、接着上次听
+
+![第五轮：顶部标签、删除确认、接着上次听](round-5.png)
+
+更新记录：首页、听播客、我的
+
+<details><summary>提交</summary>
+
+- `e45e07f` feat: remember the last station and the podcast position
+- `b1f068f` feat: match favorite tracks in the background and add them to Apple Music
+- `17bfcbc` feat(ios): pin the current radio line below the subtitle history
+- `58d5635` feat(ios): move the tabs to the top and expand details in place
+- `d595b82` fix: continue a podcast from where the user stopped
+- `43dfba2` fix(ios): keep following the latest subtitle after 200 lines
+- `f41ca23` fix: retry Apple Music matching when the network fails
+- `8ef6d01` feat(ios): add the Mine page and confirm before deleting
+
+</details>
+
+## 第六轮：原地展开、「我的」、缓存和录音
+
+![第六轮：原地展开、「我的」、缓存和录音](round-6.png)
+
+更新记录：听电台、听播客、我的
+
+<details><summary>提交</summary>
+
+- `0acb46f` fix(ios): expand track and episode details in place
+- `1487c1b` feat(ios): download episodes, record radio, and list both under Mine
+- `5a9f31a` feat(ios): show episodes being downloaded on the downloads page
+
+</details>
+
+## 第七轮：下载图标、播放按钮、测试播客
+
+![第七轮：下载图标、播放按钮、测试播客](round-7.png)
+
+更新记录：首页、听播客、字幕
+
+<details><summary>提交</summary>
+
+- `4fdd1f6` feat(ios): set the sleep timer to any time up to two hours
+- `d117b5f` fix: download an episode only once
+- `51ba2dc` feat(ios): add test podcasts behind the test build flag
+- `6fcba25` feat(ios): make the play and download buttons easier to recognize
+
+</details>
+
+## 第八轮：字幕页、播放栏、星标
+
+![第八轮：字幕页、播放栏、星标](round-8.png)
+
+更新记录：首页、听播客、字幕
+
+<details><summary>提交</summary>
+
+- `e242b7a` feat(ios): star a station or podcast to move it to the top
+- `c7fa2b8` feat(ios): keep playback in the player bar and subtitles on their page
+
+</details>
+
+## 第九轮：电台和播客的播放栏统一
+
+![第九轮：电台和播客的播放栏统一](round-9.png)
+
+更新记录：听电台
+
+<details><summary>提交</summary>
+
+- `3338da4` feat(ios): give radio and podcasts the same player bar layout
+
+</details>
+
+## 第十轮：曲目列表一直保留，红心和曲目对齐
+
+![第十轮：曲目列表一直保留，红心和曲目对齐](round-10.png)
+
+更新记录：听电台、字幕、我的
+
+<details><summary>提交</summary>
+
+- `70a9bd4` feat(ios): keep the track list of every station
+- `1cb4a54` feat(ios): put the heart on the track line in the player bar
+- `e3ea455` feat(ios): drop the count and source tag from the subtitle pages
+
+</details>
