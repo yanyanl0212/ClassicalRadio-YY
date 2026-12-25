@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var activeAddType: SourceType?
     @State private var showingFavorites = false
     @State private var showingPodcastQueue = false
+    @State private var showingSleepTimer = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -29,46 +30,13 @@ struct ContentView: View {
                     PodcastEpisodesView(subscription: subscription)
                 }
                 .toolbar {
-                    #if os(iOS)
-                    ToolbarItem(placement: .topBarLeading) {
+                    ToolbarItem(placement: .principal) {
                         SourceTabSwitcher(selection: $selectedTab)
                     }
-                    #else
-                    ToolbarItem(placement: .navigation) {
-                        SourceTabSwitcher(selection: $selectedTab)
-                    }
-                    #endif
 
                     ToolbarItemGroup(placement: .automatic) {
-                        if selectedTab == .radio {
-                            Button {
-                                showingFavorites = true
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
-                                        .symbolRenderingMode(.monochrome)
-                                        .foregroundStyle(AppTheme.utilitySlate)
-                                    Text(favorites.tracks.isEmpty ? "收藏曲目" : "收藏曲目 (\(favorites.tracks.count))")
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(AppTheme.utilitySlate)
-                                }
-                                .padding(.horizontal, 6)
-                                .padding(.vertical, 3)
-                            }
-                            .buttonStyle(.plain)
-                            .tint(AppTheme.utilitySlate)
-                            .help("查看收藏曲目列表")
-                            .accessibilityLabel("收藏曲目")
-                        } else {
-                            PodcastQueueToolbarButton {
-                                showingPodcastQueue = true
-                            }
-                        }
-
-                        AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                            .frame(width: 26, height: 26)
-
-                        SleepTimerMenuButton()
+                        moreMenuButton
+                        addToolbarButton
                     }
                 }
             }
@@ -90,14 +58,80 @@ struct ContentView: View {
         }
     }
 
+    private var moreMenuButton: some View {
+        let sleepLabel = player.sleepRemainingText.map { "睡眠定时（剩余 \($0)）" } ?? "睡眠定时"
+        let sleepIcon = player.isSleepTimerActive ? "alarm.fill" : "alarm"
+
+        return Menu {
+            if selectedTab == .radio {
+                Button {
+                    showingFavorites = true
+                } label: {
+                    let countText = favorites.tracks.isEmpty ? "" : "（\(favorites.tracks.count)）"
+                    Label("收藏的曲目\(countText)", systemImage: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
+                }
+            } else {
+                Button {
+                    showingPodcastQueue = true
+                } label: {
+                    Label("待播与历史", systemImage: "list.bullet.rectangle.portrait")
+                }
+            }
+
+            Button {
+                showingSleepTimer = true
+            } label: {
+                Label(sleepLabel, systemImage: sleepIcon)
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .symbolRenderingMode(.monochrome)
+                .font(.system(size: 17, weight: .regular))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+        }
+        #if os(macOS)
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        #endif
+        .tint(AppTheme.utilitySlate)
+        .help("更多")
+        .accessibilityLabel("更多")
+        .popover(isPresented: $showingSleepTimer, arrowEdge: .top) {
+            SleepTimerPopoverContent(isPresented: $showingSleepTimer)
+                #if os(iOS)
+                .presentationCompactAdaptation(.popover)
+                #endif
+        }
+    }
+
+    private var addToolbarButton: some View {
+        let tint = AppTheme.primary(for: selectedTab)
+        let label = selectedTab == .radio ? "添加电台" : "添加播客"
+        return Button {
+            activeAddType = selectedTab
+        } label: {
+            Image(systemName: "plus")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .tint(tint)
+        .help(label)
+        .accessibilityLabel(label)
+    }
+
     private var radioContent: some View {
-        ZStack(alignment: .bottomTrailing) {
+        Group {
             let items = store.radioSubscriptions
             if items.isEmpty {
                 ContentUnavailableView {
                     Label("还没有电台订阅", systemImage: SourceType.radio.systemImage)
                 } description: {
-                    Text("点击右下角按钮添加 24 小时古典音乐直播电台。")
+                    Text("点击右上角 + 按钮添加 24 小时古典音乐直播电台。")
                 }
             } else {
                 List {
@@ -131,29 +165,18 @@ struct ContentView: View {
                 #else
                 .listStyle(.inset)
                 #endif
-                .contentMargins(.bottom, 84, for: .scrollContent)
             }
-
-            floatingAddButton(
-                title: "添加电台",
-                systemImage: SourceType.radio.systemImage,
-                tint: AppTheme.radioPrimary
-            ) {
-                activeAddType = .radio
-            }
-            .padding(.trailing, 18)
-            .padding(.bottom, 16)
         }
     }
 
     private var podcastContent: some View {
-        ZStack(alignment: .bottomTrailing) {
+        Group {
             let items = store.podcastSubscriptions
             if items.isEmpty {
                 ContentUnavailableView {
                     Label("还没有播客订阅", systemImage: SourceType.podcast.systemImage)
                 } description: {
-                    Text("点击右下角按钮添加古典音乐播客 RSS 链接。")
+                    Text("点击右上角 + 按钮添加古典音乐播客 RSS 链接。")
                 }
             } else {
                 List {
@@ -184,60 +207,12 @@ struct ContentView: View {
                 #else
                 .listStyle(.inset)
                 #endif
-                .contentMargins(.bottom, 84, for: .scrollContent)
             }
-
-            floatingAddButton(
-                title: "添加播客",
-                systemImage: SourceType.podcast.systemImage,
-                tint: AppTheme.podcastPrimary
-            ) {
-                activeAddType = .podcast
-            }
-            .padding(.trailing, 18)
-            .padding(.bottom, 16)
         }
-    }
-
-    private func floatingAddButton(
-        title: String,
-        systemImage: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 24, height: 24)
-
-                    Image(systemName: "plus")
-                        .font(.system(size: 9, weight: .black))
-                        .padding(2.5)
-                        .background(Circle().fill(Color.white))
-                        .foregroundStyle(tint)
-                        .offset(x: 6, y: -5)
-                }
-
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .foregroundStyle(.white)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(tint)
-                    .shadow(color: tint.opacity(0.32), radius: 8, x: 0, y: 4)
-            )
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(title)
     }
 }
 
-/// 左上角电台 / 播客切换器（仅在首页显示，进入播客单集列表后自动隐藏并由返回按钮替代）
+/// 居中电台 / 播客胶囊切换器（仅在首页显示，进入播客单集列表后自动隐藏并由返回按钮替代）
 private struct SourceTabSwitcher: View {
     @Binding var selection: SourceType
 
@@ -284,18 +259,10 @@ struct SleepTimerMenuButton: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @State private var isHovering = false
     @State private var showingPicker = false
-    @State private var draftMinutes: Int = 30
-
-    private let quickPresets = [15, 30, 45, 60]
 
     var body: some View {
         let isActive = player.isSleepTimerActive
         Button {
-            if isActive && player.activeSleepMinutes > 0 {
-                draftMinutes = player.activeSleepMinutes
-            } else if draftMinutes <= 0 {
-                draftMinutes = 30
-            }
             showingPicker.toggle()
         } label: {
             HStack(spacing: 4) {
@@ -326,14 +293,23 @@ struct SleepTimerMenuButton: View {
         .help(player.sleepRemainingText.map { "定时关闭剩余 \($0)" } ?? "定时关闭")
         .accessibilityLabel("定时关闭")
         .popover(isPresented: $showingPicker, arrowEdge: .top) {
-            sleepTimerPopoverContent
+            SleepTimerPopoverContent(isPresented: $showingPicker)
                 #if os(iOS)
                 .presentationCompactAdaptation(.popover)
                 #endif
         }
     }
+}
 
-    private var sleepTimerPopoverContent: some View {
+/// 睡眠定时拨动/滑动调节浮层（供首页 `⋯` 菜单与内页闹钟按钮共用）
+struct SleepTimerPopoverContent: View {
+    @EnvironmentObject private var player: AudioPlayerManager
+    @Binding var isPresented: Bool
+    @State private var draftMinutes: Int = 30
+
+    private let quickPresets = [15, 30, 45, 60]
+
+    var body: some View {
         VStack(spacing: 12) {
             HStack {
                 Label("定时关闭", systemImage: "alarm")
@@ -417,7 +393,7 @@ struct SleepTimerMenuButton: View {
                 if player.isSleepTimerActive {
                     Button {
                         player.setSleepTimerMinutes(0)
-                        showingPicker = false
+                        isPresented = false
                     } label: {
                         Text("关闭定时")
                             .font(.subheadline.weight(.medium))
@@ -431,7 +407,7 @@ struct SleepTimerMenuButton: View {
 
                 Button {
                     player.setSleepTimerMinutes(draftMinutes)
-                    showingPicker = false
+                    isPresented = false
                 } label: {
                     Text(player.isSleepTimerActive ? "更新定时" : "开始定时")
                         .font(.subheadline.weight(.semibold))
@@ -445,6 +421,13 @@ struct SleepTimerMenuButton: View {
         }
         .padding(14)
         .frame(width: 264)
+        .onAppear {
+            if player.isSleepTimerActive && player.activeSleepMinutes > 0 {
+                draftMinutes = player.activeSleepMinutes
+            } else if draftMinutes <= 0 {
+                draftMinutes = 30
+            }
+        }
     }
 }
 
