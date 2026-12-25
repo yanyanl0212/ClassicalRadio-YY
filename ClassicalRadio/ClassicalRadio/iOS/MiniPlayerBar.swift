@@ -41,6 +41,10 @@ struct MiniPlayerBar: View {
                 savedHint
             }
 
+            if let target = known(player.switchBackTarget) {
+                switchBackStrip(to: target)
+            }
+
             if let item = player.currentItem {
                 if isShowingSubtitleCard(for: item) {
                     segmentedSubtitleCard(for: item)
@@ -241,16 +245,132 @@ struct MiniPlayerBar: View {
         .accessibilityLabel("字幕语言")
     }
 
+    @ViewBuilder
     private var idleContent: some View {
-        HStack(spacing: 12) {
-            Image(systemName: "music.note")
-                .foregroundStyle(AppTheme.utilitySlate)
-            Text("选择电台或播客单集开始收听")
-                .font(.subheadline)
-                .foregroundStyle(AppTheme.textSecondary)
-            Spacer()
+        if let target = known(player.lastListened) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("上次在听")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary)
+                    Text(verbatim: title(of: target))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                    Text(verbatim: detail(of: target))
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+                // With nothing playing, this is the only way to the queue.
+                if !player.podcastQueue.isEmpty {
+                    Button {
+                        showingPodcastQueueSheet = true
+                    } label: {
+                        Image(systemName: "list.number")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .frame(width: 40, height: 40)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("播放列表")
+                }
+
+                Button(actionTitle(of: target)) {
+                    player.resume(target)
+                }
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(AppTheme.surfaceBackground)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(AppTheme.utilitySlate))
+                .buttonStyle(.plain)
+            }
+        } else {
+            HStack(spacing: 12) {
+                Image(systemName: "music.note")
+                    .foregroundStyle(AppTheme.utilitySlate)
+                Text("选择电台或播客单集开始收听")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+                Spacer()
+            }
+            .frame(height: 36)
         }
-        .frame(height: 36)
+    }
+
+    /// The way back after a change between radio and podcast. It stays until used or dismissed:
+    /// gone on its own, the thing heard before would be hard to find again.
+    private func switchBackStrip(to target: ResumeTarget) -> some View {
+        HStack(spacing: 8) {
+            (Text("刚才在听 ") + Text(verbatim: title(of: target)).fontWeight(.semibold))
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+
+            Button(actionTitle(of: target)) {
+                player.resume(target)
+            }
+            .font(.caption.weight(.semibold))
+            .buttonStyle(.plain)
+
+            Button {
+                player.dismissSwitchBack()
+            } label: {
+                Image(systemName: "xmark")
+                    .font(.system(size: 11, weight: .semibold))
+                    .opacity(0.7)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("关闭")
+        }
+        .font(.caption)
+        .foregroundStyle(AppTheme.surfaceBackground)
+        .padding(.leading, 16)
+        .padding(.trailing, 8)
+        .padding(.vertical, 4)
+        .background(AppTheme.utilitySlate)
+    }
+
+    /// Nil for a station the user has since removed.
+    private func known(_ target: ResumeTarget?) -> ResumeTarget? {
+        if case .radio(let station) = target {
+            return store.subscription(id: station.id).map(ResumeTarget.radio)
+        }
+        return target
+    }
+
+    private func title(of target: ResumeTarget) -> String {
+        switch target {
+        case .radio(let station): return station.name
+        case .podcast(let entry): return entry.episode.title
+        }
+    }
+
+    private func detail(of target: ResumeTarget) -> String {
+        switch target {
+        case .radio:
+            return "电台"
+        case .podcast(let entry):
+            if entry.completed {
+                return "\(entry.podcastName) · 已听完"
+            }
+            if let position = entry.resumePosition {
+                return "\(entry.podcastName) · 停在 \(AudioPlayerManager.formatTime(position))"
+            }
+            return entry.podcastName
+        }
+    }
+
+    private func actionTitle(of target: ResumeTarget) -> String {
+        switch target {
+        case .radio: return "回到直播"
+        case .podcast: return "接着听"
+        }
     }
 
     private func activePlayerContent(for item: PlaybackItem) -> some View {

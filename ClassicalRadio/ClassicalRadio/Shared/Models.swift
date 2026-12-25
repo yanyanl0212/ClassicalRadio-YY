@@ -390,3 +390,16 @@ enum PlaybackSpeed {
         return String(format: "%gx", rate)
     }
 }
+
+/// Something heard before, to go back to with one tap.
+enum ResumeTarget: Equatable {
+    case radio(Subscription)
+    case podcast(PodcastPlayHistoryEntry)
+
+    /// The one heard last. A station without a known time counts as older than any episode.
+    static func latest(radio: Subscription?, radioPlayedAt: Date?, podcast: PodcastPlayHistoryEntry?) -> ResumeTarget? {
+        guard let radio else { return podcast.map(ResumeTarget.podcast) }
+        guard let podcast else { return .radio(radio) }
+        return (radioPlayedAt ?? .distantPast) > podcast.playedAt ? .radio(radio) : .podcast(podcast)
+    }
+}

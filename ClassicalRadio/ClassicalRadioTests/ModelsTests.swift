@@ -58,4 +58,31 @@ final class TrackTitlePartsTests: XCTestCase {
     func testPlaybackSpeed_Text() {
         XCTAssertEqual(PlaybackSpeed.all.map(PlaybackSpeed.text), ["0.5x", "0.8x", "1x", "1.25x", "1.5x", "1.75x", "2x"])
     }
+
+    func testResumeTarget_Latest() {
+        let station = Subscription(name: "A", urlString: "https://radio.example/a", type: .radio)
+        let episode = Episode(
+            id: "1",
+            title: "E",
+            audioURL: URL(string: "https://pod.example/1.mp3")!,
+            pubDate: nil,
+            durationText: "",
+            summary: nil,
+            artworkURL: nil
+        )
+        let heardAt = Date(timeIntervalSince1970: 1_000)
+        let entry = PodcastPlayHistoryEntry(subscriptionID: UUID(), podcastName: "P", episode: episode, playedAt: heardAt)
+        let cases: [(name: String, radio: Subscription?, radioAt: Date?, podcast: PodcastPlayHistoryEntry?, want: ResumeTarget?)] = [
+            ("When_Nothing_Then_Nil", nil, nil, nil, nil),
+            ("When_OnlyRadio_Then_Radio", station, nil, nil, .radio(station)),
+            ("When_OnlyPodcast_Then_Podcast", nil, nil, entry, .podcast(entry)),
+            ("When_RadioLater_Then_Radio", station, heardAt.addingTimeInterval(60), entry, .radio(station)),
+            ("When_PodcastLater_Then_Podcast", station, heardAt.addingTimeInterval(-60), entry, .podcast(entry)),
+            ("When_RadioTimeUnknown_Then_Podcast", station, nil, entry, .podcast(entry))
+        ]
+        for testCase in cases {
+            let got = ResumeTarget.latest(radio: testCase.radio, radioPlayedAt: testCase.radioAt, podcast: testCase.podcast)
+            XCTAssertEqual(got, testCase.want, testCase.name)
+        }
+    }
 }

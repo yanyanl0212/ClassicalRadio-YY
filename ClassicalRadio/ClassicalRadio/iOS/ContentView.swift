@@ -56,10 +56,8 @@ struct ContentView: View {
     @State private var selectedPage: HomePage = .radio
     @State private var navigationPath = NavigationPath()
     @State private var activeAddType: SourceType?
-    @State private var showingPodcastQueue = false
     @State private var stationInfo: Subscription?
     @State private var pendingDeletion: Subscription?
-    @State private var isResumeDrawerExpanded = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -79,9 +77,6 @@ struct ContentView: View {
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
                     .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selectedPage)
-                }
-                .onChange(of: selectedPage) { _, _ in
-                    isResumeDrawerExpanded = false
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
                 .toolbar(.hidden, for: .navigationBar)
@@ -108,9 +103,6 @@ struct ContentView: View {
             }
         }
         .confirmsDeletion(of: $pendingDeletion, onDelete: store.delete)
-        .sheet(isPresented: $showingPodcastQueue) {
-            PodcastQueueAndHistoryView()
-        }
         .sheet(item: $stationInfo) { station in
             StationInfoView(station: station)
         }
@@ -225,12 +217,6 @@ struct ContentView: View {
                     .contentMargins(.top, 8, for: .scrollContent)
                 }
             }
-
-            if player.currentItem?.isLive != true,
-               let lastRadio = player.lastPlayedRadio.flatMap({ store.subscription(id: $0.id) }) {
-                radioResumeDrawer(station: lastRadio)
-                    .padding(.bottom, 12)
-            }
         }
     }
 
@@ -286,90 +272,6 @@ struct ContentView: View {
         // Inside a NavigationLink, this keeps the tap from opening the row.
         .buttonStyle(.borderless)
         .accessibilityLabel(isStarred ? "取消星标：\(subscription.name)" : "加星标：\(subscription.name)")
-    }
-
-    private func radioResumeDrawer(station: Subscription) -> some View {
-        HStack {
-            Spacer()
-            HStack(spacing: 0) {
-                Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
-                        isResumeDrawerExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: isResumeDrawerExpanded ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        if !isResumeDrawerExpanded {
-                            Image(systemName: SourceType.radio.systemImage)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(AppTheme.radioPrimary)
-                        }
-                    }
-                    .padding(.leading, 12)
-                    .padding(.trailing, isResumeDrawerExpanded ? 6 : 12)
-                    .frame(height: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isResumeDrawerExpanded ? "收起" : "展开上次电台")
-
-                if isResumeDrawerExpanded {
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) {
-                            isResumeDrawerExpanded = false
-                        }
-                        player.resumeLastRadio()
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "play.fill")
-                                .font(.system(size: 11, weight: .bold))
-                                .foregroundStyle(AppTheme.radioPrimary)
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(AppTheme.iconTileIdle(for: .radio)))
-
-                            VStack(alignment: .leading, spacing: 1) {
-                                Text(verbatim: station.name)
-                                    .font(.caption.weight(.semibold))
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                    .lineLimit(1)
-                                Text("回到直播")
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textSecondary)
-                            }
-                            .frame(maxWidth: 165, alignment: .leading)
-                        }
-                        .padding(.trailing, 14)
-                        .padding(.vertical, 6)
-                        .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-            }
-            .background(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 22,
-                    bottomLeadingRadius: 22,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: 0,
-                    style: .continuous
-                )
-                .fill(AppTheme.surfaceBackground)
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
-            )
-            .overlay(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 22,
-                    bottomLeadingRadius: 22,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: 0,
-                    style: .continuous
-                )
-                .stroke(AppTheme.borderSubtle, lineWidth: 1)
-            )
-        }
     }
 
     // MARK: - 播客页
@@ -429,120 +331,6 @@ struct ContentView: View {
                     .contentMargins(.top, 8, for: .scrollContent)
                 }
             }
-
-            if player.currentItem?.episodeID == nil, let lastEntry = player.lastPlayedPodcastEntry {
-                podcastResumeDrawer(entry: lastEntry)
-                    .padding(.bottom, 12)
-            }
-        }
-    }
-
-    private func podcastResumeDrawer(entry: PodcastPlayHistoryEntry) -> some View {
-        HStack {
-            Spacer()
-            HStack(spacing: 0) {
-                Button {
-                    withAnimation(.spring(response: 0.32, dampingFraction: 0.86)) {
-                        isResumeDrawerExpanded.toggle()
-                    }
-                } label: {
-                    HStack(spacing: 5) {
-                        Image(systemName: isResumeDrawerExpanded ? "chevron.right" : "chevron.left")
-                            .font(.system(size: 11, weight: .bold))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        if !isResumeDrawerExpanded {
-                            Image(systemName: SourceType.podcast.systemImage)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(AppTheme.podcastPrimary)
-                        }
-                    }
-                    .padding(.leading, 12)
-                    .padding(.trailing, isResumeDrawerExpanded ? 6 : 12)
-                    .frame(height: 44)
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(isResumeDrawerExpanded ? "收起" : "展开上次播客")
-
-                if isResumeDrawerExpanded {
-                    HStack(spacing: 8) {
-                        Button {
-                            withAnimation(.easeInOut(duration: 0.2)) {
-                                isResumeDrawerExpanded = false
-                            }
-                            player.resumePodcast(from: entry)
-                        } label: {
-                            HStack(spacing: 8) {
-                                Image(systemName: "play.fill")
-                                    .font(.system(size: 11, weight: .bold))
-                                    .foregroundStyle(AppTheme.podcastPrimary)
-                                    .frame(width: 28, height: 28)
-                                    .background(Circle().fill(AppTheme.podcastSoftBackground))
-
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(verbatim: entry.episode.title)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AppTheme.textPrimary)
-                                        .lineLimit(1)
-
-                                    let positionText: String = {
-                                        if entry.completed {
-                                            return "已听完"
-                                        }
-                                        if let sec = entry.resumePosition {
-                                            return "停在 \(AudioPlayerManager.formatTime(sec))"
-                                        }
-                                        return "点击继续"
-                                    }()
-                                    Text(positionText)
-                                        .font(.caption2)
-                                        .foregroundStyle(AppTheme.textSecondary)
-                                        .lineLimit(1)
-                                }
-                                .frame(maxWidth: 155, alignment: .leading)
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            showingPodcastQueue = true
-                        } label: {
-                            Image(systemName: "list.number")
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 30, height: 30)
-                                .background(Circle().fill(AppTheme.utilitySoftBackground))
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("播放列表与历史")
-                    }
-                    .padding(.trailing, 10)
-                    .padding(.vertical, 6)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
-                }
-            }
-            .background(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 22,
-                    bottomLeadingRadius: 22,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: 0,
-                    style: .continuous
-                )
-                .fill(AppTheme.surfaceBackground)
-                .shadow(color: Color.black.opacity(0.08), radius: 8, y: 2)
-            )
-            .overlay(
-                UnevenRoundedRectangle(
-                    topLeadingRadius: 22,
-                    bottomLeadingRadius: 22,
-                    bottomTrailingRadius: 0,
-                    topTrailingRadius: 0,
-                    style: .continuous
-                )
-                .stroke(AppTheme.borderSubtle, lineWidth: 1)
-            )
         }
     }
 }
