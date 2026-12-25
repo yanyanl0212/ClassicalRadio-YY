@@ -37,6 +37,21 @@ struct StationInfoView: View {
                         isAddressCopied = true
                     }
                 }
+
+                if store.subscription(id: station.id) != nil {
+                    Section {
+                        Button(role: .destructive) {
+                            store.delete(station)
+                            dismiss()
+                        } label: {
+                            HStack {
+                                Spacer()
+                                Label("删除电台", systemImage: "trash")
+                                Spacer()
+                            }
+                        }
+                    }
+                }
             }
             .navigationTitle("电台介绍")
             .navigationBarTitleDisplayMode(.inline)

@@ -10,12 +10,20 @@ struct MiniPlayerBar: View {
     @ObservedObject private var favorites = FavoriteTrackStore.shared
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
 
+    private enum ExpandedLivePanel {
+        case track
+        case info
+    }
+
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0
     @State private var showingSubtitleSheet = false
     @State private var showingTracksSheet = false
-    @State private var episodeNotes: EpisodeNotesPayload?
-    @State private var stationInfo: Subscription?
+    @State private var showingPodcastQueueSheet = false
+    @State private var isEpisodeNotesExpanded = false
+    @State private var isNotesCopied = false
+    @State private var expandedLivePanel: ExpandedLivePanel?
+    @State private var isAddressCopied = false
     @State private var isHoveringSubtitleToggle = false
 
     var body: some View {
@@ -43,6 +51,10 @@ struct MiniPlayerBar: View {
         }
         .background(AppTheme.miniPlayerBackground)
         .onChange(of: player.currentItem) { _, item in
+            expandedLivePanel = nil
+            isEpisodeNotesExpanded = false
+            isAddressCopied = false
+            isNotesCopied = false
             if let item {
                 transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
             }
@@ -53,11 +65,8 @@ struct MiniPlayerBar: View {
         .sheet(isPresented: $showingTracksSheet) {
             LiveTracksView()
         }
-        .sheet(item: $episodeNotes) { payload in
-            EpisodeNotesSheetView(payload: payload)
-        }
-        .sheet(item: $stationInfo) { station in
-            StationInfoView(station: station)
+        .sheet(isPresented: $showingPodcastQueueSheet) {
+            PodcastQueueAndHistoryView()
         }
     }
 
@@ -162,11 +171,21 @@ struct MiniPlayerBar: View {
         VStack(spacing: 8) {
             if item.isLive {
                 stationHeader(for: item)
-                nowPlayingCard(for: item)
+                if expandedLivePanel == .info {
+                    inlineStationInfoCard(for: item)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                } else if expandedLivePanel == .track {
+                    nowPlayingCard(for: item)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                }
             } else {
                 HStack(spacing: 8) {
                     episodeHeader(for: item)
                     episodeHeartButton(for: item)
+                }
+                if isEpisodeNotesExpanded {
+                    inlineEpisodeNotesCard(for: item)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                 }
             }
 
@@ -233,6 +252,13 @@ struct MiniPlayerBar: View {
 
                     Spacer()
 
+                    if !item.isLive {
+                        PodcastQueueToolbarButton {
+                            showingPodcastQueueSheet = true
+                        }
+                        .padding(.trailing, 8)
+                    }
+
                     // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
                     AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
                         .frame(width: 24, height: 24)
@@ -294,25 +320,97 @@ struct MiniPlayerBar: View {
     }
 
     private func stationHeader(for item: PlaybackItem) -> some View {
-        Button {
-            stationInfo = store.subscription(id: item.subscriptionID)
-                ?? Subscription(name: item.title, urlString: item.url.absoluteString, type: .radio)
-        } label: {
-            HStack(spacing: 6) {
-                liveBadge
-                Text(verbatim: item.title)
-                    .font(.caption.weight(.semibold))
-                    .lineLimit(1)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                Spacer(minLength: 0)
+        let isInfoOpen = expandedLivePanel == .info
+        let isTrackOpen = expandedLivePanel == .track
+
+        return HStack(spacing: 8) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    expandedLivePanel = isInfoOpen ? nil : .info
+                }
+            } label: {
+                HStack(spacing: 6) {
+                    liveBadge
+                    Text(verbatim: item.title)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .rotationEffect(.degrees(isInfoOpen ? 90 : 0))
+                    Spacer(minLength: 0)
+                }
+                .foregroundStyle(AppTheme.textSecondary)
+                .frame(minHeight: 28)
+                .contentShape(Rectangle())
             }
-            .foregroundStyle(AppTheme.textSecondary)
-            .frame(minHeight: 28)
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityHint("展开或收起电台简介")
+
+            Button {
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    expandedLivePanel = isTrackOpen ? nil : .track
+                }
+            } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text("曲目")
+                        .font(.caption2.weight(.semibold))
+                }
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(
+                    Capsule().fill(isTrackOpen ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                )
+                .foregroundStyle(isTrackOpen ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("曲目")
         }
-        .buttonStyle(.plain)
-        .accessibilityHint("电台介绍")
+    }
+
+    private func inlineStationInfoCard(for item: PlaybackItem) -> some View {
+        let station = store.subscription(id: item.subscriptionID)
+            ?? Subscription(name: item.title, urlString: item.url.absoluteString, type: .radio)
+        let info = StationCatalog.info(for: station.urlString)
+        let lang = store.speechLanguage(for: station.id).label
+        let trackFlag: String? = info?.sendsTrackTitles.map { $0 ? "有曲目" : "无曲目" }
+        let meta = [lang, trackFlag, station.hostDisplay].compactMap { $0 }.joined(separator: " · ")
+
+        return VStack(alignment: .leading, spacing: 6) {
+            Text(info?.summary ?? "这是你自己添加的电台，暂时没有介绍。")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textPrimary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                Text(verbatim: meta)
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+
+                Spacer(minLength: 4)
+
+                Button {
+                    UIPasteboard.general.string = station.urlString
+                    isAddressCopied = true
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                        isAddressCopied = false
+                    }
+                } label: {
+                    Label(isAddressCopied ? "已复制" : "复制地址", systemImage: isAddressCopied ? "checkmark" : "doc.on.doc")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(isAddressCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(AppTheme.utilitySoftBackground)
+        )
     }
 
     @ViewBuilder
@@ -401,6 +499,7 @@ struct MiniPlayerBar: View {
                 Image(systemName: "chevron.right")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
+                    .rotationEffect(.degrees(isEpisodeNotesExpanded ? 90 : 0))
             }
 
             if let error = player.errorMessage {
@@ -419,11 +518,63 @@ struct MiniPlayerBar: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .onTapGesture {
-            episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
+            withAnimation(.easeInOut(duration: 0.22)) {
+                isEpisodeNotesExpanded.toggle()
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
-        .accessibilityHint("单集介绍")
+        .accessibilityHint("展开或收起单集介绍")
+    }
+
+    private func inlineEpisodeNotesCard(for item: PlaybackItem) -> some View {
+        let payload = EpisodeNotesPayload.from(playbackItem: item)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            if let payload, payload.hasNotes {
+                ScrollView {
+                    Text(payload.attributedNotes)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineSpacing(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .textSelection(.enabled)
+                }
+                .frame(maxHeight: 160)
+
+                HStack {
+                    if !payload.metadataLine.isEmpty {
+                        Text(verbatim: payload.metadataLine)
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 4)
+                    Button {
+                        UIPasteboard.general.string = payload.copyableText
+                        isNotesCopied = true
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+                            isNotesCopied = false
+                        }
+                    } label: {
+                        Label(isNotesCopied ? "已复制" : "复制介绍", systemImage: isNotesCopied ? "checkmark" : "doc.on.doc")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(isNotesCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+                }
+            } else {
+                Text("暂无单集介绍")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(AppTheme.utilitySoftBackground)
+        )
     }
 
     @ViewBuilder

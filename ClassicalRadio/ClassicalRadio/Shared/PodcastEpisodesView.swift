@@ -9,6 +9,8 @@ struct PodcastEpisodesView: View {
     let subscription: Subscription
 
     @EnvironmentObject private var player: AudioPlayerManager
+    @EnvironmentObject private var store: SubscriptionStore
+    @Environment(\.dismiss) private var dismiss
     #if os(iOS)
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
     #endif
@@ -52,11 +54,13 @@ struct PodcastEpisodesView: View {
         .toolbar(.hidden, for: .tabBar)
         #endif
         .toolbar {
+            #if os(macOS)
             ToolbarItem(placement: .automatic) {
                 PodcastQueueToolbarButton {
                     showingQueueSheet = true
                 }
             }
+            #endif
             ToolbarItem(placement: .automatic) {
                 SleepTimerMenuButton()
             }
@@ -103,7 +107,7 @@ struct PodcastEpisodesView: View {
 
                 HStack(alignment: .center, spacing: 12) {
                     Button {
-                        player.playEpisode(episode, from: subscription)
+                        activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
                     } label: {
                         VStack(alignment: .leading, spacing: 5) {
                             Text(verbatim: episode.title)
@@ -143,22 +147,8 @@ struct PodcastEpisodesView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // 单行水平居中排列（从左到右：次要 → 主要）：[单集介绍] [添加到播放列表] [播放/暂停]
+                    // 单行水平居中排列（从左到右：次要 → 主要）：[添加到播放列表] [播放/暂停]
                     HStack(alignment: .center, spacing: 8) {
-                        Button {
-                            activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
-                        } label: {
-                            Image(systemName: "doc.text")
-                                .font(.system(size: 13, weight: .medium))
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(AppTheme.utilitySoftBackground))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help("单集介绍")
-                        .accessibilityLabel("单集介绍")
-
                         if !isCurrent {
                             let isQueued = queuePos != nil
                             Button {
@@ -231,6 +221,21 @@ struct PodcastEpisodesView: View {
                         Label(isSaved ? "取消收藏" : "收藏单集", systemImage: isSaved ? "heart.slash" : "heart")
                     }
                     #endif
+                }
+            }
+
+            if store.subscription(id: subscription.id) != nil {
+                Section {
+                    Button(role: .destructive) {
+                        store.delete(subscription)
+                        dismiss()
+                    } label: {
+                        HStack {
+                            Spacer()
+                            Label("删除订阅", systemImage: "trash")
+                            Spacer()
+                        }
+                    }
                 }
             }
         }
