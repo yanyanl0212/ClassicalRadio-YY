@@ -26,6 +26,12 @@
 		A10000010000000000000020 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000020 /* ContentView.swift */; platformFilters = (macos, ); };
 		A10000010000000000000021 /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000021 /* MiniPlayerBar.swift */; platformFilters = (macos, ); };
 		A10000010000000000000022 /* LiveSubtitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000022 /* LiveSubtitleView.swift */; platformFilters = (macos, ); };
+		A10000100000000000000040 /* HLSAudioStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000040 /* HLSAudioStream.swift */; };
+		A10000100000000000000041 /* HLSAudioStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000040 /* HLSAudioStream.swift */; };
+		A10000100000000000000042 /* HLSAudioStreamTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000041 /* HLSAudioStreamTests.swift */; };
+		A10000100000000000000043 /* LiveStreamTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000014 /* LiveStreamTranscriber.swift */; };
+		A10000100000000000000044 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000002 /* Models.swift */; };
+		A10000100000000000000045 /* RSSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000004 /* RSSParser.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -51,10 +57,20 @@
 		B10000010000000000000020 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B10000010000000000000021 /* MiniPlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerBar.swift; sourceTree = "<group>"; };
 		B10000010000000000000022 /* LiveSubtitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleView.swift; sourceTree = "<group>"; };
+		B10000100000000000000040 /* HLSAudioStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSAudioStream.swift; sourceTree = "<group>"; };
+		B10000100000000000000041 /* HLSAudioStreamTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HLSAudioStreamTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000042 /* ClassicalRadioTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClassicalRadioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
 		C10000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000100000000000000041 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -68,6 +84,7 @@
 			isa = PBXGroup;
 			children = (
 				D10000010000000000000002 /* ClassicalRadio */,
+				D10000100000000000000040 /* ClassicalRadioTests */,
 				D10000010000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -89,6 +106,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000010000000000000000 /* ClassicalRadio.app */,
+				B10000100000000000000042 /* ClassicalRadioTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -107,6 +125,7 @@
 				B10000010000000000000015 /* TranscriptParser.swift */,
 				B10000010000000000000016 /* TrackFavorites.swift */,
 				B10000010000000000000017 /* FavoritesView.swift */,
+				B10000100000000000000040 /* HLSAudioStream.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -132,6 +151,14 @@
 			path = macOS;
 			sourceTree = "<group>";
 		};
+		D10000100000000000000040 /* ClassicalRadioTests */ = {
+			isa = PBXGroup;
+			children = (
+				B10000100000000000000041 /* HLSAudioStreamTests.swift */,
+			);
+			path = ClassicalRadioTests;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -151,6 +178,22 @@
 			productName = ClassicalRadio;
 			productReference = B10000010000000000000000 /* ClassicalRadio.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E10000100000000000000040 /* ClassicalRadioTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F10000100000000000000040 /* Build configuration list for PBXNativeTarget "ClassicalRadioTests" */;
+			buildPhases = (
+				C10000100000000000000040 /* Sources */,
+				C10000100000000000000041 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ClassicalRadioTests;
+			productName = ClassicalRadioTests;
+			productReference = B10000100000000000000042 /* ClassicalRadioTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
@@ -182,6 +225,7 @@
 			projectRoot = "";
 			targets = (
 				E10000010000000000000001 /* ClassicalRadio */,
+				E10000100000000000000040 /* ClassicalRadioTests */,
 			);
 		};
 /* End PBXProject section */
@@ -220,6 +264,19 @@
 				A10000010000000000000020 /* ContentView.swift in Sources */,
 				A10000010000000000000021 /* MiniPlayerBar.swift in Sources */,
 				A10000010000000000000022 /* LiveSubtitleView.swift in Sources */,
+				A10000100000000000000040 /* HLSAudioStream.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C10000100000000000000040 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000100000000000000041 /* HLSAudioStream.swift in Sources */,
+				A10000100000000000000042 /* HLSAudioStreamTests.swift in Sources */,
+				A10000100000000000000043 /* LiveStreamTranscriber.swift in Sources */,
+				A10000100000000000000044 /* Models.swift in Sources */,
+				A10000100000000000000045 /* RSSParser.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -333,6 +390,34 @@
 			};
 			name = Release;
 		};
+		F20000100000000000000040 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.classicalradio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F20000100000000000000041 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.classicalradio.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = auto;
+				SUPPORTED_PLATFORMS = "iphonesimulator macosx";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -350,6 +435,15 @@
 			buildConfigurations = (
 				F20000010000000000000003 /* Debug */,
 				F20000010000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F10000100000000000000040 /* Build configuration list for PBXNativeTarget "ClassicalRadioTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F20000100000000000000040 /* Debug */,
+				F20000100000000000000041 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

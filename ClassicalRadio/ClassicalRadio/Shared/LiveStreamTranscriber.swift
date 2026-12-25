@@ -88,7 +88,7 @@ enum TranscriberHealthState: Equatable {
 
 /// 音视频与语音识别解耦的实时转写引擎：
 /// - 播客模式：下载缓存音频并用 AVAudioFile 按 AVPlayer 精确时间点（currentTime）实时送帧，绝不从 00:00 重复刷屏；
-/// - 直播电台模式：解码 MP3/AAC 直播流送帧；
+/// - 直播电台模式：解码 MP3/AAC 或 HLS 直播流送帧；
 /// - 内置看门狗超时检测 + 42 秒主动无感轮换（规避苹果 60 秒任务上限）+ 历史记录前缀/相似度去重。
 @MainActor
 final class LiveStreamTranscriber: ObservableObject {
@@ -102,10 +102,12 @@ final class LiveStreamTranscriber: ObservableObject {
     @Published private(set) var needsSpeechSettingsAccess = false
     @Published var selectedLanguage: SpeechLanguage = .english
 
+    private static let defaultLiveDelaySeconds = 10.0
+
     /// 仅电台直播：字幕显示延迟补偿秒数（解决独立流比 AVPlayer 播放抢跑 10~15 秒的问题），支持 UI 实时 -2s / +2s 微调
     @Published var liveDelaySeconds: Double = {
         let saved = UserDefaults.standard.object(forKey: "live_subtitle_delay_seconds_v1") as? Double
-        return saved ?? 10.0
+        return saved ?? defaultLiveDelaySeconds
     }() {
         didSet {
             let clamped = min(25.0, max(0.0, liveDelaySeconds))
@@ -139,6 +141,10 @@ final class LiveStreamTranscriber: ObservableObject {
     private var streamTask: URLSessionDataTask?
     private var streamSession: URLSession?
     private var streamDecoder: StreamAudioDecoder?
+    private var hlsStream: HLSAudioStream?
+    private var hlsPosition: HLSAudioStream.Position?
+    /// Stations that serve HLS from a URL without the .m3u8 extension.
+    private var detectedHLSURLs: Set<URL> = []
 
     // 播客模式本地缓存 + 精准时间同步读取器
     private var downloadTask: URLSessionDownloadTask?
@@ -228,10 +234,12 @@ final class LiveStreamTranscriber: ObservableObject {
     }
 
     func autoCalibrateLiveDelay() {
-        if let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer.isFinite, buffer >= 1.0 {
+        // The HLS stream already runs a fixed time ahead of the player.
+        let isHLS = currentURL.map(isHLSStream) ?? false
+        if !isHLS, let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer.isFinite, buffer >= 1.0 {
             liveDelaySeconds = min(22.0, max(2.0, (buffer + 1.0).rounded()))
         } else {
-            liveDelaySeconds = 10.0
+            liveDelaySeconds = Self.defaultLiveDelaySeconds
         }
         flushMaturedLiveCaptions()
     }
@@ -240,6 +248,7 @@ final class LiveStreamTranscriber: ObservableObject {
     func handlePlaybackPaused() {
         guard isActive else { return }
         isPausedForPlayback = true
+        hlsPosition = nil
         if currentIsLive {
             clearLiveDisplayQueue()
         } else {
@@ -283,18 +292,15 @@ final class LiveStreamTranscriber: ObservableObject {
         currentURL = url
         currentIsLive = isLive
         consecutiveErrorCount = 0
+        hlsPosition = nil
         if isLive {
             liveStationSessionID = UUID()
             // 仅在首次未保存用户偏好时，参考 AVPlayer 直播缓冲自动初始化延迟
-            if UserDefaults.standard.object(forKey: "live_subtitle_delay_seconds_v1") == nil,
+            if !isHLSStream(url),
+               UserDefaults.standard.object(forKey: "live_subtitle_delay_seconds_v1") == nil,
                let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer >= 2.0 {
                 liveDelaySeconds = min(20.0, max(4.0, (buffer + 1.0).rounded()))
             }
-        }
-
-        if isLive && url.pathExtension.lowercased() == "m3u8" {
-            updateHealth(.interrupted("该电台使用 HLS (.m3u8) 流，暂不支持实时语音转写，请使用 MP3 / AAC 直播流。"))
-            return
         }
 
         isActive = true
@@ -506,11 +512,13 @@ final class LiveStreamTranscriber: ObservableObject {
 
         updateHealth(.preparing(isUsingOnDevice ? "正在连接（设备端识别）…" : "正在连接电台音频流…"))
 
-        let hint = Self.fileTypeHint(for: url)
+        let isHLS = isHLSStream(url)
+        let hint = isHLS ? kAudioFileAAC_ADTSType : Self.fileTypeHint(for: url)
         var didReceiveAudio = false
 
         let audioDecoder = StreamAudioDecoder(
             fileTypeHint: hint,
+            dropsConnectBurst: !isHLS,
             onPCMBuffer: { [weak self, weak request] pcmBuffer in
                 request?.append(pcmBuffer)
                 Task { @MainActor in
@@ -530,16 +538,31 @@ final class LiveStreamTranscriber: ObservableObject {
         )
         streamDecoder = audioDecoder
 
+        if isHLS {
+            startHLSStream(url: url, decoder: audioDecoder, generation: gen)
+            startLiveDisplayQueueTimer()
+            startWatchdog(generation: gen)
+            return
+        }
+
         let sessionDelegate = AudioStreamSessionDelegate(
             onResponse: { [weak self, weak audioDecoder] response in
                 if let http = response as? HTTPURLResponse {
                     let contentType = (http.value(forHTTPHeaderField: "Content-Type") ?? "").lowercased()
-                    if contentType.contains("mpegurl") || contentType.contains("text/") {
+                    if contentType.contains("mpegurl") {
+                        Task { @MainActor in
+                            guard let self, self.isActive, self.sessionGeneration == gen else { return }
+                            self.detectedHLSURLs.insert(url)
+                            self.rotateOrRecoverRecognition()
+                        }
+                        return false
+                    }
+                    if contentType.contains("text/") {
                         Task { @MainActor in
                             guard let self, self.isActive, self.sessionGeneration == gen else { return }
                             self.isActive = false
                             self.teardownActiveRecognitionPipeline(keepActiveFlag: false)
-                            self.updateHealth(.interrupted("该电台返回的是 HLS 播放列表，暂不支持实时语音转写。"))
+                            self.updateHealth(.interrupted("该地址返回的不是音频流，无法识别字幕。"))
                         }
                         return false
                     }
@@ -576,6 +599,37 @@ final class LiveStreamTranscriber: ObservableObject {
         task.resume()
         startLiveDisplayQueueTimer()
         startWatchdog(generation: gen)
+    }
+
+    private func isHLSStream(_ url: URL) -> Bool {
+        url.pathExtension.lowercased() == "m3u8" || detectedHLSURLs.contains(url)
+    }
+
+    private func startHLSStream(url: URL, decoder: StreamAudioDecoder, generation gen: UUID) {
+        let stream = HLSAudioStream(
+            url: url,
+            leadSeconds: Self.defaultLiveDelaySeconds,
+            resumeAt: hlsPosition,
+            onData: { [weak self, weak decoder] data, position in
+                decoder?.appendData(data)
+                Task { @MainActor in
+                    guard let self, self.sessionGeneration == gen else { return }
+                    self.hlsPosition = position
+                }
+            },
+            onError: { [weak self] error in
+                Task { @MainActor in
+                    guard let self, self.isActive, self.sessionGeneration == gen else { return }
+                    self.handleTaskError(
+                        message: error.localizedDescription,
+                        generation: gen,
+                        recoverable: error as? HLSError != .unsupportedFormat
+                    )
+                }
+            }
+        )
+        hlsStream = stream
+        stream.start()
     }
 
     private func createRecognitionTask(
@@ -813,6 +867,8 @@ final class LiveStreamTranscriber: ObservableObject {
         streamTask = nil
         streamSession?.invalidateAndCancel()
         streamSession = nil
+        hlsStream?.stop()
+        hlsStream = nil
         streamDecoder?.close()
         streamDecoder = nil
 
@@ -1707,11 +1763,13 @@ private final class AudioStreamSessionDelegate: NSObject, URLSessionDataDelegate
 }
 
 /// 缓冲队列 + AudioFileStream + AudioConverter，同时兼容 VBR 与 CBR MP3/AAC 直播流
-private final class StreamAudioDecoder {
+final class StreamAudioDecoder {
     private let queue = DispatchQueue(label: "com.classicalradio.audiodecoder")
     private let onPCMBuffer: (AVAudioPCMBuffer) -> Void
     private let onStatus: (String) -> Void
 
+    /// Plain streams send old audio on connect. HLS audio is already paced, so nothing is dropped.
+    private let dropsConnectBurst: Bool
     private var fileTypeHint: AudioFileTypeID
     private var fileStreamID: AudioFileStreamID?
     private var converter: AudioConverterRef?
@@ -1739,10 +1797,12 @@ private final class StreamAudioDecoder {
 
     init(
         fileTypeHint: AudioFileTypeID,
+        dropsConnectBurst: Bool = true,
         onPCMBuffer: @escaping (AVAudioPCMBuffer) -> Void,
         onStatus: @escaping (String) -> Void
     ) {
         self.fileTypeHint = fileTypeHint
+        self.dropsConnectBurst = dropsConnectBurst
         self.onPCMBuffer = onPCMBuffer
         self.onStatus = onStatus
     }
@@ -1939,7 +1999,7 @@ private final class StreamAudioDecoder {
                 totalDecodedFrames += Int64(ioOutputPackets)
                 let decodedSeconds = Double(totalDecodedFrames) / outputFormat.sampleRate
                 let elapsedWall = now.timeIntervalSince(streamConnectTime ?? now)
-                if elapsedWall < 2.0 && decodedSeconds > elapsedWall + 1.2 {
+                if dropsConnectBurst && elapsedWall < 2.0 && decodedSeconds > elapsedWall + 1.2 {
                     continue
                 }
                 onPCMBuffer(pcmBuffer)
