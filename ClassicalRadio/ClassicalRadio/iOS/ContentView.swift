@@ -80,11 +80,7 @@ struct ContentView: View {
                             store.delete(from: items, at: offsets)
                         }
                     }
-                    #if os(iOS)
                     .listStyle(.insetGrouped)
-                    #else
-                    .listStyle(.inset)
-                    #endif
                 }
             }
             .navigationTitle("电台")
@@ -148,11 +144,7 @@ struct ContentView: View {
                             store.delete(from: items, at: offsets)
                         }
                     }
-                    #if os(iOS)
                     .listStyle(.insetGrouped)
-                    #else
-                    .listStyle(.inset)
-                    #endif
                 }
             }
             .navigationTitle("播客")
@@ -230,9 +222,6 @@ struct SleepTimerMenuButton: View {
                 )
             )
         }
-        #if os(macOS)
-        .menuStyle(.borderlessButton)
-        #endif
         .foregroundStyle(AppTheme.utilitySlate)
         .tint(AppTheme.utilitySlate)
         .onHover { isHovering = $0 }

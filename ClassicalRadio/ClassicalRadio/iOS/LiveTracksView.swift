@@ -1,9 +1,5 @@
 import SwiftUI
-#if os(iOS)
 import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
 
 /// 电台「曲目」窗口：曲目参考、收藏、Apple Music 跳转与曲目历史
 struct LiveTracksView: View {
@@ -21,18 +17,6 @@ struct LiveTracksView: View {
     @State private var isHoveringCloseButton = false
 
     var body: some View {
-        #if os(macOS)
-        VStack(spacing: 0) {
-            macSheetHeader
-            Divider()
-            tracksContent
-        }
-        .frame(minWidth: 520, minHeight: 560)
-        .tint(AppTheme.utilitySlate)
-        .sheet(isPresented: $showingFavoritesSheet) {
-            FavoritesView()
-        }
-        #else
         NavigationStack {
             tracksContent
                 .navigationTitle("曲目")
@@ -49,7 +33,6 @@ struct LiveTracksView: View {
                 .presentationDragIndicator(.visible)
         }
         .tint(AppTheme.utilitySlate)
-        #endif
     }
 
     /// 与电台、播客字幕详情窗口完全统一的左上角深海蓝灰关闭按钮
@@ -66,34 +49,10 @@ struct LiveTracksView: View {
         }
         .buttonStyle(.plain)
         .onHover { isHoveringCloseButton = $0 }
-        #if os(macOS)
-        .keyboardShortcut(.cancelAction)
-        #endif
         .help("关闭")
         .accessibilityLabel("关闭")
     }
 
-    #if os(macOS)
-    private var macSheetHeader: some View {
-        HStack {
-            nativeCloseButton
-
-            Spacer()
-
-            Text("曲目")
-                .font(.headline)
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineLimit(1)
-
-            Spacer()
-
-            Color.clear
-                .frame(width: 32, height: 1)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-    }
-    #endif
 
     private var tracksContent: some View {
         VStack(spacing: 0) {
@@ -423,11 +382,6 @@ struct LiveTracksView: View {
     }
 
     private func writeToClipboard(_ text: String) {
-        #if os(iOS)
         UIPasteboard.general.string = text
-        #elseif os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        #endif
     }
 }

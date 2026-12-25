@@ -12,17 +12,20 @@
 		A10000010000000000000003 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000003 /* SubscriptionStore.swift */; };
 		A10000010000000000000004 /* RSSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000004 /* RSSParser.swift */; };
 		A10000010000000000000005 /* AudioPlayerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000005 /* AudioPlayerManager.swift */; };
-		A10000010000000000000006 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000006 /* ContentView.swift */; };
+		A10000010000000000000006 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000006 /* ContentView.swift */; platformFilter = ios; };
 		A10000010000000000000007 /* AddSubscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000007 /* AddSubscriptionView.swift */; };
 		A10000010000000000000008 /* PodcastEpisodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* PodcastEpisodesView.swift */; };
-		A10000010000000000000009 /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* MiniPlayerBar.swift */; };
+		A10000010000000000000009 /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000009 /* MiniPlayerBar.swift */; platformFilter = ios; };
 		A10000010000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000010 /* Assets.xcassets */; };
-		A10000010000000000000011 /* LiveSubtitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000013 /* LiveSubtitleView.swift */; };
+		A10000010000000000000011 /* LiveSubtitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000013 /* LiveSubtitleView.swift */; platformFilter = ios; };
 		A10000010000000000000012 /* LiveStreamTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000014 /* LiveStreamTranscriber.swift */; };
 		A10000010000000000000013 /* TranscriptParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000015 /* TranscriptParser.swift */; };
 		A10000010000000000000014 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
 		A10000010000000000000015 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000017 /* FavoritesView.swift */; };
-		A10000010000000000000018 /* LiveTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000018 /* LiveTracksView.swift */; };
+		A10000010000000000000018 /* LiveTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000018 /* LiveTracksView.swift */; platformFilter = ios; };
+		A10000010000000000000020 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000020 /* ContentView.swift */; platformFilters = (macos, ); };
+		A10000010000000000000021 /* MiniPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000021 /* MiniPlayerBar.swift */; platformFilters = (macos, ); };
+		A10000010000000000000022 /* LiveSubtitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000022 /* LiveSubtitleView.swift */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,6 +48,9 @@
 		B10000010000000000000016 /* TrackFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavorites.swift; sourceTree = "<group>"; };
 		B10000010000000000000017 /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
 		B10000010000000000000018 /* LiveTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTracksView.swift; sourceTree = "<group>"; };
+		B10000010000000000000020 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		B10000010000000000000021 /* MiniPlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayerBar.swift; sourceTree = "<group>"; };
+		B10000010000000000000022 /* LiveSubtitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -69,21 +75,9 @@
 		D10000010000000000000002 /* ClassicalRadio */ = {
 			isa = PBXGroup;
 			children = (
-				B10000010000000000000001 /* ClassicalRadioApp.swift */,
-				B10000010000000000000002 /* Models.swift */,
-				B10000010000000000000003 /* SubscriptionStore.swift */,
-				B10000010000000000000004 /* RSSParser.swift */,
-				B10000010000000000000005 /* AudioPlayerManager.swift */,
-				B10000010000000000000006 /* ContentView.swift */,
-				B10000010000000000000007 /* AddSubscriptionView.swift */,
-				B10000010000000000000008 /* PodcastEpisodesView.swift */,
-				B10000010000000000000009 /* MiniPlayerBar.swift */,
-				B10000010000000000000013 /* LiveSubtitleView.swift */,
-				B10000010000000000000014 /* LiveStreamTranscriber.swift */,
-				B10000010000000000000015 /* TranscriptParser.swift */,
-				B10000010000000000000016 /* TrackFavorites.swift */,
-				B10000010000000000000017 /* FavoritesView.swift */,
-				B10000010000000000000018 /* LiveTracksView.swift */,
+				B10000010000000000000030 /* Shared */,
+				B10000010000000000000031 /* iOS */,
+				B10000010000000000000032 /* macOS */,
 				B10000010000000000000010 /* Assets.xcassets */,
 				B10000010000000000000011 /* Info.plist */,
 				B10000010000000000000012 /* ClassicalRadio.entitlements */,
@@ -97,6 +91,45 @@
 				B10000010000000000000000 /* ClassicalRadio.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		B10000010000000000000030 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000001 /* ClassicalRadioApp.swift */,
+				B10000010000000000000002 /* Models.swift */,
+				B10000010000000000000003 /* SubscriptionStore.swift */,
+				B10000010000000000000004 /* RSSParser.swift */,
+				B10000010000000000000005 /* AudioPlayerManager.swift */,
+				B10000010000000000000007 /* AddSubscriptionView.swift */,
+				B10000010000000000000008 /* PodcastEpisodesView.swift */,
+				B10000010000000000000014 /* LiveStreamTranscriber.swift */,
+				B10000010000000000000015 /* TranscriptParser.swift */,
+				B10000010000000000000016 /* TrackFavorites.swift */,
+				B10000010000000000000017 /* FavoritesView.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		B10000010000000000000031 /* iOS */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000006 /* ContentView.swift */,
+				B10000010000000000000009 /* MiniPlayerBar.swift */,
+				B10000010000000000000013 /* LiveSubtitleView.swift */,
+				B10000010000000000000018 /* LiveTracksView.swift */,
+			);
+			path = iOS;
+			sourceTree = "<group>";
+		};
+		B10000010000000000000032 /* macOS */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000020 /* ContentView.swift */,
+				B10000010000000000000021 /* MiniPlayerBar.swift */,
+				B10000010000000000000022 /* LiveSubtitleView.swift */,
+			);
+			path = macOS;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -184,6 +217,9 @@
 				A10000010000000000000014 /* TrackFavorites.swift in Sources */,
 				A10000010000000000000015 /* FavoritesView.swift in Sources */,
 				A10000010000000000000018 /* LiveTracksView.swift in Sources */,
+				A10000010000000000000020 /* ContentView.swift in Sources */,
+				A10000010000000000000021 /* MiniPlayerBar.swift in Sources */,
+				A10000010000000000000022 /* LiveSubtitleView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

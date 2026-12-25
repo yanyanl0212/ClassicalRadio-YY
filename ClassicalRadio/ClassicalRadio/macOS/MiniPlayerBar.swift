@@ -15,9 +15,8 @@ struct MiniPlayerBar: View {
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0
     @State private var showingSubtitleSheet = false
-    @State private var showingTracksSheet = false
-    @State private var episodeNotes: EpisodeNotesPayload?
     @State private var isHoveringSubtitleToggle = false
+    @State private var isHoveringDetailButton = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -45,12 +44,6 @@ struct MiniPlayerBar: View {
         .background(AppTheme.miniPlayerBackground)
         .sheet(isPresented: $showingSubtitleSheet) {
             LiveSubtitleView()
-        }
-        .sheet(isPresented: $showingTracksSheet) {
-            LiveTracksView()
-        }
-        .sheet(item: $episodeNotes) { payload in
-            EpisodeNotesSheetView(payload: payload)
         }
     }
 
@@ -137,9 +130,6 @@ struct MiniPlayerBar: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.textPrimary)
                             .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
                     }
 
                     if let error = player.errorMessage {
@@ -175,34 +165,116 @@ struct MiniPlayerBar: View {
                             .lineLimit(1)
                     }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
                 .onTapGesture {
-                    if item.isLive {
-                        showingTracksSheet = true
-                    } else {
-                        episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
-                    }
+                    showingSubtitleSheet = true
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint(item.isLive ? "曲目" : "单集介绍")
 
-                // 电台收藏当前曲目（未收藏为深海蓝灰 #2B3A55，点击收藏后变为柔和心形语义红 #E05A5A）
-                if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
-                    let saved = favorites.isFavorited(rawTitle: trackTitle, stationName: item.title)
+                Spacer(minLength: 4)
+
+                HStack(spacing: 8) {
+                    // 电台收藏当前曲目（未收藏为深海蓝灰 #2B3A55，点击收藏后变为柔和心形语义红 #E05A5A）
+                    if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
+                        let saved = favorites.isFavorited(rawTitle: trackTitle, stationName: item.title)
+                        Button {
+                            favorites.toggleFavorite(rawTitle: trackTitle, stationName: item.title)
+                        } label: {
+                            Image(systemName: saved ? "heart.fill" : "heart")
+                                .font(.system(size: 16))
+                                .foregroundStyle(saved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                                .frame(width: 26, height: 26)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help(saved ? "已收藏当前曲目：\(trackTitle)（点击取消收藏）" : "收藏当前曲目：\(trackTitle)")
+                        .accessibilityLabel(saved ? "已收藏当前曲目" : "收藏当前曲目")
+                    }
+
+                    // 显示/隐藏底部小型实时字幕栏（未显示/未开启时与相邻默认图标一致，开启显示后呈柔和高亮）
+                    let isSubtitleBarActive = player.subtitlesEnabled && shouldShowSubtitleCard(for: item)
                     Button {
-                        favorites.toggleFavorite(rawTitle: trackTitle, stationName: item.title)
+                        player.subtitlesEnabled.toggle()
                     } label: {
-                        Image(systemName: saved ? "heart.fill" : "heart")
-                            .font(.system(size: 16))
-                            .foregroundStyle(saved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                        Image(systemName: isSubtitleBarActive ? "captions.bubble.fill" : "captions.bubble")
+                            .font(.system(size: 15.5))
+                            .foregroundStyle(AppTheme.utilitySlate)
                             .frame(width: 26, height: 26)
+                            .background(
+                                Circle().fill(
+                                    isSubtitleBarActive
+                                        ? AppTheme.utilityActiveBackground
+                                        : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
+                                )
+                            )
                             .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
-                    .help(saved ? "已收藏当前曲目：\(trackTitle)（点击取消收藏）" : "收藏当前曲目：\(trackTitle)")
-                    .accessibilityLabel(saved ? "已收藏当前曲目" : "收藏当前曲目")
+                    .onHover { isHoveringSubtitleToggle = $0 }
+                    .help(player.subtitlesEnabled ? "实时字幕：已开启（点击隐藏小型字幕栏）" : "实时字幕：已隐藏（点击显示小型字幕栏）")
+                    .accessibilityLabel("实时字幕")
+
+                    // 打开电台「字幕和曲目详情」或播客「字幕和详情」窗口（共通组件统一深海蓝灰 #2B3A55）
+                    Button {
+                        showingSubtitleSheet = true
+                    } label: {
+                        Image(systemName: "list.bullet.rectangle")
+                            .font(.system(size: 15.5))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .frame(width: 26, height: 26)
+                            .background(
+                                Circle().fill(isHoveringDetailButton ? AppTheme.utilitySoftBackground : Color.clear)
+                            )
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .onHover { isHoveringDetailButton = $0 }
+                    .help(item.isLive ? "字幕和曲目详情" : "字幕和详情")
+                    .accessibilityLabel(item.isLive ? "字幕和曲目详情" : "字幕和详情")
+
+                    // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
+                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
+                        .frame(width: 24, height: 24)
+
+                    if !item.isLive {
+                        Button {
+                            player.skip(by: -15)
+                        } label: {
+                            Image(systemName: "gobackward.15")
+                                .font(.system(size: 17))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("快退 15 秒")
+                    }
+
+                    Button {
+                        player.togglePlayPause()
+                    } label: {
+                        if player.isBuffering && player.isPlaying {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(width: 28, height: 28)
+                        } else {
+                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                .font(.system(size: 19))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                                .frame(width: 28, height: 28)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+
+                    if !item.isLive {
+                        Button {
+                            player.skip(by: 15)
+                        } label: {
+                            Image(systemName: "goforward.15")
+                                .font(.system(size: 17))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("快进 15 秒")
+                    }
                 }
             }
 
@@ -236,95 +308,6 @@ struct MiniPlayerBar: View {
                     .foregroundStyle(AppTheme.textSecondary)
                 }
             }
-
-            ZStack {
-                HStack {
-                    // 打开字幕窗口（小型字幕栏显示时呈柔和高亮）
-                    let isSubtitleBarActive = player.subtitlesEnabled && shouldShowSubtitleCard(for: item)
-                    Button {
-                        showingSubtitleSheet = true
-                    } label: {
-                        Text("字幕")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7).fill(
-                                    isSubtitleBarActive
-                                        ? AppTheme.utilityActiveBackground
-                                        : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
-                                )
-                            )
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1)
-                            )
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .onHover { isHoveringSubtitleToggle = $0 }
-                    .help("打开字幕")
-                    .accessibilityLabel("实时字幕")
-
-                    Spacer()
-
-                    // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
-                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                        .frame(width: 24, height: 24)
-                }
-
-                HStack(spacing: 14) {
-                    if !item.isLive {
-                        Button {
-                            player.skip(by: -15)
-                        } label: {
-                            Image(systemName: "gobackward.15")
-                                .font(.system(size: 22))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("快退 15 秒")
-                    }
-
-                    Button {
-                        player.togglePlayPause()
-                    } label: {
-                        ZStack {
-                            Circle().fill(AppTheme.utilitySlate)
-                            if player.isBuffering && player.isPlaying {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .tint(AppTheme.miniPlayerBackground)
-                            } else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 22))
-                                    .foregroundStyle(AppTheme.miniPlayerBackground)
-                            }
-                        }
-                        .frame(width: 54, height: 54)
-                        .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-
-                    if !item.isLive {
-                        Button {
-                            player.skip(by: 15)
-                        } label: {
-                            Image(systemName: "goforward.15")
-                                .font(.system(size: 22))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("快进 15 秒")
-                    }
-                }
-            }
-            .padding(.top, 4)
         }
     }
 

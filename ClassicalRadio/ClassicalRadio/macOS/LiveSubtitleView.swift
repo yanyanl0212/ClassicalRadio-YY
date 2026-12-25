@@ -10,15 +10,32 @@ struct LiveSubtitleView: View {
     @Environment(\.openURL) private var openURL
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
+    @ObservedObject private var favorites = FavoriteTrackStore.shared
+
+    private enum LiveHistoryTab: String, CaseIterable, Identifiable {
+        case subtitles
+        case tracks
+
+        var id: String { rawValue }
+    }
 
     private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
 
     @State private var copiedFeedback = false
+    @State private var copiedTrackFeedback = false
     @State private var copiedHistoryListFeedback = false
+    @State private var copiedTrackRowID: UUID?
+    /// 独立管理「在 Apple Music 中打开」的加载状态，完全不与本地收藏夹状态联动
+    @State private var openingAppleMusicKey: String?
+    @State private var selectedLiveHistoryTab: LiveHistoryTab = .subtitles
     @State private var subtitleSortNewestFirst = true
+    /// 播客单集介绍的独立展示状态（与实时字幕文本、字幕历史数组、滚动位置完全隔离）
+    @State private var showEpisodeNotes = false
+    @State private var activeEpisodeNotes: EpisodeNotesPayload?
     /// 播客字幕窗口内的独立进度条拖拽状态
     @State private var isDraggingPodcastSlider = false
     @State private var podcastSliderValue: Double = 0
+    @State private var showingFavoritesSheet = false
     @State private var showingPodcastQueueSheet = false
     @State private var isHoveringCloseButton = false
     @State private var isUserScrolling = false
@@ -32,8 +49,14 @@ struct LiveSubtitleView: View {
             sheetMainBody
         }
         .frame(minWidth: 520, minHeight: 680)
-        .onChange(of: player.currentItem) { _, _ in
-            resetPodcastSlider()
+        .onChange(of: player.currentItem) { _, newItem in
+            handleItemChanged(newItem)
+        }
+        .onAppear {
+            activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+        }
+        .sheet(isPresented: $showingFavoritesSheet) {
+            FavoritesView()
         }
         .sheet(isPresented: $showingPodcastQueueSheet) {
             PodcastQueueAndHistoryView()
@@ -41,15 +64,21 @@ struct LiveSubtitleView: View {
         #else
         NavigationStack {
             sheetMainBody
-                .navigationTitle(player.currentItem?.isLive == true ? "实时字幕" : "播客字幕")
+                .navigationTitle(player.currentItem?.isLive == true ? "实时字幕与曲目" : "播客字幕")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         nativeCloseButton
                     }
                 }
-                .onChange(of: player.currentItem) { _, _ in
-                    resetPodcastSlider()
+                .onChange(of: player.currentItem) { _, newItem in
+                    handleItemChanged(newItem)
+                }
+                .onAppear {
+                    activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+                }
+                .sheet(isPresented: $showingFavoritesSheet) {
+                    FavoritesView()
                 }
                 .sheet(isPresented: $showingPodcastQueueSheet) {
                     PodcastQueueAndHistoryView()
@@ -91,7 +120,7 @@ struct LiveSubtitleView: View {
 
             Spacer()
 
-            Text(player.currentItem?.isLive == true ? "实时字幕" : "播客字幕")
+            Text(player.currentItem?.isLive == true ? "实时字幕与曲目" : "播客字幕")
                 .font(.headline)
                 .lineLimit(1)
 
@@ -121,12 +150,16 @@ struct LiveSubtitleView: View {
         .tint(AppTheme.utilitySlate)
     }
 
-    private func resetPodcastSlider() {
+    private func handleItemChanged(_ newItem: PlaybackItem?) {
+        activeEpisodeNotes = newItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
         isDraggingPodcastSlider = false
         podcastSliderValue = 0
+        if newItem?.isLive == true {
+            showEpisodeNotes = false
+        }
     }
 
-    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先）
+    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先 + 独立单集介绍）
 
     private func podcastLyricsContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
@@ -241,51 +274,59 @@ struct LiveSubtitleView: View {
             .padding(.top, 12)
             .padding(.bottom, 10)
 
-            Divider()
-
-            miniSubtitleToggle
-
-            Divider()
-
-            // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
-            listeningAssistBar
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-
-            Divider()
-
-            if player.isLoadingTranscript {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在加载官方时间轴字幕…")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if player.hasTimedTranscript {
-                syncedPodcastLyricsList
-            } else {
-                noOfficialTranscriptFallback(for: item)
+            // 独立分段切换：「实时字幕」vs「单集介绍」（状态完全隔离，不清空或打断字幕）
+            Picker("播客面板模式", selection: $showEpisodeNotes) {
+                Text("实时字幕").tag(false)
+                Text("单集介绍").tag(true)
             }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-
-    private func speechToggle(for item: PlaybackItem) -> some View {
-        Toggle("语音识别", isOn: Binding(
-            get: { transcriber.isActive },
-            set: { _ in transcriber.toggle(for: item.url, isLive: item.isLive) }
-        ))
-        .font(.subheadline)
-        .tint(AppTheme.statusPositive)
-    }
-
-    private var miniSubtitleToggle: some View {
-        Toggle("在播放栏上方显示字幕条", isOn: $player.subtitlesEnabled)
-            .font(.subheadline)
-            .tint(AppTheme.statusPositive)
+            .pickerStyle(.segmented)
+            .labelsHidden()
             .padding(.horizontal, 20)
-            .padding(.vertical, 8)
+            .padding(.bottom, 10)
+
+            Divider()
+
+            // ZStack 保持字幕与历史列表常驻挂载，切换「单集介绍」时完全保留识别任务与历史滚动位置
+            ZStack {
+                VStack(spacing: 0) {
+                    // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
+                    listeningAssistBar
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+
+                    Divider()
+
+                    if player.isLoadingTranscript {
+                        VStack(spacing: 12) {
+                            ProgressView()
+                            Text("正在加载官方时间轴字幕…")
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else if player.hasTimedTranscript {
+                        syncedPodcastLyricsList
+                    } else {
+                        noOfficialTranscriptFallback(for: item)
+                    }
+                }
+                .opacity(showEpisodeNotes ? 0 : 1)
+                .allowsHitTesting(!showEpisodeNotes)
+                .accessibilityHidden(showEpisodeNotes)
+
+                if showEpisodeNotes {
+                    EpisodeNotesContentView(
+                        payload: activeEpisodeNotes ?? EpisodeNotesPayload.from(playbackItem: item),
+                        showCloseButton: true,
+                        onClose: {
+                            showEpisodeNotes = false
+                        }
+                    )
+                    .transition(.opacity)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
     }
 
     private var listeningAssistBar: some View {
@@ -358,7 +399,7 @@ struct LiveSubtitleView: View {
                 .buttonStyle(.plain)
                 .help("查看播客播放列表与播放历史")
 
-                // 有官方时间轴字幕（不显示语音识别栏）时，在快捷条提供一键复制全文
+                // 有官方时间轴字幕（不显示「停止转写」栏）时，在快捷条提供一键复制全文
                 if player.hasTimedTranscript {
                     Button {
                         copyFullSubtitles(player.copyAllSubtitlesToClipboard())
@@ -481,10 +522,8 @@ struct LiveSubtitleView: View {
 
     private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 语音识别开关 + 识别状态徽标 + 语言选择 + 复制全文
+            // 识别状态健康徽标 + 语言选择 + 启停转写 + 复制全文（紧挨着停止转写按钮）
             VStack(spacing: 10) {
-                speechToggle(for: item)
-
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         healthStatusBadge
@@ -500,6 +539,21 @@ struct LiveSubtitleView: View {
                             transcriber.restartIfActive(url: item.url, isLive: false)
                         }
 
+                        Button {
+                            transcriber.toggle(for: item.url, isLive: false)
+                        } label: {
+                            Text(transcriber.isActive ? "停止转写" : "启用实时转写")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(
+                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                                )
+                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
+                        }
+                        .buttonStyle(.plain)
+
+                        // 「复制全文」移至「停止转写」按钮旁边
                         Button {
                             copyFullSubtitles(player.copyAllSubtitlesToClipboard())
                         } label: {
@@ -602,7 +656,7 @@ struct LiveSubtitleView: View {
         }
     }
 
-    // MARK: - 电台直播字幕视图（宽松口播字幕 + 字幕历史）
+    // MARK: - 电台直播字幕视图（曲目参考 + 独立 Apple Music 跳转 + 宽松口播字幕 + 独立分段历史）
 
     private func liveRadioContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
@@ -642,9 +696,7 @@ struct LiveSubtitleView: View {
                     .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
                 }
 
-                speechToggle(for: item)
-
-                // 快捷操作栏：识别状态徽标 + 语言 + 锁定句
+                // 快捷操作栏：识别状态徽标 + 语言 + 启停口播字幕 + 锁定句
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         healthStatusBadge
@@ -659,6 +711,20 @@ struct LiveSubtitleView: View {
                         .onChange(of: transcriber.selectedLanguage) { _, _ in
                             transcriber.restartIfActive(url: item.url, isLive: true)
                         }
+
+                        Button {
+                            transcriber.toggle(for: item.url, isLive: true)
+                        } label: {
+                            Text(transcriber.isActive ? "停止口播字幕" : "开启口播字幕")
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 6)
+                                .background(
+                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                                )
+                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
+                        }
+                        .buttonStyle(.plain)
 
                         Button {
                             player.isSubtitleLocked.toggle()
@@ -726,24 +792,169 @@ struct LiveSubtitleView: View {
 
             Divider()
 
-            miniSubtitleToggle
+            // 固定顶部的轻量级「专有名词 / 曲目参考」提示栏 + 独立的本地收藏 & Apple Music 打开操作
+            if let trackInfo = player.liveSubtitle, !trackInfo.isEmpty {
+                let isSaved = favorites.isFavorited(rawTitle: trackInfo, stationName: item.title)
+                let appleMusicKey = "current|\(item.title)|\(trackInfo)"
+                let isOpeningAM = openingAppleMusicKey == appleMusicKey
 
-            Divider()
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "music.note.list")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.utilitySlate)
+                        Text("曲目参考")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                        Spacer()
+                        Text("涉及人名/外文曲名以曲目信息为准")
+                            .font(.caption2)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
 
-            // 宽松易读的口播实时字幕主卡片（纯音乐时克制提示）
+                    Text(verbatim: trackInfo)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .textSelection(.enabled)
+                        .lineLimit(2)
+
+                    // 收藏当前曲目 & 独立唤起 Apple Music（两者完全解耦，互不联动）
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            // 1. 仅操作本地「收藏当前曲目」（未收藏深海蓝灰 #2B3A55，已收藏柔和心形红 #E05A5A）
+                            Button {
+                                favorites.toggleFavorite(rawTitle: trackInfo, stationName: item.title)
+                            } label: {
+                                Label(
+                                    isSaved ? "已收藏当前曲目" : "收藏当前曲目",
+                                    systemImage: isSaved ? "heart.fill" : "heart"
+                                )
+                                .font(.caption.weight(.medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    Capsule().fill(isSaved ? AppTheme.favoriteSoftBackground : AppTheme.utilitySoftBackground)
+                                )
+                                .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                            }
+                            .buttonStyle(.plain)
+                            .help(isSaved ? "已收藏当前曲目到本地清单，点击取消" : "收藏当前曲目到本地清单")
+
+                            // 2. 独立打开 Apple Music（统一深海蓝灰 #2B3A55，不常驻显示红色）
+                            Button {
+                                openInAppleMusicDecoupled(rawTitle: trackInfo, key: appleMusicKey)
+                            } label: {
+                                HStack(spacing: 4) {
+                                    if isOpeningAM {
+                                        ProgressView().controlSize(.mini)
+                                    } else {
+                                        Image(systemName: "arrow.up.right.square")
+                                    }
+                                    Text("在 Apple Music 中打开")
+                                }
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 11)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(isOpeningAM)
+                            .help("直接匹配并打开 Apple Music（不影响本 App 内的收藏状态）")
+
+                            // 3. 复制曲名
+                            Button {
+                                copyTrackInfo("\(trackInfo) — \(item.title)")
+                            } label: {
+                                Label(
+                                    copiedTrackFeedback ? "已复制" : "复制曲名",
+                                    systemImage: copiedTrackFeedback ? "checkmark" : "doc.on.doc"
+                                )
+                                .font(.caption.weight(.medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    Capsule().fill(copiedTrackFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
+                                )
+                                .foregroundStyle(copiedTrackFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                            }
+                            .buttonStyle(.plain)
+
+                            // 4. 查看收藏曲目列表（统一深海蓝灰 #2B3A55）
+                            Button {
+                                showingFavoritesSheet = true
+                            } label: {
+                                HStack(spacing: 4) {
+                                    Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
+                                        .foregroundStyle(AppTheme.utilitySlate)
+                                    Text(favorites.tracks.isEmpty ? "收藏曲目" : "收藏曲目(\(favorites.tracks.count))")
+                                        .foregroundStyle(AppTheme.utilitySlate)
+                                }
+                                .font(.caption.weight(.medium))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                            }
+                            .buttonStyle(.plain)
+                            .help("查看收藏曲目列表")
+                        }
+                    }
+
+                    Text("「在 Apple Music 中打开」与本地「收藏当前曲目」相互独立，跳转后可在 Apple Music 手动收藏")
+                        .font(.caption2)
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+                .background(AppTheme.utilityCardSoftTint)
+
+                Divider()
+            }
+
+            // 宽松易读的口播实时字幕主卡片（与曲目参考分层展示，纯音乐时克制提示）
             liveSpeechDisplayCard
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
 
             Divider()
 
-            liveSubtitleHistory
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // 独立分段的「字幕历史 / 曲目历史」区域，切换标签页不影响上方曲目参考与主字幕框
+            liveHistorySection
         }
     }
 
-    /// 字幕历史（仅展示语音识别口播字幕，支持倒序/正序切换与复制全文）
-    private var liveSubtitleHistory: some View {
+    // MARK: - 电台独立分段历史区域（字幕历史 vs 曲目历史）
+
+    private var liveHistorySection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Picker("历史记录分类", selection: $selectedLiveHistoryTab) {
+                Text(transcriber.history.isEmpty ? "字幕历史" : "字幕历史 (\(transcriber.history.count))")
+                    .tag(LiveHistoryTab.subtitles)
+                Text(player.trackHistory.isEmpty ? "曲目历史" : "曲目历史 (\(player.trackHistory.count))")
+                    .tag(LiveHistoryTab.tracks)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .padding(.horizontal, 20)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+            .onChange(of: selectedLiveHistoryTab) { _, _ in
+                copiedHistoryListFeedback = false
+            }
+
+            if selectedLiveHistoryTab == .subtitles {
+                liveSubtitleHistoryTabView
+            } else {
+                liveTrackHistoryTabView
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .tint(AppTheme.utilitySlate)
+    }
+
+    /// 独立标签页 1：字幕历史（仅展示语音识别口播字幕，支持倒序/正序切换与复制全文）
+    private var liveSubtitleHistoryTabView: some View {
         let items = subtitleSortNewestFirst
             ? Array(transcriber.history.reversed())
             : transcriber.history
@@ -799,7 +1010,7 @@ struct LiveSubtitleView: View {
                     Text("暂无字幕记录")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
-                    Text("打开上方「语音识别」后，识别到的主持人发言将按时间保存在这里。")
+                    Text("开启上方「口播字幕」后，识别到的主持人发言将按时间保存在这里。")
                         .font(.caption2)
                         .foregroundStyle(.secondary.opacity(0.8))
                         .multilineTextAlignment(.center)
@@ -835,6 +1046,179 @@ struct LiveSubtitleView: View {
         }
     }
 
+    /// 独立标签页 2：曲目历史（仅展示 ICY / timedMetadata 推送曲目，收藏与打开 Apple Music 完全解耦）
+    private var liveTrackHistoryTabView: some View {
+        let tracks = player.trackHistory
+
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 8) {
+                Text(tracks.isEmpty ? "电台推送曲目记录" : "已播放曲目 · 共 \(tracks.count) 首")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+
+                Spacer()
+
+                if !tracks.isEmpty {
+                    Button {
+                        copyHistoryListText(player.copyTrackHistoryToClipboard())
+                    } label: {
+                        Label(
+                            copiedHistoryListFeedback ? "已复制" : "复制列表",
+                            systemImage: copiedHistoryListFeedback ? "checkmark" : "doc.on.doc"
+                        )
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(copiedHistoryListFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
+                        )
+                        .foregroundStyle(copiedHistoryListFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 8)
+
+            if tracks.isEmpty {
+                Spacer()
+                VStack(spacing: 6) {
+                    Image(systemName: "music.note.list")
+                        .font(.title3)
+                        .foregroundStyle(.secondary.opacity(0.6))
+                    Text("暂无曲目记录")
+                        .font(.footnote.weight(.medium))
+                        .foregroundStyle(.secondary)
+                    Text("电台推送新的正在播放曲目后，会自动记录时间戳与电台来源。")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary.opacity(0.8))
+                        .multilineTextAlignment(.center)
+                }
+                .padding(.horizontal, 28)
+                .frame(maxWidth: .infinity)
+                Spacer()
+            } else {
+                List(tracks) { entry in
+                    liveTrackHistoryRow(entry)
+                        .padding(.vertical, 4)
+                }
+                .listStyle(.plain)
+            }
+        }
+    }
+
+    private func liveTrackHistoryRow(_ entry: TrackHistoryEntry) -> some View {
+        let isSaved = favorites.isFavorited(rawTitle: entry.title, stationName: entry.stationName)
+        let rowAMKey = "history|\(entry.id.uuidString)"
+        let isOpeningAM = openingAppleMusicKey == rowAMKey
+        let isCopied = copiedTrackRowID == entry.id
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(entry.formattedTime)
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 3) {
+                    Image(systemName: "dot.radiowaves.left.and.right")
+                        .font(.system(size: 9))
+                    Text(verbatim: entry.stationName)
+                        .lineLimit(1)
+                }
+                .font(.caption2)
+                .foregroundStyle(AppTheme.textSecondary)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(AppTheme.neutralChipBackground))
+
+                Spacer()
+            }
+
+            Text(verbatim: entry.title)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(AppTheme.textPrimary)
+                .textSelection(.enabled)
+                .multilineTextAlignment(.leading)
+
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    // 1. 仅操作本地曲目收藏（未收藏深海蓝灰 #2B3A55，已收藏柔和心形红 #E05A5A）
+                    Button {
+                        favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
+                    } label: {
+                        Label(
+                            isSaved ? "已收藏曲目" : "收藏曲目",
+                            systemImage: isSaved ? "heart.fill" : "heart"
+                        )
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(isSaved ? AppTheme.favoriteSoftBackground : AppTheme.utilitySoftBackground)
+                        )
+                        .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+
+                    // 2. 独立在 Apple Music 打开（统一深海蓝灰 #2B3A55，不常驻显示红色）
+                    Button {
+                        openInAppleMusicDecoupled(rawTitle: entry.title, key: rowAMKey)
+                    } label: {
+                        HStack(spacing: 4) {
+                            if isOpeningAM {
+                                ProgressView().controlSize(.mini)
+                            } else {
+                                Image(systemName: "arrow.up.right.square")
+                            }
+                            Text("在 Apple Music 打开")
+                        }
+                        .font(.caption2.weight(.semibold))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isOpeningAM)
+
+                    // 3. 复制曲名
+                    Button {
+                        copyTrackHistoryRow(entry)
+                    } label: {
+                        Label(
+                            isCopied ? "已复制" : "复制曲名",
+                            systemImage: isCopied ? "checkmark" : "doc.on.doc"
+                        )
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .background(
+                            Capsule().fill(isCopied ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
+                        )
+                        .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private func openInAppleMusicDecoupled(rawTitle: String, key: String) {
+        guard openingAppleMusicKey != key else { return }
+        openingAppleMusicKey = key
+        Task {
+            let url = await favorites.resolveAppleMusicURLWithoutSaving(rawTitle: rawTitle)
+            await MainActor.run {
+                if openingAppleMusicKey == key {
+                    openingAppleMusicKey = nil
+                }
+                if let url {
+                    openURL(url)
+                }
+            }
+        }
+    }
+
     private var liveSpeechDisplayCard: some View {
         let activeSpeech = player.isSubtitleLocked ? player.displayedCurrentLine : transcriber.currentSentence
         let previousSpeech = player.isSubtitleLocked ? player.displayedPreviousLine : transcriber.previousSentence
@@ -844,7 +1228,7 @@ struct LiveSubtitleView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "waveform.and.mic")
                         .foregroundStyle(.secondary)
-                    Text("打开上方「语音识别」，可在主持人发言时实时显示易读短句。")
+                    Text("点击上方「开启口播字幕」，可在主持人发言时实时显示易读短句。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineSpacing(4)
@@ -1122,6 +1506,25 @@ struct LiveSubtitleView: View {
             openURL(url)
         }
         #endif
+    }
+
+    private func copyTrackInfo(_ text: String) {
+        guard !text.isEmpty else { return }
+        writeToClipboard(text)
+        copiedTrackFeedback = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            copiedTrackFeedback = false
+        }
+    }
+
+    private func copyTrackHistoryRow(_ entry: TrackHistoryEntry) {
+        writeToClipboard("\(entry.title) — \(entry.stationName)")
+        copiedTrackRowID = entry.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            if copiedTrackRowID == entry.id {
+                copiedTrackRowID = nil
+            }
+        }
     }
 
     private func copyHistoryListText(_ text: String) {

@@ -86,7 +86,7 @@ struct FavoritesView: View {
                 ContentUnavailableView {
                     Label("还没有收藏曲目", systemImage: "heart")
                 } description: {
-                    Text("收听电台时，点击底部播放栏或「曲目」页里的爱心按钮，即可一键收藏当前曲目并前往 Apple Music 收藏。")
+                    Text("收听电台时，点击底部播放栏或「曲目参考」旁的爱心按钮，即可一键收藏当前曲目并前往 Apple Music 收藏。")
                 }
             } else {
                 List {
