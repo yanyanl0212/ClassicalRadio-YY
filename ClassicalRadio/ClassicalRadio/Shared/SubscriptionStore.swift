@@ -66,6 +66,24 @@ final class SubscriptionStore: ObservableObject {
         save()
     }
 
+    func subscription(id: UUID) -> Subscription? {
+        subscriptions.first { $0.id == id }
+    }
+
+    /// The user's choice, then the preset for built-in stations, then English.
+    func speechLanguage(for id: UUID) -> SpeechLanguage {
+        guard let subscription = subscription(id: id) else { return .english }
+        return subscription.speechLanguage.flatMap(SpeechLanguage.init)
+            ?? StationCatalog.info(for: subscription.urlString)?.language
+            ?? .english
+    }
+
+    func setSpeechLanguage(_ language: SpeechLanguage, for id: UUID) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == id }) else { return }
+        subscriptions[index].speechLanguage = language.rawValue
+        save()
+    }
+
     private func load() {
         if let data = UserDefaults.standard.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([Subscription].self, from: data) {

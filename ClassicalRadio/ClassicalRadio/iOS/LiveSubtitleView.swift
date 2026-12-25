@@ -4,6 +4,7 @@ import UIKit
 struct LiveSubtitleView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
@@ -236,7 +237,7 @@ struct LiveSubtitleView: View {
                     }
 
                     Menu {
-                        Picker("语言", selection: $transcriber.selectedLanguage) {
+                        Picker("语言", selection: languageSelection(for: item)) {
                             ForEach(SpeechLanguage.allCases) { lang in
                                 Text(lang.label).tag(lang)
                             }
@@ -254,9 +255,6 @@ struct LiveSubtitleView: View {
                         .foregroundStyle(AppTheme.utilitySlate)
                     }
                     .accessibilityLabel("语言")
-                    .onChange(of: transcriber.selectedLanguage) { _, _ in
-                        transcriber.restartIfActive(url: item.url, isLive: item.isLive)
-                    }
                 }
 
                 chip("字幕条", systemImage: player.subtitlesEnabled ? "checkmark" : nil, isOn: player.subtitlesEnabled) {
@@ -269,6 +267,17 @@ struct LiveSubtitleView: View {
                 }
             }
         }
+    }
+
+    private func languageSelection(for item: PlaybackItem) -> Binding<SpeechLanguage> {
+        Binding(
+            get: { transcriber.selectedLanguage },
+            set: { language in
+                store.setSpeechLanguage(language, for: item.subscriptionID)
+                transcriber.selectedLanguage = language
+                transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+            }
+        )
     }
 
     private func chip(

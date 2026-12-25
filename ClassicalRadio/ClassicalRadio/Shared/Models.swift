@@ -40,6 +40,8 @@ struct Subscription: Identifiable, Codable, Equatable, Hashable {
     var urlString: String
     var type: SourceType
     var dateAdded: Date
+    /// The subtitle language the user picked. Kept as a string so an unknown value cannot break loading the list.
+    var speechLanguage: String?
 
     init(
         id: UUID = UUID(),

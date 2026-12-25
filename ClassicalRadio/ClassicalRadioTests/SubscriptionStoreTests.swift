@@ -1,0 +1,81 @@
+import XCTest
+
+@MainActor
+final class SubscriptionStoreTests: XCTestCase {
+    private let storageKey = "classical_radio_subscriptions_v1"
+
+    override func setUp() async throws {
+        clearDefaults()
+    }
+
+    override func tearDown() async throws {
+        clearDefaults()
+    }
+
+    /// An update must not lose the stations saved by older versions.
+    func testSubscriptionStore_Init_KeepsDataFromOlderVersions() throws {
+        let id = UUID()
+        let saved = """
+        [{"id":"\(id.uuidString)","name":"我的电台","urlString":"https://radio.example/live","type":"radio","dateAdded":780000000}]
+        """
+        UserDefaults.standard.set(Data(saved.utf8), forKey: storageKey)
+
+        let subscription = try XCTUnwrap(SubscriptionStore().subscription(id: id))
+
+        XCTAssertEqual(subscription.name, "我的电台")
+        XCTAssertEqual(subscription.urlString, "https://radio.example/live")
+        XCTAssertNil(subscription.speechLanguage)
+    }
+
+    func testSubscriptionStore_Init_BuiltInStationsHaveInfo() {
+        let stations = SubscriptionStore().radioSubscriptions
+
+        XCTAssertFalse(stations.isEmpty)
+        for station in stations {
+            XCTAssertNotNil(StationCatalog.info(for: station.urlString)?.summary, station.name)
+        }
+    }
+
+    func testSubscriptionStore_SpeechLanguage() throws {
+        let store = SubscriptionStore()
+        store.add(name: "自己加的", urlString: "https://radio.example/live", type: .radio)
+        let cases: [(name: String, station: String, want: SpeechLanguage)] = [
+            ("When_BuiltInGerman_Then_German", "Radio Swiss Classic", .german),
+            ("When_BuiltInChinese_Then_Chinese", "经典947 (FM 94.7)", .chinese),
+            ("When_BuiltInPodcast_Then_Preset", "声东击西", .chinese),
+            ("When_AddedByUser_Then_English", "自己加的", .english)
+        ]
+        for testCase in cases {
+            let station = try XCTUnwrap(store.subscriptions.first { $0.name == testCase.station }, testCase.name)
+            XCTAssertEqual(store.speechLanguage(for: station.id), testCase.want, testCase.name)
+        }
+        XCTAssertEqual(store.speechLanguage(for: UUID()), .english)
+    }
+
+    func testSubscriptionStore_SetSpeechLanguage_SurvivesRestart() throws {
+        let store = SubscriptionStore()
+        let station = try XCTUnwrap(store.subscriptions.first { $0.name == "Radio Swiss Classic" })
+
+        store.setSpeechLanguage(.french, for: station.id)
+
+        XCTAssertEqual(SubscriptionStore().speechLanguage(for: station.id), .french)
+    }
+
+    func testSubscriptionStore_SpeechLanguage_IgnoresUnknownValue() throws {
+        let id = UUID()
+        let saved = """
+        [{"id":"\(id.uuidString)","name":"A","urlString":"https://radio.example","type":"radio","dateAdded":0,"speechLanguage":"xx"}]
+        """
+        UserDefaults.standard.set(Data(saved.utf8), forKey: storageKey)
+
+        XCTAssertEqual(SubscriptionStore().speechLanguage(for: id), .english)
+    }
+
+    /// Tests run in their own process, so this never touches the app's data.
+    private func clearDefaults() {
+        for key in UserDefaults.standard.dictionaryRepresentation().keys
+        where key.hasPrefix("classical_radio_") || key.hasPrefix("seeded_") {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+}

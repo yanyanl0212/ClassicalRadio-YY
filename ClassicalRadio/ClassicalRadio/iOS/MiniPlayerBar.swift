@@ -4,6 +4,7 @@ import AVKit
 import UIKit
 
 struct MiniPlayerBar: View {
+    @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @ObservedObject private var favorites = FavoriteTrackStore.shared
@@ -39,6 +40,11 @@ struct MiniPlayerBar: View {
             }
         }
         .background(AppTheme.miniPlayerBackground)
+        .onChange(of: player.currentItem) { _, item in
+            if let item {
+                transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
+            }
+        }
         .sheet(isPresented: $showingSubtitleSheet) {
             LiveSubtitleView()
         }

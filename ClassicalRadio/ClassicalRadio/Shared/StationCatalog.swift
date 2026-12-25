@@ -1,0 +1,66 @@
+import Foundation
+
+/// Facts about a built-in station or podcast. They ship with the app, so they are never saved.
+struct StationInfo {
+    let summary: String?
+    let language: SpeechLanguage
+    /// Whether the station sends track titles. Nil means unknown.
+    var sendsTrackTitles: Bool?
+}
+
+enum StationCatalog {
+    static func info(for urlString: String) -> StationInfo? {
+        infoByURL[urlString.lowercased()]
+    }
+
+    private static let infoByURL: [String: StationInfo] = {
+        let entries: [(url: String, info: StationInfo)] = [
+            ("https://stream.srg-ssr.ch/m/rsc_de/mp3_128", StationInfo(
+                summary: "瑞士公共广播的古典音乐台，24 小时播放，主持人话不多，没有广告。",
+                language: .german,
+                sendsTrackTitles: true
+            )),
+            ("https://stream.wqxr.org/wqxr", StationInfo(
+                summary: "纽约的非商业古典音乐台，由纽约公共广播电台（NYPR）运营。",
+                language: .english,
+                sendsTrackTitles: true
+            )),
+            ("https://media-ice.musicradio.com/ClassicFMMP3", StationInfo(
+                summary: "英国的全国性古典音乐台，1992 年开播。",
+                language: .englishUK,
+                sendsTrackTitles: true
+            )),
+            ("https://playerservices.streamtheworld.com/api/livestream-redirect/SYMPHONY924AAC.aac", StationInfo(
+                summary: "新加坡的英语古典音乐台，由新传媒（Mediacorp）运营，也播放跨界音乐和电影配乐。",
+                language: .english,
+                sendsTrackTitles: true
+            )),
+            ("https://wfmt-live.streamguys1.com/wfmt256-aac", StationInfo(
+                summary: "芝加哥的古典音乐台，和当地公共电视台 WTTW 同属一家公司。",
+                language: .english
+            )),
+            ("https://icecast.radiofrance.fr/francemusique-hifi.aac", StationInfo(
+                summary: "法国国家广播电台的音乐台，以古典乐和爵士乐为主，有现场录音。",
+                language: .french
+            )),
+            ("https://as-hls-ww-live.akamaized.net/pool_23461179/live/ww/bbc_radio_three/bbc_radio_three.isml/bbc_radio_three-audio=320000.norewind.m3u8", StationInfo(
+                summary: "英国广播公司（BBC）的古典音乐和歌剧台，也有爵士、世界音乐、戏剧和文化节目。",
+                language: .englishUK
+            )),
+            ("https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/master.m3u8", StationInfo(
+                summary: "香港电台的古典音乐台，用英语和粤语主持。",
+                language: .english
+            )),
+            ("https://ls.qingting.fm/live/267.m3u8", StationInfo(
+                summary: "上海的古典音乐台，频率 FM 94.7。",
+                language: .chinese
+            )),
+            ("https://live.amperwave.net/direct/audacy-wfanamaac-imc", StationInfo(
+                summary: "纽约的体育谈话台，讨论本地球队和比赛。",
+                language: .english
+            )),
+            ("https://feeds.fireside.fm/shengdongjixi/rss", StationInfo(summary: nil, language: .chinese))
+        ]
+        return Dictionary(uniqueKeysWithValues: entries.map { ($0.url.lowercased(), $0.info) })
+    }()
+}
