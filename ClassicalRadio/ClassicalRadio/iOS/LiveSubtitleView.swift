@@ -475,23 +475,8 @@ struct LiveSubtitleView: View {
         let items = subtitleSortNewestFirst
             ? Array(transcriber.history.reversed())
             : transcriber.history
-        let sourceTag = transcriber.history.last?.sourceLabel
-
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(items.isEmpty ? "口播字幕记录" : "口播字幕 · 共 \(items.count) 条")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-
-                if let sourceTag {
-                    Text(sourceTag)
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-
                 Spacer()
 
                 Button {
@@ -734,26 +719,12 @@ struct LiveSubtitleView: View {
     // MARK: - 播客实时转写历史记录列表（长按任意一句复制或跳转回听）
 
     private func historyListView(items: [SubtitleHistoryItem]) -> some View {
-        let sourceTag = items.last?.sourceLabel
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 6) {
                 Text("字幕历史记录（长按可复制或回听）")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
-                if let sourceTag {
-                    Text(sourceTag)
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
                 Spacer()
-                if !items.isEmpty {
-                    Text("共 \(items.count) 条")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
                 copyAllButton
             }
             .padding(.horizontal, 20)
