@@ -65,6 +65,7 @@ struct TrackHistoryList: View {
     @State private var scope = Scope.station
     @State private var isConfirmingClear = false
     @State private var openingAppleMusicID: UUID?
+    @State private var isShowingFavorites = false
 
     private var shownStationID: UUID? {
         scope == .station ? stationID : nil
@@ -112,6 +113,22 @@ struct TrackHistoryList: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                HStack(spacing: 14) {
+                Button {
+                    isShowingFavorites = true
+                } label: {
+                    HStack(spacing: 3) {
+                        Image(systemName: "heart.fill")
+                            .foregroundStyle(AppTheme.favoriteRed)
+                        if !favorites.tracks.isEmpty {
+                            Text("\(favorites.tracks.count)")
+                                .foregroundStyle(AppTheme.utilitySlate)
+                        }
+                    }
+                    .font(.footnote.weight(.semibold))
+                }
+                .accessibilityLabel("收藏曲目")
+
                 Menu {
                     Button {
                         UIPasteboard.general.string = listText
@@ -128,7 +145,11 @@ struct TrackHistoryList: View {
                 }
                 .disabled(entries.isEmpty)
                 .accessibilityLabel("更多")
+                }
             }
+        }
+        .sheet(isPresented: $isShowingFavorites) {
+            FavoriteTracksView()
         }
         .alert(shownStationID == nil ? "清空全部听过的曲目？" : "清空这个台的曲目列表？", isPresented: $isConfirmingClear) {
             Button("取消", role: .cancel) {}
@@ -191,9 +212,7 @@ struct TrackHistoryList: View {
             Button {
                 openInAppleMusic(entry)
             } label: {
-                Image(systemName: "arrow.up.right.square")
-                    .font(.system(size: 18))
-                    .foregroundStyle(AppTheme.utilitySlate)
+                AppleMusicBadge(size: 20)
                     .opacity(openingAppleMusicID == entry.id ? 0.35 : 1)
                     .frame(width: 34, height: 40)
                     .contentShape(Rectangle())

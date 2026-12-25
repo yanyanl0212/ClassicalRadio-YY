@@ -16,30 +16,11 @@ struct FavoriteTracksView: View {
                         nativeCloseButton
                     }
                     ToolbarItem(placement: .topBarTrailing) {
-                        appleMusicBadgeIcon
+                        AppleMusicBadge(size: 26)
                     }
                 }
         }
         .tint(AppTheme.utilitySlate)
-    }
-
-    private var appleMusicBadgeIcon: some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
-            .fill(
-                LinearGradient(
-                    colors: [Color(red: 0.984, green: 0.361, blue: 0.455), Color(red: 0.980, green: 0.137, blue: 0.231)],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .frame(width: 26, height: 26)
-            .overlay {
-                Image(systemName: "music.note")
-                    .font(.system(size: 13, weight: .bold))
-                    .foregroundStyle(.white)
-            }
-            .accessibilityLabel("Apple Music")
-            .help("对接 Apple Music")
     }
 
     /// 与电台、播客字幕详情窗口完全统一的左上角深海蓝灰关闭按钮
@@ -58,6 +39,29 @@ struct FavoriteTracksView: View {
         .onHover { isHoveringCloseButton = $0 }
         .help("关闭")
         .accessibilityLabel("关闭")
+    }
+}
+
+/// Marks a button that leaves for Apple Music. Drawn here, it is not Apple's own artwork.
+struct AppleMusicBadge: View {
+    let size: CGFloat
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: size * 0.27, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(red: 0.984, green: 0.361, blue: 0.455), Color(red: 0.980, green: 0.137, blue: 0.231)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(width: size, height: size)
+            .overlay {
+                Image(systemName: "music.note")
+                    .font(.system(size: size * 0.5, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .accessibilityLabel("Apple Music")
     }
 }
 
@@ -85,7 +89,7 @@ struct FavoriteTracksList: View {
                 ContentUnavailableView {
                     Label("还没有收藏曲目", systemImage: "heart")
                 } description: {
-                    Text("收听电台时，点击底部播放栏或「曲目参考」旁的爱心按钮，即可收藏当前曲目并自动检索 Apple Music。")
+                    Text("听电台时点曲目旁边的红心，就收藏到这里。")
                 }
             } else {
                 List {
@@ -97,21 +101,21 @@ struct FavoriteTracksList: View {
                                         Button {
                                             pickerTrack = track
                                         } label: {
-                                            Label("加入资料库 / 歌单", systemImage: "plus.circle")
+                                            Label("加入 Apple Music", systemImage: "plus.circle")
                                         }
                                     }
 
                                     Button {
                                         openInAppleMusic(track)
                                     } label: {
-                                        Label("打开", systemImage: "arrow.up.right.square")
+                                        Label("去 Apple Music 看", systemImage: "arrow.up.right.square")
                                     }
 
                                     if !track.status.isMarked {
                                         Button {
                                             retrySimplifiedSearch(track)
                                         } label: {
-                                            Label("简化重搜（去掉乐章/副标题）", systemImage: "magnifyingglass")
+                                            Label("再找一次", systemImage: "magnifyingglass")
                                         }
                                     }
 
@@ -132,7 +136,7 @@ struct FavoriteTracksList: View {
                         }
                         .onDelete(perform: favorites.delete)
                     } footer: {
-                        Text("「加入资料库 / 歌单」只写入 Apple Music 资料库或所选歌单，不会点亮「喜爱」红心；需要点红心请点「打开」前往操作。")
+                        Text("「加入 Apple Music」只写入 Apple Music 资料库或所选歌单，不会点亮「喜爱」红心；需要点红心请点「去 Apple Music 看」前往操作。")
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
@@ -215,9 +219,9 @@ struct FavoriteTracksList: View {
 
             HStack(spacing: 8) {
                 if isProcessing {
-                    actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: true) {}
+                    actionChip(title: "去 Apple Music 看", isDisabled: true) {}
                 } else if isPending {
-                    actionChip(title: "手动搜索", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                    actionChip(title: "去 Apple Music 搜") {
                         openInAppleMusic(track)
                     }
                     actionChip(title: "重试", systemImage: "arrow.clockwise", isPrimary: false, isDisabled: false) {
@@ -227,30 +231,30 @@ struct FavoriteTracksList: View {
                     actionChip(title: "已加入", systemImage: "checkmark", isPrimary: false, isDisabled: false) {
                         pickerTrack = track
                     }
-                    actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                    actionChip(title: "去 Apple Music 看") {
                         openInAppleMusic(track)
                     }
                 } else {
                     switch level {
                     case .exactTrack:
-                        actionChip(title: "加入资料库 / 歌单", systemImage: "plus", isPrimary: true, isDisabled: false) {
+                        actionChip(title: "加入 Apple Music", isPrimary: true) {
                             pickerTrack = track
                         }
-                        actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                        actionChip(title: "去 Apple Music 看") {
                             openInAppleMusic(track)
                         }
                     case .approximateVersion:
                         actionChip(title: "核对版本", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
                             openInAppleMusic(track)
                         }
-                        actionChip(title: "简化重搜", systemImage: "magnifyingglass", isPrimary: false, isDisabled: false) {
+                        actionChip(title: "再找一次", systemImage: "magnifyingglass") {
                             retrySimplifiedSearch(track)
                         }
                     case .searchFallback:
-                        actionChip(title: "手动搜索", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                        actionChip(title: "去 Apple Music 搜") {
                             openInAppleMusic(track)
                         }
-                        actionChip(title: "简化重搜", systemImage: "magnifyingglass", isPrimary: false, isDisabled: false) {
+                        actionChip(title: "再找一次", systemImage: "magnifyingglass") {
                             retrySimplifiedSearch(track)
                         }
                     }
@@ -260,15 +264,23 @@ struct FavoriteTracksList: View {
         .padding(.vertical, 4)
     }
 
+    /// Without `systemImage` the button leaves for Apple Music and shows its badge.
     private func actionChip(
         title: String,
-        systemImage: String,
-        isPrimary: Bool,
-        isDisabled: Bool,
+        systemImage: String? = nil,
+        isPrimary: Bool = false,
+        isDisabled: Bool = false,
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            HStack(spacing: 5) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                } else {
+                    AppleMusicBadge(size: 15)
+                }
+                Text(title)
+            }
                 .font(.caption.weight(.medium))
                 .padding(.horizontal, 11)
                 .padding(.vertical, 6)
@@ -306,10 +318,10 @@ struct FavoriteTracksList: View {
         let color: Color
 
         if isProcessing {
-            label = "匹配中"
+            label = "正在找"
             color = AppTheme.utilitySlate
         } else if track.status == .pending && track.matchLevel == nil {
-            label = "待匹配"
+            label = "正在找"
             color = AppTheme.textSecondary
         } else if track.status.isMarked {
             label = "已加入"
@@ -317,13 +329,13 @@ struct FavoriteTracksList: View {
         } else {
             switch track.effectiveMatchLevel {
             case .exactTrack:
-                label = "已匹配"
+                label = "找到了"
                 color = AppTheme.statusPositive
             case .approximateVersion:
                 label = "版本近似"
                 color = AppTheme.warningAmber
             case .searchFallback:
-                label = "未找到"
+                label = "没找到"
                 color = AppTheme.textSecondary
             }
         }

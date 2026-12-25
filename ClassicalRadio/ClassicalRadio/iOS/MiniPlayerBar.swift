@@ -11,6 +11,9 @@ struct MiniPlayerBar: View {
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
     @ObservedObject private var recorder = RadioRecorder.shared
 
+    /// Opens the saved tracks page.
+    var onShowFavoriteTracks: () -> Void = {}
+
     private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
 
     private enum ExpandedLivePanel {
@@ -27,12 +30,18 @@ struct MiniPlayerBar: View {
     @State private var expandedLivePanel: ExpandedLivePanel?
     @State private var isAddressCopied = false
     @State private var isHoveringSubtitleToggle = false
+    @State private var isShowingSavedHint = false
+    @State private var savedHintTimer: Task<Void, Never>?
 
     var body: some View {
         VStack(spacing: 0) {
             Rectangle()
                 .fill(AppTheme.borderSubtle)
                 .frame(height: 1)
+
+            if isShowingSavedHint {
+                savedHint
+            }
 
             if let item = player.currentItem {
                 if isShowingSubtitleCard(for: item) {
@@ -155,6 +164,45 @@ struct MiniPlayerBar: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(AppTheme.utilityCardSoftTint)
+    }
+
+    /// Tells where a saved track went. Without it, the way to Apple Music is hard to find.
+    private var savedHint: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "heart.fill")
+                .foregroundStyle(AppTheme.favoriteRed)
+            Text("已收藏，在「我的 - 收藏曲目」里可以看到")
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 4)
+            Button("去看看") {
+                savedHintTimer?.cancel()
+                isShowingSavedHint = false
+                onShowFavoriteTracks()
+            }
+            .font(.caption.weight(.semibold))
+            .buttonStyle(.plain)
+        }
+        .font(.caption)
+        .foregroundStyle(AppTheme.surfaceBackground)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(AppTheme.utilitySlate)
+        .transition(.opacity)
+    }
+
+    private func showSavedHint() {
+        savedHintTimer?.cancel()
+        withAnimation(.easeInOut(duration: 0.2)) {
+            isShowingSavedHint = true
+        }
+        savedHintTimer = Task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isShowingSavedHint = false
+            }
+        }
     }
 
     private func languageMenu(for item: PlaybackItem) -> some View {
@@ -509,7 +557,9 @@ struct MiniPlayerBar: View {
                 if let track = currentTrack(for: item) {
                     let isSaved = favorites.isFavorited(rawTitle: track, stationName: item.title)
                     heartButton(isSaved: isSaved, label: isSaved ? "取消收藏当前曲目" : "收藏当前曲目") {
-                        favorites.toggleFavorite(rawTitle: track, stationName: item.title)
+                        if favorites.toggleFavorite(rawTitle: track, stationName: item.title) {
+                            showSavedHint()
+                        }
                     }
                     // Easier to hit than the line is tall.
                     .padding(.vertical, -7)
@@ -786,7 +836,10 @@ private struct InlineTrackCard: View {
             .accessibilityLabel(isCopied ? "已复制" : "复制曲名")
 
             Button(action: openInAppleMusic) {
-                Label("Apple Music", systemImage: "arrow.up.right.square")
+                HStack(spacing: 5) {
+                    AppleMusicBadge(size: 15)
+                    Text(verbatim: "Apple Music")
+                }
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.utilitySlate)
                     .padding(.horizontal, 10)

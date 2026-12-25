@@ -94,7 +94,10 @@ struct ContentView: View {
             }
             .tint(selectedPage.tint)
 
-            MiniPlayerBar()
+            MiniPlayerBar {
+                selectedPage = .mine
+                navigationPath = NavigationPath([MineSection.tracks])
+            }
         }
         .sheet(item: $activeAddType) { sourceType in
             AddSubscriptionView(initialType: sourceType) { name, urlString, type, language in
