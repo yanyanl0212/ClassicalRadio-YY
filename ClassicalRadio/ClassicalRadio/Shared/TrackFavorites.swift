@@ -559,6 +559,15 @@ struct AppleMusicOpenResult {
     let didWriteDirectly: Bool
 }
 
+/// What Apple Music has for a track name.
+struct AppleMusicLookup: Equatable {
+    let level: AppleMusicMatchLevel
+    /// The track, or a search page when nothing matched.
+    let url: URL?
+    /// Track and artist as Apple Music names them. Nil when nothing matched.
+    let matchedTitle: String?
+}
+
 struct AppleMusicPlaylistSummary: Identifiable, Equatable {
     let id: String
     let name: String
@@ -578,6 +587,8 @@ final class FavoriteTrackStore: ObservableObject {
 
     @Published private(set) var tracks: [FavoriteTrack] = []
     @Published private(set) var processingTrackIDs: Set<UUID> = []
+    /// What Apple Music had for track names looked up since the app started.
+    @Published private(set) var lookups: [String: AppleMusicLookup] = [:]
 
     private let storageKey = "classical_radio_favorite_tracks_v1"
     private var isMatchingPendingTracks = false
@@ -884,10 +895,23 @@ final class FavoriteTrackStore: ObservableObject {
         await runSearchAndMark(trackID: trackID, useBroadQueryOnly: true, addToPlaylist: false)
     }
 
-    /// 完全独立于本地收藏夹的 Apple Music 链接解析：只做曲库匹配/搜索兜底，绝不写入或修改本地收藏状态
+    /// Looks a track up in Apple Music without saving it or touching the saved tracks.
     func resolveAppleMusicURLWithoutSaving(rawTitle: String) async -> URL? {
+        await lookUpInAppleMusic(rawTitle: rawTitle)?.url
+    }
+
+    func appleMusicLookup(for rawTitle: String) -> AppleMusicLookup? {
+        lookups[rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)]
+    }
+
+    /// Tries the full name, then the name without movement and subtitle. Nil only for an empty name.
+    @discardableResult
+    func lookUpInAppleMusic(rawTitle: String) async -> AppleMusicLookup? {
         let trimmed = rawTitle.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+        if let known = lookups[trimmed] {
+            return known
+        }
 
         let parsed = TrackTitleCleaner.parse(trimmed)
         let queries = Array(
@@ -897,34 +921,48 @@ final class FavoriteTrackStore: ObservableObject {
 
         var allCandidates: [CatalogCandidate] = []
         var seenURLs = Set<String>()
+        var didReachService = true
+        var best: ScoredCandidate?
 
         for q in queries {
-            let fetched = await fetchITunesCandidates(query: q) ?? []
-            for item in fetched {
+            let fetched = await fetchITunesCandidates(query: q)
+            didReachService = didReachService && fetched != nil
+            for item in fetched ?? [] {
                 let dedupKey = item.viewURL ?? "\(item.trackName)|\(item.artistName)"
                 if seenURLs.insert(dedupKey).inserted {
                     allCandidates.append(item)
                 }
             }
-            if let earlyBest = CandidateScorer.selectBest(from: allCandidates, query: parsed),
-               earlyBest.level == .exactTrack,
-               let direct = earlyBest.candidate.viewURL,
-               let url = URL(string: direct) {
-                return url
+            best = CandidateScorer.selectBest(from: allCandidates, query: parsed)
+            if best?.level == .exactTrack {
+                break
             }
         }
 
-        if let best = CandidateScorer.selectBest(from: allCandidates, query: parsed),
-           let direct = best.candidate.viewURL,
-           let url = URL(string: direct) {
-            return url
+        let lookup: AppleMusicLookup
+        if let best, best.level != .searchFallback, let url = best.candidate.viewURL.flatMap(URL.init(string:)) {
+            lookup = AppleMusicLookup(
+                level: best.level,
+                url: url,
+                matchedTitle: [best.candidate.trackName, best.candidate.artistName]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: " — ")
+            )
+        } else {
+            // The short name finds more in Apple Music's own search than one with a movement number.
+            let query = parsed.broadSearchQuery.isEmpty ? trimmed : parsed.broadSearchQuery
+            let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            lookup = AppleMusicLookup(
+                level: .searchFallback,
+                url: URL(string: "https://music.apple.com/search?term=\(encoded)"),
+                matchedTitle: nil
+            )
         }
-
-        let fallbackQuery = parsed.exactSearchQuery.isEmpty ? trimmed : parsed.exactSearchQuery
-        guard let encoded = fallbackQuery.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) else {
-            return nil
+        // An answer from a failed request is not kept, so the next try asks again.
+        if didReachService {
+            lookups[trimmed] = lookup
         }
-        return URL(string: "https://music.apple.com/search?term=\(encoded)")
+        return lookup
     }
 
     private func runSearchAndMark(

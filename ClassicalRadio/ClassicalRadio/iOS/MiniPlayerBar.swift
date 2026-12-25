@@ -257,7 +257,7 @@ struct MiniPlayerBar: View {
                     }
                     if let track = currentTrack(for: item) {
                         ExpandingPanel(isExpanded: expandedLivePanel == .track) {
-                            InlineTrackCard(rawTitle: track)
+                            InlineTrackCard(rawTitle: track, isShown: expandedLivePanel == .track)
                         }
                     }
                 }
@@ -803,65 +803,125 @@ struct AudioRoutePickerButton: UIViewRepresentable {
 /// 原地展开的曲目详情：全名、复制、去 Apple Music
 private struct InlineTrackCard: View {
     let rawTitle: String
+    /// The card stays in the view tree while closed, and must not search then.
+    let isShown: Bool
 
     @Environment(\.openURL) private var openURL
-    @State private var isOpeningAppleMusic = false
+    @ObservedObject private var favorites = FavoriteTrackStore.shared
     @State private var isCopied = false
+    /// Set when the search ran without an answer worth keeping, such as with no network.
+    @State private var unkeptLookup: AppleMusicLookup?
+
+    private var lookup: AppleMusicLookup? {
+        favorites.appleMusicLookup(for: rawTitle) ?? unkeptLookup
+    }
+
     var body: some View {
         let track = TrackTitleParts(rawTitle)
 
-        HStack(spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: track.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
-                if let artist = track.artist {
-                    Text(verbatim: artist)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: track.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    if let artist = track.artist {
+                        Text(verbatim: artist)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
                 }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
 
-            // Apple Music does not find every track. The name is then needed for a search by hand.
-            Button(action: copy) {
-                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                    .frame(width: 32, height: 32)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isCopied ? "已复制" : "复制曲名")
-
-            Button(action: openInAppleMusic) {
-                HStack(spacing: 5) {
-                    AppleMusicBadge(size: 15)
-                    Text(verbatim: "Apple Music")
+                // Apple Music does not find every track. The name is then needed for a search by hand.
+                Button(action: copy) {
+                    Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Rectangle())
                 }
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(Capsule().fill(AppTheme.surfaceBackground))
+                .buttonStyle(.plain)
+                .accessibilityLabel(isCopied ? "已复制" : "复制曲名")
             }
-            .buttonStyle(.plain)
-            .disabled(isOpeningAppleMusic)
-            .opacity(isOpeningAppleMusic ? 0.5 : 1)
+
+            Rectangle()
+                .fill(AppTheme.borderSubtle)
+                .frame(height: 1)
+
+            appleMusicRow
         }
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.utilitySoftBackground))
+        .task(id: "\(isShown)|\(rawTitle)") {
+            unkeptLookup = nil
+            guard isShown else { return }
+            unkeptLookup = await favorites.lookUpInAppleMusic(rawTitle: rawTitle)
+        }
     }
 
-    private func openInAppleMusic() {
-        isOpeningAppleMusic = true
-        Task {
-            let url = await FavoriteTrackStore.shared.resolveAppleMusicURLWithoutSaving(rawTitle: rawTitle)
-            isOpeningAppleMusic = false
-            if let url {
-                openURL(url)
+    /// Says what Apple Music has before the user leaves for it.
+    @ViewBuilder
+    private var appleMusicRow: some View {
+        if let lookup {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 8) {
+                    switch lookup.level {
+                    case .exactTrack:
+                        Label("Apple Music 里找到了", systemImage: "checkmark")
+                            .foregroundStyle(AppTheme.statusPositive)
+                    case .approximateVersion:
+                        Label("找到的版本可能不同", systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(AppTheme.warningAmber)
+                    case .searchFallback:
+                        Text("Apple Music 里没找到")
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+
+                    Spacer(minLength: 4)
+
+                    Button {
+                        if let url = lookup.url {
+                            openURL(url)
+                        }
+                    } label: {
+                        HStack(spacing: 5) {
+                            if lookup.level == .searchFallback {
+                                Image(systemName: "magnifyingglass")
+                                Text("去搜")
+                            } else {
+                                AppleMusicBadge(size: 15)
+                                Text("去看")
+                            }
+                        }
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Capsule().fill(AppTheme.surfaceBackground))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(lookup.level == .searchFallback ? "去 Apple Music 搜" : "去 Apple Music 看")
+                }
+
+                // Only a doubtful match needs its name: the user decides from it whether to go.
+                if lookup.level == .approximateVersion, let matched = lookup.matchedTitle {
+                    Text(verbatim: matched)
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(2)
+                }
             }
+            .font(.caption)
+        } else {
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.mini)
+                Text("正在 Apple Music 里找…")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+            .frame(minHeight: 27)
         }
     }
 
