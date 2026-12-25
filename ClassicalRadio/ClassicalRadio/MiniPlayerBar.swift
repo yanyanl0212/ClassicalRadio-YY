@@ -261,7 +261,7 @@ struct MiniPlayerBar: View {
                         .frame(width: 24, height: 24)
                 }
 
-                HStack(spacing: 20) {
+                HStack(spacing: 14) {
                     if !item.isLive {
                         Button {
                             player.skip(by: -15)
@@ -269,6 +269,8 @@ struct MiniPlayerBar: View {
                             Image(systemName: "gobackward.15")
                                 .font(.system(size: 22))
                                 .foregroundStyle(AppTheme.utilitySlate)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("快退 15 秒")
@@ -277,16 +279,20 @@ struct MiniPlayerBar: View {
                     Button {
                         player.togglePlayPause()
                     } label: {
-                        if player.isBuffering && player.isPlaying {
-                            ProgressView()
-                                .controlSize(.small)
-                                .frame(width: 44, height: 36)
-                        } else {
-                            Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                .font(.system(size: 28))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .frame(width: 44, height: 36)
+                        ZStack {
+                            Circle().fill(AppTheme.utilitySlate)
+                            if player.isBuffering && player.isPlaying {
+                                ProgressView()
+                                    .controlSize(.small)
+                                    .tint(AppTheme.miniPlayerBackground)
+                            } else {
+                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                                    .font(.system(size: 22))
+                                    .foregroundStyle(AppTheme.miniPlayerBackground)
+                            }
                         }
+                        .frame(width: 54, height: 54)
+                        .contentShape(Circle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
@@ -298,12 +304,15 @@ struct MiniPlayerBar: View {
                             Image(systemName: "goforward.15")
                                 .font(.system(size: 22))
                                 .foregroundStyle(AppTheme.utilitySlate)
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("快进 15 秒")
                     }
                 }
             }
+            .padding(.top, 4)
         }
     }
 
