@@ -9,6 +9,8 @@ struct LiveSubtitleView: View {
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
     private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
+    private static let cueListSpace = "cueList"
+    private static let browseTimeout = Duration.seconds(4)
 
     @State private var copiedFeedback = false
     @State private var copiedHistoryListFeedback = false
@@ -19,7 +21,8 @@ struct LiveSubtitleView: View {
     @State private var showingPodcastQueueSheet = false
     @State private var isHoveringCloseButton = false
     @State private var isUserScrolling = false
-    @State private var resumeScrollWorkItem: DispatchWorkItem?
+    @State private var centeredCueIndex: Int?
+    @State private var returnToActiveCueTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -379,88 +382,55 @@ struct LiveSubtitleView: View {
     }
 
     private var syncedPodcastLyricsList: some View {
-        ScrollViewReader { proxy in
-            ZStack(alignment: .bottomTrailing) {
+        GeometryReader { geometry in
+            let centerY = geometry.size.height / 2
+
+            ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 20) {
+                    LazyVStack(spacing: 20) {
                         ForEach(Array(player.transcriptCues.enumerated()), id: \.element.id) { index, cue in
-                            let isActive = player.activeCueIndex == index
-
-                            Button {
-                                isUserScrolling = false
-                                player.seek(to: cue.startTime)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 5) {
-                                    Text(verbatim: cue.text)
-                                        .font(isActive ? .title3.weight(.bold) : .body.weight(.medium))
-                                        .foregroundStyle(isActive ? AppTheme.textPrimary : AppTheme.textSecondary.opacity(0.48))
-                                        .lineSpacing(4)
-                                        .multilineTextAlignment(.leading)
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .textSelection(.enabled)
-
-                                    if isActive {
-                                        Text(cue.formattedStartTime)
-                                            .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(AppTheme.utilitySlate)
+                            cueRow(cue, isActive: player.activeCueIndex == index, isCentered: centeredCueIndex == index)
+                                .background {
+                                    GeometryReader { row in
+                                        Color.clear.preference(
+                                            key: CueDistanceKey.self,
+                                            value: [index: abs(row.frame(in: .named(Self.cueListSpace)).midY - centerY)]
+                                        )
                                     }
                                 }
-                                .padding(.vertical, 2)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                            .id(cue.id)
-                            .animation(.easeInOut(duration: 0.25), value: isActive)
                         }
                     }
                     .padding(.horizontal, 24)
-                    .padding(.vertical, 44)
+                    // The first and last lines can reach the center too.
+                    .padding(.vertical, centerY)
                 }
+                .coordinateSpace(.named(Self.cueListSpace))
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 6).onChanged { _ in
-                        if !isUserScrolling {
-                            isUserScrolling = true
-                        }
-                        scheduleResumeHint()
+                        isUserScrolling = true
+                        scheduleReturnToActiveCue(proxy)
                     }
                 )
-                .onChange(of: player.activeCueIndex) { _, newIndex in
-                    guard !isUserScrolling,
-                          !player.isSubtitleLocked,
-                          let idx = newIndex,
-                          idx < player.transcriptCues.count else { return }
-                    let targetID = player.transcriptCues[idx].id
-                    withAnimation(.easeInOut(duration: 0.45)) {
-                        proxy.scrollTo(targetID, anchor: .center)
-                    }
+                .onPreferenceChange(CueDistanceKey.self) { distances in
+                    guard isUserScrolling else { return }
+                    centeredCueIndex = distances.min { $0.value < $1.value }?.key
+                    // The list keeps moving after the finger lifts, so wait again from here.
+                    scheduleReturnToActiveCue(proxy)
+                }
+                .onChange(of: player.activeCueIndex) { _, _ in
+                    guard !isUserScrolling else { return }
+                    scrollToActiveCue(proxy)
                 }
                 .onAppear {
-                    if let idx = player.activeCueIndex, idx < player.transcriptCues.count {
-                        proxy.scrollTo(player.transcriptCues[idx].id, anchor: .center)
+                    if let index = player.activeCueIndex, player.transcriptCues.indices.contains(index) {
+                        proxy.scrollTo(player.transcriptCues[index].id, anchor: .center)
                     }
                 }
-
-                if isUserScrolling {
-                    Button {
-                        isUserScrolling = false
-                        if let idx = player.activeCueIndex, idx < player.transcriptCues.count {
-                            withAnimation(.easeInOut(duration: 0.4)) {
-                                proxy.scrollTo(player.transcriptCues[idx].id, anchor: .center)
-                            }
-                        }
-                    } label: {
-                        Label("回到当前", systemImage: "arrow.down.to.line")
-                            .font(.caption.weight(.semibold))
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 7)
-                            .background(Capsule().fill(AppTheme.utilitySlate))
-                            .foregroundStyle(.white)
-                            .shadow(radius: 4, y: 2)
-                    }
-                    .buttonStyle(.plain)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 18)
-                    .transition(.opacity)
+                .onDisappear(perform: stopBrowsing)
+            }
+            .overlay {
+                if let index = centeredCueIndex, player.transcriptCues.indices.contains(index) {
+                    browseLine(for: player.transcriptCues[index])
                 }
             }
             .overlay(alignment: .topTrailing) {
@@ -468,6 +438,50 @@ struct LiveSubtitleView: View {
                     .padding(12)
             }
         }
+    }
+
+    private func cueRow(_ cue: TranscriptCue, isActive: Bool, isCentered: Bool) -> some View {
+        Text(verbatim: cue.text)
+            .font(isActive ? .title3.weight(.bold) : .body.weight(.medium))
+            .foregroundStyle(isActive || isCentered ? AppTheme.textPrimary : AppTheme.textSecondary.opacity(0.48))
+            .lineSpacing(4)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 2)
+            .contentShape(Rectangle())
+            .id(cue.id)
+            .animation(.easeInOut(duration: 0.25), value: isActive)
+    }
+
+    /// The line across the middle while the user drags: shows the time of the centered cue and plays from it.
+    private func browseLine(for cue: TranscriptCue) -> some View {
+        HStack(spacing: 8) {
+            Rectangle()
+                .fill(AppTheme.utilitySlate.opacity(0.25))
+                .frame(height: 1)
+                .allowsHitTesting(false)
+
+            Button {
+                stopBrowsing()
+                player.seek(to: cue.startTime)
+            } label: {
+                HStack(spacing: 6) {
+                    Text(cue.formattedStartTime)
+                        .font(.caption.monospacedDigit().weight(.medium))
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 12))
+                }
+                .foregroundStyle(AppTheme.surfaceBackground)
+                .padding(.horizontal, 12)
+                .frame(height: 32)
+                .background(Capsule().fill(AppTheme.utilitySlate))
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("从 \(cue.formattedStartTime) 播放")
+        }
+        .padding(.horizontal, 12)
     }
 
     private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
@@ -971,11 +985,30 @@ struct LiveSubtitleView: View {
         }
     }
 
-    private func scheduleResumeHint() {
-        resumeScrollWorkItem?.cancel()
-        let work = DispatchWorkItem {}
-        resumeScrollWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
+    private func scrollToActiveCue(_ proxy: ScrollViewProxy) {
+        guard !player.isSubtitleLocked,
+              let index = player.activeCueIndex,
+              player.transcriptCues.indices.contains(index) else { return }
+        withAnimation(.easeInOut(duration: 0.45)) {
+            proxy.scrollTo(player.transcriptCues[index].id, anchor: .center)
+        }
+    }
+
+    private func scheduleReturnToActiveCue(_ proxy: ScrollViewProxy) {
+        returnToActiveCueTask?.cancel()
+        returnToActiveCueTask = Task {
+            try? await Task.sleep(for: Self.browseTimeout)
+            guard !Task.isCancelled else { return }
+            stopBrowsing()
+            scrollToActiveCue(proxy)
+        }
+    }
+
+    private func stopBrowsing() {
+        returnToActiveCueTask?.cancel()
+        returnToActiveCueTask = nil
+        isUserScrolling = false
+        centeredCueIndex = nil
     }
 
     private func openSpeechPrivacySettings() {
@@ -1004,5 +1037,14 @@ struct LiveSubtitleView: View {
 
     private func writeToClipboard(_ text: String) {
         UIPasteboard.general.string = text
+    }
+}
+
+/// Distance from each visible cue to the middle of the list.
+private struct CueDistanceKey: PreferenceKey {
+    static let defaultValue: [Int: CGFloat] = [:]
+
+    static func reduce(value: inout [Int: CGFloat], nextValue: () -> [Int: CGFloat]) {
+        value.merge(nextValue()) { $1 }
     }
 }
