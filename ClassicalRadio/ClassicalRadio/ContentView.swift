@@ -45,13 +45,13 @@ struct ContentView: View {
 
     private var radioTab: some View {
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
+            Group {
                 let items = store.radioSubscriptions
                 if items.isEmpty {
                     ContentUnavailableView {
                         Label("还没有电台订阅", systemImage: SourceType.radio.systemImage)
                     } description: {
-                        Text("点击右下角按钮添加 24 小时古典音乐直播电台。")
+                        Text("点击右上角 + 添加 24 小时古典音乐直播电台。")
                     }
                 } else {
                     List {
@@ -85,18 +85,7 @@ struct ContentView: View {
                     #else
                     .listStyle(.inset)
                     #endif
-                    .contentMargins(.bottom, 84, for: .scrollContent)
                 }
-
-                floatingAddButton(
-                    title: "添加电台",
-                    systemImage: SourceType.radio.systemImage,
-                    tint: AppTheme.radioPrimary
-                ) {
-                    activeAddType = .radio
-                }
-                .padding(.trailing, 18)
-                .padding(.bottom, 16)
             }
             .navigationTitle("电台")
             .toolbar {
@@ -104,16 +93,11 @@ struct ContentView: View {
                     Button {
                         showingFavorites = true
                     } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
-                                .symbolRenderingMode(.monochrome)
-                                .foregroundStyle(AppTheme.utilitySlate)
-                            Text(favorites.tracks.isEmpty ? "收藏曲目" : "收藏曲目 (\(favorites.tracks.count))")
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
+                        Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
+                            .symbolRenderingMode(.monochrome)
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
                     }
                     .buttonStyle(.plain)
                     .tint(AppTheme.utilitySlate)
@@ -123,19 +107,22 @@ struct ContentView: View {
                 ToolbarItem(placement: .automatic) {
                     SleepTimerMenuButton()
                 }
+                ToolbarItem(placement: .automatic) {
+                    addButton(title: "添加电台", type: .radio)
+                }
             }
         }
     }
 
     private var podcastTab: some View {
         NavigationStack {
-            ZStack(alignment: .bottomTrailing) {
+            Group {
                 let items = store.podcastSubscriptions
                 if items.isEmpty {
                     ContentUnavailableView {
                         Label("还没有播客订阅", systemImage: SourceType.podcast.systemImage)
                     } description: {
-                        Text("点击右下角按钮添加古典音乐播客 RSS 链接。")
+                        Text("点击右上角 + 添加古典音乐播客 RSS 链接。")
                     }
                 } else {
                     List {
@@ -166,18 +153,7 @@ struct ContentView: View {
                     #else
                     .listStyle(.inset)
                     #endif
-                    .contentMargins(.bottom, 84, for: .scrollContent)
                 }
-
-                floatingAddButton(
-                    title: "添加播客",
-                    systemImage: SourceType.podcast.systemImage,
-                    tint: AppTheme.podcastPrimary
-                ) {
-                    activeAddType = .podcast
-                }
-                .padding(.trailing, 18)
-                .padding(.bottom, 16)
             }
             .navigationTitle("播客")
             .navigationDestination(for: Subscription.self) { subscription in
@@ -192,45 +168,23 @@ struct ContentView: View {
                 ToolbarItem(placement: .automatic) {
                     SleepTimerMenuButton()
                 }
+                ToolbarItem(placement: .automatic) {
+                    addButton(title: "添加播客", type: .podcast)
+                }
             }
         }
         .tint(AppTheme.podcastPrimary)
     }
 
-    private func floatingAddButton(
-        title: String,
-        systemImage: String,
-        tint: Color,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                ZStack(alignment: .topTrailing) {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 16, weight: .semibold))
-                        .frame(width: 24, height: 24)
-
-                    Image(systemName: "plus")
-                        .font(.system(size: 9, weight: .black))
-                        .padding(2.5)
-                        .background(Circle().fill(Color.white))
-                        .foregroundStyle(tint)
-                        .offset(x: 6, y: -5)
-                }
-
-                Text(title)
-                    .font(.subheadline.weight(.semibold))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .foregroundStyle(.white)
-            .background(
-                Capsule(style: .continuous)
-                    .fill(tint)
-                    .shadow(color: tint.opacity(0.32), radius: 8, x: 0, y: 4)
-            )
+    private func addButton(title: String, type: SourceType) -> some View {
+        Button {
+            activeAddType = type
+        } label: {
+            Image(systemName: "plus")
+                .fontWeight(.semibold)
+                .foregroundStyle(AppTheme.primary(for: type))
         }
-        .buttonStyle(.plain)
+        .help(title)
         .accessibilityLabel(title)
     }
 }
