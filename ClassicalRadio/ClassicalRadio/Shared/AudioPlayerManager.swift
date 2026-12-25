@@ -615,7 +615,8 @@ final class AudioPlayerManager: ObservableObject {
 
         let newPlayer = AVPlayer(playerItem: playerItem)
         newPlayer.automaticallyWaitsToMinimizeStalling = true
-        newPlayer.allowsExternalPlayback = true
+        // External playback is AirPlay video: the receiver opens a video player for plain audio.
+        newPlayer.allowsExternalPlayback = false
         player = newPlayer
         activeAVPlayer = newPlayer
 
