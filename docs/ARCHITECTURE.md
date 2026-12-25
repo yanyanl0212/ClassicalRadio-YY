@@ -21,8 +21,8 @@
 | `PodcastAudioCache.swift` | 播客音频文件缓存，超过上限时删最久没用的 |
 | `PodcastDownloads.swift` | 单集下载、进度与已下载列表；语音识别要用的音频也从这里下载 |
 | `TranscriptParser.swift` / `RSSParser.swift` | 官方字幕（SRT / VTT / JSON）与播客 RSS 解析 |
-| `TrackFavorites.swift` / `EpisodeFavorites.swift` | 收藏曲目（含 Apple Music 匹配）与收藏单集 |
-| `TrackHistory.swift` | 听过的曲目，每个台最多 100 首，存成一个文件 |
+| `Music/` | 和曲子有关的都在这：`TrackTitle`（拆曲名）、`AppleMusicCatalog`（去 Apple Music 找、打分）、`FavoriteTrackStore`（收藏曲目、加入资料库）、`TrackHistory`（听过的曲目） |
+| `EpisodeFavorites.swift` | 收藏单集 |
 | `AppBackup.swift` | 备份文件的内容。各个 store 的 `restore` 负责合并，不覆盖 |
 | `PodcastEpisodesView.swift` / `AddSubscriptionView.swift` | 两边共用的单集列表、播放列表与添加页面 |
 

@@ -20,7 +20,7 @@
 		A10000010000000000000011 /* LiveSubtitleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000013 /* LiveSubtitleView.swift */; platformFilter = ios; };
 		A10000010000000000000012 /* LiveStreamTranscriber.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000014 /* LiveStreamTranscriber.swift */; };
 		A10000010000000000000013 /* TranscriptParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000015 /* TranscriptParser.swift */; };
-		A10000010000000000000014 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
+		A10000010000000000000014 /* FavoriteTrackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* FavoriteTrackStore.swift */; };
 		A10000010000000000000015 /* FavoritesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000017 /* FavoritesView.swift */; platformFilters = (macos, ); };
 		A10000010000000000000018 /* LiveTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000018 /* LiveTracksView.swift */; platformFilter = ios; };
 		A10000010000000000000020 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000020 /* ContentView.swift */; platformFilters = (macos, ); };
@@ -46,7 +46,7 @@
 		A10000100000000000000058 /* MineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000058 /* MineView.swift */; platformFilter = ios; };
 		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; platformFilter = ios; };
 		A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000060 /* TrackFavoritesTests.swift */; };
-		A20000100000000000000016 /* TrackFavorites.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* TrackFavorites.swift */; };
+		A20000100000000000000016 /* FavoriteTrackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* FavoriteTrackStore.swift */; };
 		A10000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
 		A20000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
 		A20000100000000000000062 /* PodcastAudioCacheTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000062 /* PodcastAudioCacheTests.swift */; };
@@ -66,6 +66,10 @@
 		A10000100000000000000073 /* AppBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000073 /* AppBackup.swift */; };
 		A20000100000000000000073 /* AppBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000073 /* AppBackup.swift */; };
 		A20000100000000000000074 /* AppBackupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000074 /* AppBackupTests.swift */; };
+		A10000100000000000000075 /* TrackTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000075 /* TrackTitle.swift */; };
+		A20000100000000000000075 /* TrackTitle.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000075 /* TrackTitle.swift */; };
+		A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
+		A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -85,7 +89,7 @@
 		B10000010000000000000013 /* LiveSubtitleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveSubtitleView.swift; sourceTree = "<group>"; };
 		B10000010000000000000014 /* LiveStreamTranscriber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveStreamTranscriber.swift; sourceTree = "<group>"; };
 		B10000010000000000000015 /* TranscriptParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriptParser.swift; sourceTree = "<group>"; };
-		B10000010000000000000016 /* TrackFavorites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavorites.swift; sourceTree = "<group>"; };
+		B10000010000000000000016 /* FavoriteTrackStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteTrackStore.swift; sourceTree = "<group>"; };
 		B10000010000000000000017 /* FavoritesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoritesView.swift; sourceTree = "<group>"; };
 		B10000010000000000000018 /* LiveTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTracksView.swift; sourceTree = "<group>"; };
 		B10000010000000000000020 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
@@ -119,6 +123,8 @@
 		B10000100000000000000072 /* AboutView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutView.swift; sourceTree = "<group>"; };
 		B10000100000000000000073 /* AppBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackup.swift; sourceTree = "<group>"; };
 		B10000100000000000000074 /* AppBackupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppBackupTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000075 /* TrackTitle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackTitle.swift; sourceTree = "<group>"; };
+		B10000100000000000000076 /* AppleMusicCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicCatalog.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -182,17 +188,27 @@
 				B10000010000000000000008 /* PodcastEpisodesView.swift */,
 				B10000010000000000000014 /* LiveStreamTranscriber.swift */,
 				B10000010000000000000015 /* TranscriptParser.swift */,
-				B10000010000000000000016 /* TrackFavorites.swift */,
 				B10000100000000000000040 /* HLSAudioStream.swift */,
 				B10000100000000000000050 /* StationCatalog.swift */,
 				B10000100000000000000051 /* EpisodeFavorites.swift */,
 				B10000100000000000000061 /* PodcastAudioCache.swift */,
 				B10000100000000000000063 /* PodcastDownloads.swift */,
 				B10000100000000000000064 /* RadioRecorder.swift */,
-				B10000100000000000000069 /* TrackHistory.swift */,
 				B10000100000000000000073 /* AppBackup.swift */,
+				B10000100000000000000077 /* Music */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		B10000100000000000000077 /* Music */ = {
+			isa = PBXGroup;
+			children = (
+				B10000100000000000000076 /* AppleMusicCatalog.swift */,
+				B10000010000000000000016 /* FavoriteTrackStore.swift */,
+				B10000100000000000000069 /* TrackHistory.swift */,
+				B10000100000000000000075 /* TrackTitle.swift */,
+			);
+			path = Music;
 			sourceTree = "<group>";
 		};
 		B10000010000000000000031 /* iOS */ = {
@@ -342,7 +358,7 @@
 				A10000010000000000000011 /* LiveSubtitleView.swift in Sources */,
 				A10000010000000000000012 /* LiveStreamTranscriber.swift in Sources */,
 				A10000010000000000000013 /* TranscriptParser.swift in Sources */,
-				A10000010000000000000014 /* TrackFavorites.swift in Sources */,
+				A10000010000000000000014 /* FavoriteTrackStore.swift in Sources */,
 				A10000010000000000000015 /* FavoritesView.swift in Sources */,
 				A10000010000000000000018 /* LiveTracksView.swift in Sources */,
 				A10000010000000000000020 /* ContentView.swift in Sources */,
@@ -365,6 +381,8 @@
 				A10000100000000000000071 /* PodcastHistoryList.swift in Sources */,
 				A10000100000000000000072 /* AboutView.swift in Sources */,
 				A10000100000000000000073 /* AppBackup.swift in Sources */,
+				A10000100000000000000075 /* TrackTitle.swift in Sources */,
+				A10000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -384,7 +402,7 @@
 				A20000100000000000000051 /* EpisodeFavorites.swift in Sources */,
 				A20000100000000000000056 /* EpisodeFavoritesTests.swift in Sources */,
 				A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */,
-				A20000100000000000000016 /* TrackFavorites.swift in Sources */,
+				A20000100000000000000016 /* FavoriteTrackStore.swift in Sources */,
 				A20000100000000000000061 /* PodcastAudioCache.swift in Sources */,
 				A20000100000000000000062 /* PodcastAudioCacheTests.swift in Sources */,
 				A20000100000000000000063 /* PodcastDownloads.swift in Sources */,
@@ -395,6 +413,8 @@
 				A20000100000000000000070 /* TrackHistoryTests.swift in Sources */,
 				A20000100000000000000073 /* AppBackup.swift in Sources */,
 				A20000100000000000000074 /* AppBackupTests.swift in Sources */,
+				A20000100000000000000075 /* TrackTitle.swift in Sources */,
+				A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
