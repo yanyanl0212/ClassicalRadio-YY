@@ -2,6 +2,9 @@ import Foundation
 import AVFoundation
 import MediaPlayer
 import Combine
+#if os(macOS)
+import AppKit
+#endif
 
 @MainActor
 final class AudioPlayerManager: ObservableObject {
@@ -1306,6 +1309,16 @@ final class AudioPlayerManager: ObservableObject {
         center.nextTrackCommand.isEnabled = !podcastQueue.isEmpty
     }
 
+    /// The app's own picture for the lock screen and Control Center. Stations and podcasts have no cover of their own yet.
+    private static let appArtwork: MPMediaItemArtwork? = {
+        #if os(iOS)
+        guard let image = UIImage(named: "AppCover") else { return nil }
+        #else
+        guard let image = NSImage(named: "AppCover") else { return nil }
+        #endif
+        return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+    }()
+
     private func updateNowPlayingInfo() {
         guard let currentItem else {
             MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -1319,6 +1332,9 @@ final class AudioPlayerManager: ObservableObject {
             MPNowPlayingInfoPropertyPlaybackRate: activeRate,
             MPNowPlayingInfoPropertyIsLiveStream: currentItem.isLive
         ]
+        if let artwork = Self.appArtwork {
+            info[MPMediaItemPropertyArtwork] = artwork
+        }
 
         if !currentItem.isLive {
             info[MPNowPlayingInfoPropertyElapsedPlaybackTime] = currentTime

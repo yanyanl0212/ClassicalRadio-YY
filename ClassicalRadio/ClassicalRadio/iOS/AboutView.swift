@@ -72,11 +72,11 @@ struct AboutView: View {
 
     private var promise: some View {
         VStack(spacing: 10) {
-            Image(systemName: "music.note")
-                .font(.system(size: 28, weight: .semibold))
-                .foregroundStyle(AppTheme.surfaceBackground)
-                .frame(width: 64, height: 64)
-                .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(AppTheme.utilitySlate))
+            Image("AppCover")
+                .resizable()
+                .frame(width: 72, height: 72)
+                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .accessibilityHidden(true)
 
             Text(verbatim: "ClassicalRadio YY")
                 .font(.headline)
