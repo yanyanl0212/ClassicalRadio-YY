@@ -15,7 +15,7 @@ struct LiveSubtitleView: View {
     @State private var copiedFeedback = false
     @State private var isSentenceCopied = false
     @State private var copiedHistoryListFeedback = false
-    @State private var subtitleSortNewestFirst = true
+    @State private var subtitleSortNewestFirst = false
     /// 播客字幕窗口内的独立进度条拖拽状态
     @State private var isDraggingPodcastSlider = false
     @State private var podcastSliderValue: Double = 0
@@ -673,29 +673,39 @@ struct LiveSubtitleView: View {
 
             Divider()
 
-            // 宽松易读的口播实时字幕主卡片（纯音乐时克制提示）
-            liveSpeechDisplayCard
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
+            liveSubtitleHistory
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Divider()
 
-            liveSubtitleHistory
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // 固定在底部的当前口播字幕卡片（纯音乐时克制提示）
+            liveSpeechDisplayCard
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
         }
     }
 
-    /// 字幕历史（仅展示语音识别口播字幕，支持倒序/正序切换与复制全文）
+    /// 字幕历史（仅展示语音识别口播字幕，默认正序从下往上滚动，支持切换倒序与复制全文）
     private var liveSubtitleHistory: some View {
         let items = subtitleSortNewestFirst
             ? Array(transcriber.history.reversed())
             : transcriber.history
+        let sourceTag = transcriber.history.last?.sourceLabel
 
         return VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Text(items.isEmpty ? "口播字幕记录" : "口播字幕 · 共 \(items.count) 条")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
+
+                if let sourceTag {
+                    Text(sourceTag)
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                }
 
                 Spacer()
 
@@ -751,38 +761,45 @@ struct LiveSubtitleView: View {
                 .frame(maxWidth: .infinity)
                 Spacer()
             } else {
-                List(items) { entry in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(entry.timestampLabel)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
-                            .frame(minWidth: 54, alignment: .leading)
+                ScrollViewReader { proxy in
+                    List(items) { entry in
+                        HStack(alignment: .top, spacing: 12) {
+                            Text(entry.timestampLabel)
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                                .padding(.top, 2)
+                                .frame(minWidth: 54, alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 3) {
                             Text(verbatim: entry.text)
                                 .font(.subheadline)
                                 .foregroundStyle(.primary)
                                 .multilineTextAlignment(.leading)
-
-                            Text(entry.sourceLabel)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary.opacity(0.75))
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 3)
+                        .contentShape(Rectangle())
+                        .contextMenu { sentenceMenu(text: entry.text, seekTime: nil) }
+                        .id(entry.id)
                     }
-                    .padding(.vertical, 3)
-                    .contentShape(Rectangle())
-                    .contextMenu { sentenceMenu(text: entry.text, seekTime: nil) }
+                    .listStyle(.plain)
+                    .onAppear {
+                        if !subtitleSortNewestFirst, let lastID = items.last?.id {
+                            proxy.scrollTo(lastID, anchor: .bottom)
+                        }
+                    }
+                    .onChange(of: transcriber.history.count) { _, _ in
+                        guard !subtitleSortNewestFirst, let lastID = transcriber.history.last?.id else { return }
+                        withAnimation(.easeOut(duration: 0.25)) {
+                            proxy.scrollTo(lastID, anchor: .bottom)
+                        }
+                    }
                 }
-                .listStyle(.plain)
             }
         }
     }
 
     private var liveSpeechDisplayCard: some View {
         let activeSpeech = player.isSubtitleLocked ? player.displayedCurrentLine : transcriber.currentSentence
-        let previousSpeech = player.isSubtitleLocked ? player.displayedPreviousLine : transcriber.previousSentence
 
         return VStack(alignment: .leading, spacing: 10) {
             if !transcriber.isActive {
@@ -817,25 +834,14 @@ struct LiveSubtitleView: View {
                 )
             } else if !activeSpeech.isEmpty {
                 HStack(alignment: .top, spacing: 10) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        if !previousSpeech.isEmpty && previousSpeech != activeSpeech {
-                            Text(verbatim: previousSpeech)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
-                                .lineSpacing(5)
-                                .lineLimit(2)
-                                .contextMenu { sentenceMenu(text: previousSpeech, seekTime: nil) }
-                        }
-
-                        Text(verbatim: activeSpeech)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineSpacing(7)
-                            .contextMenu { sentenceMenu(text: activeSpeech, seekTime: nil) }
-                            .contentTransition(.opacity)
-                            .animation(.easeInOut(duration: 0.25), value: activeSpeech)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    Text(verbatim: activeSpeech)
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineSpacing(6)
+                        .contextMenu { sentenceMenu(text: activeSpeech, seekTime: nil) }
+                        .contentTransition(.opacity)
+                        .animation(.easeInOut(duration: 0.25), value: activeSpeech)
+                        .frame(maxWidth: .infinity, alignment: .leading)
 
                     lockButton
                 }
@@ -942,11 +948,20 @@ struct LiveSubtitleView: View {
     // MARK: - 播客实时转写历史记录列表（长按任意一句复制或跳转回听）
 
     private func historyListView(items: [SubtitleHistoryItem]) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
+        let sourceTag = items.last?.sourceLabel
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
                 Text("字幕历史记录（长按可复制或回听）")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
+                if let sourceTag {
+                    Text(sourceTag)
+                        .font(.caption2.weight(.medium))
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                }
                 Spacer()
                 if !items.isEmpty {
                     Text("共 \(items.count) 条")
@@ -974,17 +989,11 @@ struct LiveSubtitleView: View {
                             .padding(.top, 2)
                             .frame(minWidth: 52, alignment: .leading)
 
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: entry.text)
-                                .font(.subheadline)
-                                .foregroundStyle(AppTheme.textPrimary)
-                                .multilineTextAlignment(.leading)
-
-                            Text(entry.sourceLabel)
-                                .font(.caption2)
-                                .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Text(verbatim: entry.text)
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .padding(.vertical, 3)
                     .contentShape(Rectangle())
