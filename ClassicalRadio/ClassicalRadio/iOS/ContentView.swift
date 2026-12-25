@@ -9,6 +9,7 @@ struct ContentView: View {
     @State private var activeAddType: SourceType?
     @State private var showingFavorites = false
     @State private var showingPodcastQueue = false
+    @State private var stationInfo: Subscription?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -41,6 +42,9 @@ struct ContentView: View {
         .sheet(isPresented: $showingPodcastQueue) {
             PodcastQueueAndHistoryView()
         }
+        .sheet(item: $stationInfo) { station in
+            StationInfoView(station: station)
+        }
     }
 
     private var radioTab: some View {
@@ -57,16 +61,30 @@ struct ContentView: View {
                     List {
                         ForEach(items) { subscription in
                             let isCurrent = player.currentItem?.subscriptionID == subscription.id
-                            Button {
-                                player.playLive(subscription: subscription)
-                            } label: {
-                                SubscriptionRow(
-                                    subscription: subscription,
-                                    isCurrent: isCurrent,
-                                    isPlaying: player.isPlaying
-                                )
+                            HStack(spacing: 4) {
+                                Button {
+                                    player.playLive(subscription: subscription)
+                                } label: {
+                                    SubscriptionRow(
+                                        subscription: subscription,
+                                        isCurrent: isCurrent,
+                                        isPlaying: player.isPlaying
+                                    )
+                                }
+                                .buttonStyle(.plain)
+
+                                Button {
+                                    stationInfo = subscription
+                                } label: {
+                                    Image(systemName: "info.circle")
+                                        .font(.system(size: 18))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .frame(width: 40, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("电台介绍：\(subscription.name)")
                             }
-                            .buttonStyle(.plain)
                             .listRowBackground(isCurrent ? AppTheme.radioRowHighlight : nil)
                             .contextMenu {
                                 Button(role: .destructive) {

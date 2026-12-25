@@ -14,6 +14,7 @@ struct MiniPlayerBar: View {
     @State private var showingSubtitleSheet = false
     @State private var showingTracksSheet = false
     @State private var episodeNotes: EpisodeNotesPayload?
+    @State private var stationInfo: Subscription?
     @State private var isHoveringSubtitleToggle = false
 
     var body: some View {
@@ -53,6 +54,9 @@ struct MiniPlayerBar: View {
         }
         .sheet(item: $episodeNotes) { payload in
             EpisodeNotesSheetView(payload: payload)
+        }
+        .sheet(item: $stationInfo) { station in
+            StationInfoView(station: station)
         }
     }
 
@@ -129,83 +133,11 @@ struct MiniPlayerBar: View {
 
     private func activePlayerContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 8) {
-            HStack(alignment: .center, spacing: 12) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 6) {
-                        if item.isLive {
-                            liveBadge
-                        }
-                        Text(verbatim: item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-
-                    if let error = player.errorMessage {
-                        Text(error)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.destructive)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .help(player.errorDetail ?? error)
-                    } else if player.isBuffering {
-                        Text("正在缓冲…")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    } else if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
-                        // 独立直显电台实时曲目元数据，完全不受字幕开关、字幕锁定或字幕延迟队列影响
-                        HStack(spacing: 4) {
-                            Image(systemName: "music.note")
-                                .font(.system(size: 10))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                            Text(verbatim: trackTitle)
-                                .foregroundStyle(AppTheme.textPrimary.opacity(0.85))
-                                .lineLimit(1)
-                        }
-                        .font(.caption2)
-                    } else if player.isSubtitleLocked && player.subtitlesEnabled {
-                        Text("字幕已锁定 · 暂停更新")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.utilitySlateSecondary)
-                    } else {
-                        Text(item.subtitle)
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .contentShape(Rectangle())
-                .onTapGesture {
-                    if item.isLive {
-                        showingTracksSheet = true
-                    } else {
-                        episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
-                    }
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isButton)
-                .accessibilityHint(item.isLive ? "曲目" : "单集介绍")
-
-                // 电台收藏当前曲目（未收藏为深海蓝灰 #2B3A55，点击收藏后变为柔和心形语义红 #E05A5A）
-                if item.isLive, let trackTitle = player.currentTrackTitle, !trackTitle.isEmpty {
-                    let saved = favorites.isFavorited(rawTitle: trackTitle, stationName: item.title)
-                    Button {
-                        favorites.toggleFavorite(rawTitle: trackTitle, stationName: item.title)
-                    } label: {
-                        Image(systemName: saved ? "heart.fill" : "heart")
-                            .font(.system(size: 16))
-                            .foregroundStyle(saved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
-                            .frame(width: 26, height: 26)
-                            .contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .help(saved ? "已收藏当前曲目：\(trackTitle)（点击取消收藏）" : "收藏当前曲目：\(trackTitle)")
-                    .accessibilityLabel(saved ? "已收藏当前曲目" : "收藏当前曲目")
-                }
+            if item.isLive {
+                stationHeader(for: item)
+                nowPlayingCard(for: item)
+            } else {
+                episodeHeader(for: item)
             }
 
             if !item.isLive {
@@ -328,6 +260,147 @@ struct MiniPlayerBar: View {
             }
             .padding(.top, 4)
         }
+    }
+
+    private func stationHeader(for item: PlaybackItem) -> some View {
+        Button {
+            stationInfo = store.subscription(id: item.subscriptionID)
+                ?? Subscription(name: item.title, urlString: item.url.absoluteString, type: .radio)
+        } label: {
+            HStack(spacing: 6) {
+                liveBadge
+                Text(verbatim: item.title)
+                    .font(.caption.weight(.semibold))
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(AppTheme.textSecondary)
+            .frame(minHeight: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("电台介绍")
+    }
+
+    @ViewBuilder
+    private func nowPlayingCard(for item: PlaybackItem) -> some View {
+        if let error = player.errorMessage {
+            nowPlayingRow(title: "播放出错", detail: error, isTrack: false)
+        } else if player.isBuffering {
+            nowPlayingRow(title: "正在缓冲…", detail: nil, isTrack: false)
+        } else if let rawTitle = player.currentTrackTitle, !rawTitle.isEmpty {
+            let track = TrackTitleParts(rawTitle)
+            HStack(spacing: 0) {
+                Button {
+                    showingTracksSheet = true
+                } label: {
+                    nowPlayingRow(title: track.title, detail: track.artist, isTrack: true)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("曲目")
+
+                let isSaved = favorites.isFavorited(rawTitle: rawTitle, stationName: item.title)
+                heartButton(isSaved: isSaved, label: isSaved ? "已收藏当前曲目" : "收藏当前曲目") {
+                    favorites.toggleFavorite(rawTitle: rawTitle, stationName: item.title)
+                }
+                .padding(.trailing, 6)
+            }
+            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.utilitySoftBackground))
+        } else {
+            nowPlayingRow(title: "正在直播", detail: "这个电台暂时没有提供曲名", isTrack: false)
+        }
+    }
+
+    private func nowPlayingRow(title: String, detail: String?, isTrack: Bool) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "music.note")
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppTheme.miniPlayerBackground)
+                .frame(width: 38, height: 38)
+                .background(
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(isTrack ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.6))
+                )
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: title)
+                    .font(isTrack ? .headline : .subheadline.weight(.semibold))
+                    .foregroundStyle(isTrack ? AppTheme.textPrimary : AppTheme.textSecondary)
+                if let detail {
+                    Text(verbatim: detail)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+            .lineLimit(2)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .fill(isTrack ? Color.clear : AppTheme.neutralChipBackground.opacity(0.55))
+        )
+        .contentShape(Rectangle())
+    }
+
+    private func heartButton(isSaved: Bool, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: isSaved ? "heart.fill" : "heart")
+                .font(.system(size: 20))
+                .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    private func episodeHeader(for item: PlaybackItem) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(verbatim: item.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(1)
+                Image(systemName: "chevron.right")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+
+            if let error = player.errorMessage {
+                Text(error)
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.destructive)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Text(episodeStatus(for: item))
+                    .font(.caption2)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture {
+            episodeNotes = EpisodeNotesPayload.from(playbackItem: item)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint("单集介绍")
+    }
+
+    private func episodeStatus(for item: PlaybackItem) -> String {
+        if player.isBuffering {
+            return "正在缓冲…"
+        }
+        if player.isSubtitleLocked && player.subtitlesEnabled {
+            return "字幕已锁定 · 暂停更新"
+        }
+        return item.subtitle
     }
 
     private var liveBadge: some View {

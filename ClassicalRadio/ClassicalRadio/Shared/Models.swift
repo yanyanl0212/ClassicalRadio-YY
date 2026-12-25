@@ -219,6 +219,27 @@ struct TrackHistoryEntry: Identifiable, Equatable {
     }
 }
 
+/// A track title as stations send it, usually "artist - title", split for display.
+struct TrackTitleParts: Equatable {
+    let title: String
+    let artist: String?
+
+    init(_ rawTitle: String) {
+        // Some stations leave fields empty, such as " - Title -  - ".
+        let parts = rawTitle
+            .components(separatedBy: " - ")
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "- ")) }
+            .filter { !$0.isEmpty }
+        if parts.count > 1 {
+            artist = parts[0]
+            title = parts.dropFirst().joined(separator: " - ")
+        } else {
+            artist = nil
+            title = parts.first ?? rawTitle
+        }
+    }
+}
+
 struct TranscriptCue: Identifiable, Equatable {
     let id = UUID()
     let startTime: Double

@@ -36,6 +36,8 @@
 		A20000100000000000000050 /* StationCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000050 /* StationCatalog.swift */; };
 		A20000100000000000000054 /* SubscriptionStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000054 /* SubscriptionStoreTests.swift */; };
 		A20000100000000000000003 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000003 /* SubscriptionStore.swift */; };
+		A10000100000000000000052 /* StationInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000052 /* StationInfoView.swift */; platformFilter = ios; };
+		A20000100000000000000055 /* ModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000055 /* ModelsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -66,6 +68,8 @@
 		B10000100000000000000042 /* ClassicalRadioTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ClassicalRadioTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		B10000100000000000000050 /* StationCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationCatalog.swift; sourceTree = "<group>"; };
 		B10000100000000000000054 /* SubscriptionStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStoreTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000052 /* StationInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StationInfoView.swift; sourceTree = "<group>"; };
+		B10000100000000000000055 /* ModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -144,6 +148,7 @@
 				B10000010000000000000009 /* MiniPlayerBar.swift */,
 				B10000010000000000000013 /* LiveSubtitleView.swift */,
 				B10000010000000000000018 /* LiveTracksView.swift */,
+				B10000100000000000000052 /* StationInfoView.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -163,6 +168,7 @@
 			children = (
 				B10000100000000000000041 /* HLSAudioStreamTests.swift */,
 				B10000100000000000000054 /* SubscriptionStoreTests.swift */,
+				B10000100000000000000055 /* ModelsTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -274,6 +280,7 @@
 				A10000010000000000000022 /* LiveSubtitleView.swift in Sources */,
 				A10000100000000000000040 /* HLSAudioStream.swift in Sources */,
 				A10000100000000000000050 /* StationCatalog.swift in Sources */,
+				A10000100000000000000052 /* StationInfoView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -289,6 +296,7 @@
 				A20000100000000000000050 /* StationCatalog.swift in Sources */,
 				A20000100000000000000054 /* SubscriptionStoreTests.swift in Sources */,
 				A20000100000000000000003 /* SubscriptionStore.swift in Sources */,
+				A20000100000000000000055 /* ModelsTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
