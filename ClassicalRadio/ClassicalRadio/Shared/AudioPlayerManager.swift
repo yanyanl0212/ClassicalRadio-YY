@@ -1070,6 +1070,15 @@ final class AudioPlayerManager: ObservableObject {
         // 新曲目一到，立刻替换当前曲目并写入独立的曲目历史（对相邻重复曲目做去重）
         currentTrackTitle = cleaned
 
+        // Between tracks, some stations send their own name and website.
+        if TrackTitleParts(cleaned).artist != expectedItem.title {
+            TrackHistoryStore.shared.add(
+                title: cleaned,
+                stationID: expectedItem.subscriptionID,
+                stationName: expectedItem.title
+            )
+        }
+
         if let last = trackHistory.first,
            last.title.caseInsensitiveCompare(cleaned) == .orderedSame,
            last.stationName == expectedItem.title {
@@ -1078,7 +1087,11 @@ final class AudioPlayerManager: ObservableObject {
         }
 
         trackHistory.insert(
-            TrackHistoryEntry(title: cleaned, stationName: expectedItem.title, timestamp: Date()),
+            TrackHistoryEntry(
+                title: cleaned,
+                stationID: expectedItem.subscriptionID,
+                stationName: expectedItem.title
+            ),
             at: 0
         )
         if trackHistory.count > 100 {

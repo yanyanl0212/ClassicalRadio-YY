@@ -3,6 +3,7 @@ import SwiftUI
 /// 「我的」页里的一行，点开是它自己的页面。要加新功能，在这里加一项。
 enum MineSection: CaseIterable, Identifiable {
     case tracks
+    case history
     case episodes
     case downloads
     case recordings
@@ -13,6 +14,8 @@ enum MineSection: CaseIterable, Identifiable {
         switch self {
         case .tracks:
             return "收藏曲目"
+        case .history:
+            return "听过的曲目"
         case .episodes:
             return "收藏单集"
         case .downloads:
@@ -26,6 +29,8 @@ enum MineSection: CaseIterable, Identifiable {
         switch self {
         case .tracks:
             return "music.note.list"
+        case .history:
+            return "clock.arrow.circlepath"
         case .episodes:
             return "heart"
         case .downloads:
@@ -41,6 +46,8 @@ enum MineSection: CaseIterable, Identifiable {
             switch self {
             case .tracks:
                 FavoriteTracksList()
+            case .history:
+                TrackHistoryList(stationID: nil)
             case .episodes:
                 FavoriteEpisodesList()
             case .downloads:
@@ -56,6 +63,7 @@ enum MineSection: CaseIterable, Identifiable {
 
 struct MineView: View {
     @ObservedObject private var favoriteTracks = FavoriteTrackStore.shared
+    @ObservedObject private var history = TrackHistoryStore.shared
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
     @ObservedObject private var downloads = PodcastDownloadStore.shared
     @ObservedObject private var recorder = RadioRecorder.shared
@@ -91,6 +99,8 @@ struct MineView: View {
         switch section {
         case .tracks:
             return favoriteTracks.tracks.isEmpty ? "" : "\(favoriteTracks.tracks.count) 首"
+        case .history:
+            return history.entries.isEmpty ? "" : "\(history.entries.count) 首"
         case .episodes:
             return favoriteEpisodes.episodes.isEmpty ? "" : "\(favoriteEpisodes.episodes.count) 集"
         case .downloads:

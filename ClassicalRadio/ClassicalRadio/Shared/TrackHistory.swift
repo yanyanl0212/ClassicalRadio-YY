@@ -1,0 +1,65 @@
+import Combine
+import Foundation
+
+/// The tracks each station played while the user listened. They stay until the user clears them.
+@MainActor
+final class TrackHistoryStore: ObservableObject {
+    /// For each station. The oldest track goes first.
+    nonisolated static let maxEntriesPerStation = 100
+
+    static let shared = TrackHistoryStore(
+        fileURL: URL.applicationSupportDirectory.appendingPathComponent("TrackHistory.json")
+    )
+
+    /// Newest first, all stations together.
+    @Published private(set) var entries: [TrackHistoryEntry] = []
+
+    private let fileURL: URL
+
+    init(fileURL: URL) {
+        self.fileURL = fileURL
+        if let data = try? Data(contentsOf: fileURL),
+           let decoded = try? JSONDecoder().decode([TrackHistoryEntry].self, from: data) {
+            entries = decoded
+        }
+    }
+
+    func entries(for stationID: UUID) -> [TrackHistoryEntry] {
+        entries.filter { $0.stationID == stationID }
+    }
+
+    func add(title: String, stationID: UUID, stationName: String, at timestamp: Date = Date()) {
+        // A station sends the current title again when the user comes back to it.
+        if let last = entries.first(where: { $0.stationID == stationID }),
+           last.title.caseInsensitiveCompare(title) == .orderedSame {
+            return
+        }
+        entries.insert(
+            TrackHistoryEntry(title: title, stationID: stationID, stationName: stationName, timestamp: timestamp),
+            at: 0
+        )
+        let ofStation = entries.indices.filter { entries[$0].stationID == stationID }
+        if ofStation.count > Self.maxEntriesPerStation, let oldest = ofStation.last {
+            entries.remove(at: oldest)
+        }
+        save()
+    }
+
+    /// Clears one station, or every station when `stationID` is nil.
+    func clear(stationID: UUID? = nil) {
+        if let stationID {
+            entries.removeAll { $0.stationID == stationID }
+        } else {
+            entries = []
+        }
+        save()
+    }
+
+    private func save() {
+        try? FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try? JSONEncoder().encode(entries).write(to: fileURL, options: .atomic)
+    }
+}

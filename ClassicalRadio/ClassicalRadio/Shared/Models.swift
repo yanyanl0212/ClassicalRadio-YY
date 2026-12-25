@@ -210,20 +210,23 @@ enum SleepTimerOption: Int, CaseIterable, Identifiable {
     }
 }
 
-struct TrackHistoryEntry: Identifiable, Equatable {
+struct TrackHistoryEntry: Identifiable, Codable, Equatable {
     let id: UUID
     let title: String
+    let stationID: UUID
     let stationName: String
     let timestamp: Date
 
     init(
         id: UUID = UUID(),
         title: String,
+        stationID: UUID,
         stationName: String,
         timestamp: Date = Date()
     ) {
         self.id = id
         self.title = title
+        self.stationID = stationID
         self.stationName = stationName
         self.timestamp = timestamp
     }
