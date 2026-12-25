@@ -46,6 +46,7 @@ struct PodcastEpisodesView: View {
         .navigationTitle(subscription.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .tabBar)
         #endif
         .toolbar {
             ToolbarItem(placement: .automatic) {
