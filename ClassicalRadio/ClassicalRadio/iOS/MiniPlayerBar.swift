@@ -339,12 +339,14 @@ struct MiniPlayerBar: View {
     private func secondaryControls(for item: PlaybackItem) -> some View {
         HStack {
             subtitleButton(for: item)
+                .frame(width: 60)
 
             Spacer()
 
             // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
             AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
                 .frame(width: 24, height: 24)
+                .frame(width: 60)
         }
     }
 
@@ -441,42 +443,45 @@ struct MiniPlayerBar: View {
     private func stationHeader(for item: PlaybackItem) -> some View {
         let isInfoOpen = expandedLivePanel == .info
 
-        return HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 2) {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.22)) {
-                        expandedLivePanel = isInfoOpen ? nil : .info
-                    }
-                } label: {
-                    HStack(spacing: 6) {
-                        liveBadge
-                        Text(verbatim: item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Image(systemName: "chevron.right")
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .rotationEffect(.degrees(isInfoOpen ? 90 : 0))
-                        Spacer(minLength: 0)
-                    }
-                    .contentShape(Rectangle())
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.easeInOut(duration: 0.22)) {
+                    expandedLivePanel = isInfoOpen ? nil : .info
                 }
-                .buttonStyle(.plain)
-                .accessibilityHint("展开或收起电台简介")
+            } label: {
+                HStack(spacing: 6) {
+                    liveBadge
+                    Text(verbatim: item.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(1)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .rotationEffect(.degrees(isInfoOpen ? 90 : 0))
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("展开或收起电台简介")
 
+            // The heart saves the track, so it sits on the track's line.
+            HStack(spacing: 0) {
                 trackLine(for: item)
-            }
+                    .frame(maxWidth: .infinity, alignment: .leading)
 
-            if let track = currentTrack(for: item) {
-                let isSaved = favorites.isFavorited(rawTitle: track, stationName: item.title)
-                heartButton(isSaved: isSaved, label: isSaved ? "取消收藏当前曲目" : "收藏当前曲目") {
-                    favorites.toggleFavorite(rawTitle: track, stationName: item.title)
+                if let track = currentTrack(for: item) {
+                    let isSaved = favorites.isFavorited(rawTitle: track, stationName: item.title)
+                    heartButton(isSaved: isSaved, label: isSaved ? "取消收藏当前曲目" : "收藏当前曲目") {
+                        favorites.toggleFavorite(rawTitle: track, stationName: item.title)
+                    }
+                    // Easier to hit than the line is tall.
+                    .padding(.vertical, -7)
                 }
             }
+            .frame(minHeight: 30)
         }
-        // Same height with and without the heart.
-        .frame(minHeight: 44)
     }
 
     @ViewBuilder
@@ -606,7 +611,8 @@ struct MiniPlayerBar: View {
             Image(systemName: isSaved ? "heart.fill" : "heart")
                 .font(.system(size: 20))
                 .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
-                .frame(width: 44, height: 44)
+                // As wide as the buttons below it, so they line up.
+                .frame(width: 60, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -709,18 +715,17 @@ struct AudioRoutePickerButton: UIViewRepresentable {
     }
 }
 
-/// 原地展开的曲目详情：全名、去 Apple Music、复制
+/// 原地展开的曲目详情：全名、复制、去 Apple Music
 private struct InlineTrackCard: View {
     let rawTitle: String
 
     @Environment(\.openURL) private var openURL
     @State private var isOpeningAppleMusic = false
     @State private var isCopied = false
-
     var body: some View {
         let track = TrackTitleParts(rawTitle)
 
-        VStack(alignment: .leading, spacing: 9) {
+        HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: track.title)
                     .font(.subheadline.weight(.semibold))
@@ -732,29 +737,33 @@ private struct InlineTrackCard: View {
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-            HStack(spacing: 8) {
-                chip("Apple Music", systemImage: "arrow.up.right.square", action: openInAppleMusic)
-                    .disabled(isOpeningAppleMusic)
-                    .opacity(isOpeningAppleMusic ? 0.5 : 1)
-                chip(isCopied ? "已复制" : "复制", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
+            // Apple Music does not find every track. The name is then needed for a search by hand.
+            Button(action: copy) {
+                Image(systemName: isCopied ? "checkmark" : "doc.on.doc")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    .frame(width: 32, height: 32)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(isCopied ? "已复制" : "复制曲名")
+
+            Button(action: openInAppleMusic) {
+                Label("Apple Music", systemImage: "arrow.up.right.square")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(AppTheme.utilitySlate)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(Capsule().fill(AppTheme.surfaceBackground))
+            }
+            .buttonStyle(.plain)
+            .disabled(isOpeningAppleMusic)
+            .opacity(isOpeningAppleMusic ? 0.5 : 1)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(12)
         .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.utilitySoftBackground))
-    }
-
-    private func chip(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .font(.caption.weight(.medium))
-                .foregroundStyle(AppTheme.utilitySlate)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(Capsule().fill(AppTheme.surfaceBackground))
-        }
-        .buttonStyle(.plain)
     }
 
     private func openInAppleMusic() {
