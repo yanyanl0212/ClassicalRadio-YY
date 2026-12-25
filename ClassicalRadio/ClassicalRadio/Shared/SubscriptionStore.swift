@@ -94,6 +94,24 @@ final class SubscriptionStore: ObservableObject {
         save()
     }
 
+    /// Adds the stations and podcasts of a backup that are not here yet, matched by address.
+    /// `ids` tells which ID here each backup entry has, because built-in stations get a new ID on every install.
+    func restore(_ backup: [Subscription]) -> (added: [Subscription], ids: [UUID: UUID]) {
+        var added: [Subscription] = []
+        var ids: [UUID: UUID] = [:]
+        for item in backup {
+            if let existing = subscriptions.first(where: { $0.type == item.type && $0.urlString == item.urlString }) {
+                ids[item.id] = existing.id
+            } else {
+                subscriptions.append(item)
+                added.append(item)
+                ids[item.id] = item.id
+            }
+        }
+        save()
+        return (added, ids)
+    }
+
     func toggleStar(_ subscription: Subscription) {
         guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else { return }
         subscriptions[index].starredAt = subscriptions[index].starredAt == nil ? Date() : nil

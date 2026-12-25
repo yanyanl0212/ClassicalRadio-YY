@@ -52,6 +52,16 @@ final class FavoriteEpisodeStore: ObservableObject {
         save()
     }
 
+    /// Adds the episodes of a backup that are not saved yet. Returns how many were added.
+    @discardableResult
+    func restore(_ backup: [FavoriteEpisode]) -> Int {
+        let missing = backup.filter { !isFavorited(subscriptionID: $0.subscriptionID, episodeID: $0.episode.id) }
+        episodes.append(contentsOf: missing)
+        episodes.sort { $0.savedAt > $1.savedAt }
+        save()
+        return missing.count
+    }
+
     func delete(at offsets: IndexSet) {
         for index in offsets.sorted(by: >) {
             episodes.remove(at: index)

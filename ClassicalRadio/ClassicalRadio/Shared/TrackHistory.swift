@@ -45,6 +45,24 @@ final class TrackHistoryStore: ObservableObject {
         save()
     }
 
+    /// Adds the tracks of a backup that are not here yet. Returns how many were added.
+    @discardableResult
+    func restore(_ backup: [TrackHistoryEntry]) -> Int {
+        let known = Set(entries.map(\.id))
+        let missing = backup.filter { !known.contains($0.id) }
+        var perStation: [UUID: Int] = [:]
+        let merged = (entries + missing)
+            .sorted { $0.timestamp > $1.timestamp }
+            .filter { entry in
+                perStation[entry.stationID, default: 0] += 1
+                return perStation[entry.stationID, default: 0] <= Self.maxEntriesPerStation
+            }
+        let kept = Set(merged.map(\.id))
+        entries = merged
+        save()
+        return missing.filter { kept.contains($0.id) }.count
+    }
+
     /// Clears one station, or every station when `stationID` is nil.
     func clear(stationID: UUID? = nil) {
         if let stationID {

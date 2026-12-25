@@ -441,6 +441,22 @@ final class AudioPlayerManager: ObservableObject {
         savePodcastHistory()
     }
 
+    /// Adds the queued and heard episodes of a backup that are not here yet. Returns how many heard ones were added.
+    @discardableResult
+    func restore(queue: [QueuedPodcastEpisode], history: [PodcastPlayHistoryEntry]) -> Int {
+        let queued = Set(podcastQueue.map(\.uniqueEpisodeKey))
+        podcastQueue.append(contentsOf: queue.filter { !queued.contains($0.uniqueEpisodeKey) })
+        savePodcastQueue()
+
+        let heard = Set(podcastPlayHistory.map(\.uniqueEpisodeKey))
+        let missing = history.filter { !heard.contains($0.uniqueEpisodeKey) }
+        podcastPlayHistory.append(contentsOf: missing)
+        podcastPlayHistory.sort { $0.playedAt > $1.playedAt }
+        savePodcastHistory()
+        updateRemoteCommandAvailability()
+        return missing.count
+    }
+
     func clearPodcastHistory() {
         podcastPlayHistory.removeAll()
         savePodcastHistory()

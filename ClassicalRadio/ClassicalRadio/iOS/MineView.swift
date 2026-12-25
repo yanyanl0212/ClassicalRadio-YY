@@ -8,6 +8,7 @@ enum MineSection: Identifiable {
     case podcastHistory
     case downloads
     case recordings
+    case about
 
     var id: Self { self }
 
@@ -25,6 +26,8 @@ enum MineSection: Identifiable {
             return "缓存播客"
         case .recordings:
             return "电台录音"
+        case .about:
+            return "关于和反馈"
         }
     }
 
@@ -42,6 +45,8 @@ enum MineSection: Identifiable {
             return "arrow.down.circle"
         case .recordings:
             return "waveform"
+        case .about:
+            return "info.circle"
         }
     }
 
@@ -61,6 +66,8 @@ enum MineSection: Identifiable {
                 DownloadedEpisodesList()
             case .recordings:
                 RecordingsList()
+            case .about:
+                AboutView()
             }
         }
         .navigationTitle(title)
@@ -118,6 +125,12 @@ struct MineView: View {
                     }
                 }
             }
+
+            Section {
+                NavigationLink(value: MineSection.about) {
+                    row(for: .about)
+                }
+            }
         }
         .listStyle(.insetGrouped)
         .contentMargins(.top, 8, for: .scrollContent)
@@ -169,6 +182,8 @@ struct MineView: View {
         case .recordings:
             return recorder.recordings.isEmpty
                 ? "" : "\(recorder.recordings.count) 段 · \(PodcastDownloadStore.sizeText(recorder.totalBytes))"
+        case .about:
+            return ""
         }
     }
 }

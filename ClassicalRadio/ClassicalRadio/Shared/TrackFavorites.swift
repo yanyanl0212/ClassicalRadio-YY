@@ -594,6 +594,16 @@ final class FavoriteTrackStore: ObservableObject {
         }
     }
 
+    /// Adds the tracks of a backup that are not saved yet. Returns how many were added.
+    @discardableResult
+    func restore(_ backup: [FavoriteTrack]) -> Int {
+        let missing = backup.filter { existingTrack(rawTitle: $0.rawTitle, stationName: $0.stationName) == nil }
+        tracks.append(contentsOf: missing)
+        tracks.sort { $0.savedAt > $1.savedAt }
+        save()
+        return missing.count
+    }
+
     func isFavorited(rawTitle: String?, stationName: String?) -> Bool {
         guard let rawTitle, !rawTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
               let stationName else { return false }
