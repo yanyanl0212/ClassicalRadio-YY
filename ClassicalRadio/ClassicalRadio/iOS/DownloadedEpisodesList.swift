@@ -8,7 +8,7 @@ struct DownloadedEpisodesList: View {
 
     var body: some View {
         Group {
-            if downloads.episodes.isEmpty {
+            if downloads.episodes.isEmpty && downloads.downloading.isEmpty {
                 ContentUnavailableView {
                     Label("还没有缓存的播客", systemImage: "arrow.down.circle")
                 } description: {
@@ -16,6 +16,14 @@ struct DownloadedEpisodesList: View {
                 }
             } else {
                 List {
+                    if !downloads.downloading.isEmpty {
+                        Section("正在下载") {
+                            ForEach(downloads.downloading) { entry in
+                                downloadingRow(for: entry)
+                            }
+                        }
+                    }
+
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
@@ -27,6 +35,7 @@ struct DownloadedEpisodesList: View {
                                 }
                                 .font(.subheadline)
                                 .buttonStyle(.borderless)
+                                .disabled(downloads.episodes.isEmpty)
                             }
                             ProgressView(value: min(1, Double(downloads.totalBytes) / Double(downloads.limitBytes)))
                                 .tint(AppTheme.utilitySlate)
@@ -51,6 +60,7 @@ struct DownloadedEpisodesList: View {
         .onAppear {
             downloads.refresh()
         }
+        .showsDownloadErrors()
         .alert("清空缓存的播客？", isPresented: $isConfirmingDeleteAll) {
             Button("取消", role: .cancel) {}
             Button("清空", role: .destructive) {
@@ -59,6 +69,29 @@ struct DownloadedEpisodesList: View {
         } message: {
             Text("收藏和播放进度会保留，要听时可以重新下载。")
         }
+    }
+
+    private func downloadingRow(for entry: DownloadedEpisode) -> some View {
+        let progress = downloads.progress[entry.id] ?? 0
+
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(verbatim: entry.episode.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(2)
+                Text(verbatim: "\(entry.podcastName) · \(Int(progress * 100))%")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            CancelDownloadButton(progress: progress) {
+                downloads.cancelDownload(of: entry.episode)
+            }
+        }
+        .padding(.vertical, 4)
     }
 
     private func row(for entry: DownloadedEpisode) -> some View {
@@ -79,6 +112,54 @@ struct DownloadedEpisodesList: View {
         ) {
             player.playDownload(entry)
         }
+    }
+}
+
+/// 下载进度圈，点一下取消
+struct CancelDownloadButton: View {
+    let progress: Double
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            ZStack {
+                Circle().stroke(AppTheme.utilitySoftBackground, lineWidth: 3)
+                Circle()
+                    .trim(from: 0, to: progress)
+                    .stroke(AppTheme.utilitySlate, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                Image(systemName: "stop.fill")
+                    .font(.system(size: 8))
+                    .foregroundStyle(AppTheme.utilitySlate)
+            }
+            .frame(width: 24, height: 24)
+            .frame(width: 28, height: 28)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("取消下载")
+    }
+}
+
+extension View {
+    func showsDownloadErrors() -> some View {
+        modifier(DownloadErrorAlert())
+    }
+}
+
+private struct DownloadErrorAlert: ViewModifier {
+    @ObservedObject private var downloads = PodcastDownloadStore.shared
+
+    func body(content: Content) -> some View {
+        content
+            .alert("下载失败", isPresented: Binding(
+                get: { downloads.errorMessage != nil },
+                set: { if !$0 { downloads.errorMessage = nil } }
+            )) {
+                Button("好", role: .cancel) {}
+            } message: {
+                Text(downloads.errorMessage ?? "")
+            }
     }
 }
 

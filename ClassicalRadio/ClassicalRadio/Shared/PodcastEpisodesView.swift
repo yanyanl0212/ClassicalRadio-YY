@@ -104,25 +104,9 @@ struct PodcastEpisodesView: View {
     @ViewBuilder
     private func downloadButton(for episode: Episode) -> some View {
         if let progress = downloads.progress[episode.audioURL] {
-            Button {
+            CancelDownloadButton(progress: progress) {
                 downloads.cancelDownload(of: episode)
-            } label: {
-                ZStack {
-                    Circle().stroke(AppTheme.utilitySoftBackground, lineWidth: 3)
-                    Circle()
-                        .trim(from: 0, to: progress)
-                        .stroke(AppTheme.utilitySlate, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
-                    Image(systemName: "stop.fill")
-                        .font(.system(size: 8))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .frame(width: 24, height: 24)
-                .frame(width: 28, height: 28)
-                .contentShape(Circle())
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("取消下载")
         } else {
             let isDownloaded = downloads.isDownloaded(episode)
             Button {
@@ -318,14 +302,7 @@ struct PodcastEpisodesView: View {
             #endif
         }
         #if os(iOS)
-        .alert("下载失败", isPresented: Binding(
-            get: { downloads.errorMessage != nil },
-            set: { if !$0 { downloads.errorMessage = nil } }
-        )) {
-            Button("好", role: .cancel) {}
-        } message: {
-            Text(downloads.errorMessage ?? "")
-        }
+        .showsDownloadErrors()
         .confirmsDeletion(of: $pendingDeletion) { subscription in
             store.delete(subscription)
             dismiss()

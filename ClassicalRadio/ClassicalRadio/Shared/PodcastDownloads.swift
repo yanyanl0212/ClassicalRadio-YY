@@ -18,6 +18,8 @@ final class PodcastDownloadStore: ObservableObject {
 
     @Published private(set) var episodes: [DownloadedEpisode] = []
     @Published private(set) var totalBytes = 0
+    /// Downloads in progress, oldest first.
+    @Published private(set) var downloading: [DownloadedEpisode] = []
     /// From 0 to 1, by audio URL. Holds only the downloads in progress.
     @Published private(set) var progress: [URL: Double] = [:]
     @Published var errorMessage: String?
@@ -49,6 +51,7 @@ final class PodcastDownloadStore: ObservableObject {
         let url = entry.id
         guard sessions[url] == nil, !isDownloaded(entry.episode) else { return }
         progress[url] = 0
+        downloading.append(entry)
 
         let delegate = PodcastDownloadDelegate(
             onProgress: { [weak self] fraction in
@@ -122,6 +125,7 @@ final class PodcastDownloadStore: ObservableObject {
     private func finish(_ url: URL) {
         sessions.removeValue(forKey: url)?.finishTasksAndInvalidate()
         progress[url] = nil
+        downloading.removeAll { $0.id == url }
     }
 }
 

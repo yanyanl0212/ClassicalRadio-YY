@@ -50,6 +50,18 @@ final class PodcastDownloadStoreTests: XCTestCase {
         XCTAssertEqual(store.totalBytes, 0)
     }
 
+    func testPodcastDownloadStore_Download_ListedUntilCancelled() {
+        let store = PodcastDownloadStore(cache: cache)
+        store.download(makeEntry(1))
+        store.download(makeEntry(1))
+        XCTAssertEqual(store.downloading.map(\.episode.id), ["1"])
+
+        store.cancelDownload(of: makeEntry(1).episode)
+
+        XCTAssertTrue(store.downloading.isEmpty)
+        XCTAssertTrue(store.progress.isEmpty)
+    }
+
     private func add(_ number: Int, bytes: Int, to store: PodcastDownloadStore) throws {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try Data(count: bytes).write(to: file)

@@ -94,6 +94,9 @@ struct MineView: View {
         case .episodes:
             return favoriteEpisodes.episodes.isEmpty ? "" : "\(favoriteEpisodes.episodes.count) 集"
         case .downloads:
+            if !downloads.downloading.isEmpty {
+                return "正在下载 \(downloads.downloading.count) 集"
+            }
             return downloads.episodes.isEmpty
                 ? "" : "\(downloads.episodes.count) 集 · \(PodcastDownloadStore.sizeText(downloads.totalBytes))"
         case .recordings:
