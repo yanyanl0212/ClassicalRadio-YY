@@ -172,14 +172,17 @@ struct MiniPlayerBar: View {
                     ExpandingPanel(isExpanded: expandedLivePanel == .info) {
                         inlineStationInfoCard(for: item)
                     }
-                    ExpandingPanel(isExpanded: expandedLivePanel == .track) {
-                        nowPlayingCard(for: item)
+                    if let track = currentTrack(for: item) {
+                        ExpandingPanel(isExpanded: expandedLivePanel == .track) {
+                            InlineTrackCard(rawTitle: track)
+                        }
                     }
                 }
             } else {
                 VStack(spacing: 0) {
                     HStack(spacing: 8) {
                         episodeHeader(for: item)
+                        speedMenu
                         episodeHeartButton(for: item)
                     }
                     if item.episodeID != nil {
@@ -221,88 +224,123 @@ struct MiniPlayerBar: View {
                 }
             }
 
-            if item.isLive {
-                ZStack {
-                    secondaryControls(for: item)
-                    playPauseButton
+            playbackControls(for: item)
+            secondaryControls(for: item)
+        }
+    }
+
+    /// 电台与播客同一套位置：左边列表，中间播放，右边录音或下一集
+    private func playbackControls(for item: PlaybackItem) -> some View {
+        ZStack {
+            HStack {
+                if item.isLive {
+                    Button {
+                        showingTracksSheet = true
+                    } label: {
+                        controlLabel("曲目列表") {
+                            Image(systemName: "list.number")
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    Spacer()
+
+                    recordButton(for: item)
+                } else {
+                    queueButton
+
+                    Spacer()
+
+                    nextEpisodeButton
                 }
-                .padding(.top, 4)
-            } else {
-                podcastPlaybackControls
-                secondaryControls(for: item)
+            }
+
+            HStack(spacing: 14) {
+                if !item.isLive {
+                    skipButton(by: -15, systemImage: "gobackward.15", label: "快退 15 秒")
+                }
+                playPauseButton
+                if !item.isLive {
+                    skipButton(by: 15, systemImage: "goforward.15", label: "快进 15 秒")
+                }
             }
         }
     }
 
-    private var podcastPlaybackControls: some View {
-        let nextEpisode = player.podcastQueue.first
+    private func controlLabel(_ title: String, @ViewBuilder icon: () -> some View) -> some View {
+        VStack(spacing: 3) {
+            icon()
+                .font(.system(size: 19, weight: .medium))
+                .frame(height: 24)
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+        }
+        .foregroundStyle(AppTheme.utilitySlate)
+        .frame(width: 60, height: 50)
+        .contentShape(Rectangle())
+    }
 
-        return HStack(spacing: 0) {
-            speedMenu
+    private var queueButton: some View {
+        let count = player.podcastQueue.count
 
-            Spacer()
-
-            Button {
-                player.skip(by: -15)
-            } label: {
-                Image(systemName: "gobackward.15")
-                    .font(.system(size: 22))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
+        return Button {
+            showingPodcastQueueSheet = true
+        } label: {
+            controlLabel("播放列表") {
+                Image(systemName: "list.number")
+                    .overlay(alignment: .topTrailing) {
+                        if count > 0 {
+                            Text("\(count)")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(AppTheme.miniPlayerBackground)
+                                .padding(.horizontal, 4)
+                                .frame(minWidth: 15, minHeight: 15)
+                                .background(Capsule().fill(AppTheme.utilitySlate))
+                                .fixedSize()
+                                .offset(x: 11, y: -6)
+                        }
+                    }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("快退 15 秒")
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(count > 0 ? "播放列表，\(count) 集" : "播放列表")
+    }
 
-            Spacer()
+    private var nextEpisodeButton: some View {
+        let hasNext = !player.podcastQueue.isEmpty
 
-            playPauseButton
-
-            Spacer()
-
-            Button {
-                player.skip(by: 15)
-            } label: {
-                Image(systemName: "goforward.15")
-                    .font(.system(size: 22))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("快进 15 秒")
-
-            Spacer()
-
-            Button {
-                _ = player.playNextInQueue()
-            } label: {
+        return Button {
+            _ = player.playNextInQueue()
+        } label: {
+            controlLabel("下一集") {
                 Image(systemName: "forward.end.fill")
-                    .font(.system(size: 18))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .opacity(nextEpisode == nil ? 0.35 : 1)
-                    .frame(width: 52, height: 44)
-                    .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            .disabled(nextEpisode == nil)
-            .accessibilityLabel("播放下一集")
+            .opacity(hasNext ? 1 : 0.35)
         }
+        .buttonStyle(.plain)
+        .disabled(!hasNext)
     }
 
-    /// 字幕、播放列表、投屏
+    private func skipButton(by seconds: Double, systemImage: String, label: String) -> some View {
+        Button {
+            player.skip(by: seconds)
+        } label: {
+            Image(systemName: systemImage)
+                .font(.system(size: 22))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    /// 字幕、投屏，电台与播客一样
     private func secondaryControls(for item: PlaybackItem) -> some View {
         HStack {
             subtitleButton(for: item)
 
             Spacer()
-
-            if !item.isLive {
-                PodcastQueueToolbarButton {
-                    showingPodcastQueueSheet = true
-                }
-                .padding(.trailing, 8)
-            }
 
             // 系统音频投送（AirPlay / 音频输出设备选择，统一深海蓝灰 #2B3A55）
             AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
@@ -382,10 +420,10 @@ struct MiniPlayerBar: View {
             Text(formattedSpeed(player.playbackRate))
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.utilitySlate)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 3)
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1))
-                .frame(width: 52, height: 44)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 5)
+                .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
         }
         .accessibilityLabel("播放倍速")
@@ -402,88 +440,121 @@ struct MiniPlayerBar: View {
 
     private func stationHeader(for item: PlaybackItem) -> some View {
         let isInfoOpen = expandedLivePanel == .info
-        let isTrackOpen = expandedLivePanel == .track
 
         return HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 2) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.22)) {
+                        expandedLivePanel = isInfoOpen ? nil : .info
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        liveBadge
+                        Text(verbatim: item.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineLimit(1)
+                        Image(systemName: "chevron.right")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(AppTheme.textSecondary)
+                            .rotationEffect(.degrees(isInfoOpen ? 90 : 0))
+                        Spacer(minLength: 0)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("展开或收起电台简介")
+
+                trackLine(for: item)
+            }
+
+            if let track = currentTrack(for: item) {
+                let isSaved = favorites.isFavorited(rawTitle: track, stationName: item.title)
+                heartButton(isSaved: isSaved, label: isSaved ? "取消收藏当前曲目" : "收藏当前曲目") {
+                    favorites.toggleFavorite(rawTitle: track, stationName: item.title)
+                }
+            }
+        }
+        // Same height with and without the heart.
+        .frame(minHeight: 44)
+    }
+
+    @ViewBuilder
+    private func trackLine(for item: PlaybackItem) -> some View {
+        if let error = player.errorMessage {
+            Text(error)
+                .font(.caption)
+                .foregroundStyle(AppTheme.destructive)
+                .lineLimit(2)
+        } else if let rawTitle = currentTrack(for: item) {
+            let track = TrackTitleParts(rawTitle)
+            let isOpen = expandedLivePanel == .track
             Button {
                 withAnimation(.easeInOut(duration: 0.22)) {
-                    expandedLivePanel = isInfoOpen ? nil : .info
+                    expandedLivePanel = isOpen ? nil : .track
                 }
             } label: {
-                HStack(spacing: 6) {
-                    liveBadge
-                    Text(verbatim: item.title)
-                        .font(.caption.weight(.semibold))
+                HStack(spacing: 5) {
+                    Image(systemName: "music.note")
+                        .font(.system(size: 11, weight: .semibold))
+                    Text(verbatim: [track.title, track.artist].compactMap { $0 }.joined(separator: " · "))
+                        .font(.caption)
                         .lineLimit(1)
                     Image(systemName: "chevron.right")
-                        .font(.caption2.weight(.semibold))
-                        .rotationEffect(.degrees(isInfoOpen ? 90 : 0))
+                        .font(.system(size: 9, weight: .semibold))
+                        .rotationEffect(.degrees(isOpen ? 90 : 0))
                     Spacer(minLength: 0)
                 }
                 .foregroundStyle(AppTheme.textSecondary)
-                .frame(minHeight: 28)
+                .frame(minHeight: 24)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityHint("展开或收起电台简介")
-
-            recordButton(for: item)
-
-            Button {
-                withAnimation(.easeInOut(duration: 0.22)) {
-                    expandedLivePanel = isTrackOpen ? nil : .track
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: "music.note")
-                        .font(.system(size: 11, weight: .semibold))
-                    Text("曲目")
-                        .font(.caption2.weight(.semibold))
-                }
-                .padding(.horizontal, 9)
-                .padding(.vertical, 5)
-                .background(
-                    Capsule().fill(isTrackOpen ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
-                )
-                .foregroundStyle(isTrackOpen ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
-                // Keeps the label on the button while the bar grows.
-                .geometryGroup()
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("曲目")
+            .accessibilityHint("展开或收起曲目详情")
+        } else {
+            Text(player.isBuffering ? "正在缓冲…" : "正在直播 · 暂时没有曲目信息")
+                .font(.caption)
+                .foregroundStyle(AppTheme.textSecondary)
+                .frame(minHeight: 24)
         }
     }
 
-    private func recordButton(for item: PlaybackItem) -> some View {
-        let isRecording = recorder.startedAt != nil
+    private func currentTrack(for item: PlaybackItem) -> String? {
+        // Between tracks, some stations send their own name and website.
+        guard let rawTitle = player.currentTrackTitle, TrackTitleParts(rawTitle).artist != item.title else { return nil }
+        return rawTitle
+    }
 
-        return Button {
-            if isRecording {
+    private func recordButton(for item: PlaybackItem) -> some View {
+        Button {
+            if recorder.startedAt != nil {
                 recorder.stop()
             } else {
                 recorder.start(stationID: item.subscriptionID, stationName: item.title, url: item.url)
             }
         } label: {
-            HStack(spacing: 4) {
-                Image(systemName: isRecording ? "stop.fill" : "record.circle")
-                    .font(.system(size: 11, weight: .semibold))
-                if let startedAt = recorder.startedAt {
+            if let startedAt = recorder.startedAt {
+                VStack(spacing: 3) {
+                    Image(systemName: "stop.circle.fill")
+                        .font(.system(size: 22, weight: .medium))
+                        .frame(height: 24)
                     Text(startedAt, style: .timer)
-                        .font(.caption2.weight(.semibold).monospacedDigit())
-                } else {
-                    Text("录音")
-                        .font(.caption2.weight(.semibold))
+                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
+                        .multilineTextAlignment(.center)
                 }
+                .foregroundStyle(AppTheme.liveBadge)
+                .frame(width: 60, height: 50)
+                .contentShape(Rectangle())
+            } else {
+                controlLabel("录音") {
+                    Image(systemName: "record.circle")
+                }
+                .opacity(player.isPlaying ? 1 : 0.35)
             }
-            .fixedSize()
-            .padding(.horizontal, 9)
-            .padding(.vertical, 5)
-            .background(Capsule().fill(isRecording ? AppTheme.liveBadge : AppTheme.utilitySoftBackground))
-            .foregroundStyle(isRecording ? Color.white : AppTheme.utilitySlate)
         }
         .buttonStyle(.plain)
-        .disabled(!isRecording && !player.isPlaying)
-        .accessibilityLabel(isRecording ? "停止录音" : "录音")
+        .disabled(recorder.startedAt == nil && !player.isPlaying)
+        .accessibilityLabel(recorder.startedAt == nil ? "录音" : "停止录音")
     }
 
     private func inlineStationInfoCard(for item: PlaybackItem) -> some View {
@@ -528,70 +599,6 @@ struct MiniPlayerBar: View {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(AppTheme.utilitySoftBackground)
         )
-    }
-
-    @ViewBuilder
-    private func nowPlayingCard(for item: PlaybackItem) -> some View {
-        if let error = player.errorMessage {
-            nowPlayingRow(title: "播放出错", detail: error, isTrack: false)
-        } else if player.isBuffering {
-            nowPlayingRow(title: "正在缓冲…", detail: nil, isTrack: false)
-        } else if let rawTitle = player.currentTrackTitle,
-                  case let track = TrackTitleParts(rawTitle),
-                  // Between tracks, some stations send their own name and website.
-                  track.artist != item.title {
-            HStack(spacing: 0) {
-                Button {
-                    showingTracksSheet = true
-                } label: {
-                    nowPlayingRow(title: track.title, detail: track.artist, isTrack: true)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("曲目")
-
-                let isSaved = favorites.isFavorited(rawTitle: rawTitle, stationName: item.title)
-                heartButton(isSaved: isSaved, label: isSaved ? "已收藏当前曲目" : "收藏当前曲目") {
-                    favorites.toggleFavorite(rawTitle: rawTitle, stationName: item.title)
-                }
-                .padding(.trailing, 6)
-            }
-            .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.utilitySoftBackground))
-        } else {
-            nowPlayingRow(title: "正在直播", detail: "这个电台暂时没有提供曲名", isTrack: false)
-        }
-    }
-
-    private func nowPlayingRow(title: String, detail: String?, isTrack: Bool) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: "music.note")
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppTheme.miniPlayerBackground)
-                .frame(width: 38, height: 38)
-                .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(isTrack ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.6))
-                )
-
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: title)
-                    .font(isTrack ? .headline : .subheadline.weight(.semibold))
-                    .foregroundStyle(isTrack ? AppTheme.textPrimary : AppTheme.textSecondary)
-                if let detail {
-                    Text(verbatim: detail)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                }
-            }
-            .lineLimit(2)
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .background(
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(isTrack ? Color.clear : AppTheme.neutralChipBackground.opacity(0.55))
-        )
-        .contentShape(Rectangle())
     }
 
     private func heartButton(isSaved: Bool, label: String, action: @escaping () -> Void) -> some View {
@@ -699,6 +706,74 @@ struct AudioRoutePickerButton: UIViewRepresentable {
 
     func updateUIView(_ uiView: AVRoutePickerView, context: Context) {
         uiView.prioritizesVideoDevices = false
+    }
+}
+
+/// 原地展开的曲目详情：全名、去 Apple Music、复制
+private struct InlineTrackCard: View {
+    let rawTitle: String
+
+    @Environment(\.openURL) private var openURL
+    @State private var isOpeningAppleMusic = false
+    @State private var isCopied = false
+
+    var body: some View {
+        let track = TrackTitleParts(rawTitle)
+
+        VStack(alignment: .leading, spacing: 9) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: track.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                if let artist = track.artist {
+                    Text(verbatim: artist)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: 8) {
+                chip("Apple Music", systemImage: "arrow.up.right.square", action: openInAppleMusic)
+                    .disabled(isOpeningAppleMusic)
+                    .opacity(isOpeningAppleMusic ? 0.5 : 1)
+                chip(isCopied ? "已复制" : "复制", systemImage: isCopied ? "checkmark" : "doc.on.doc", action: copy)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(AppTheme.utilitySoftBackground))
+    }
+
+    private func chip(_ title: String, systemImage: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(Capsule().fill(AppTheme.surfaceBackground))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func openInAppleMusic() {
+        isOpeningAppleMusic = true
+        Task {
+            let url = await FavoriteTrackStore.shared.resolveAppleMusicURLWithoutSaving(rawTitle: rawTitle)
+            isOpeningAppleMusic = false
+            if let url {
+                openURL(url)
+            }
+        }
+    }
+
+    private func copy() {
+        UIPasteboard.general.string = rawTitle
+        isCopied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
+            isCopied = false
+        }
     }
 }
 

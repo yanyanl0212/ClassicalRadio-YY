@@ -626,21 +626,12 @@ struct PodcastQueueToolbarButton: View {
                 Image(systemName: "list.number")
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppTheme.utilitySlate)
-                #if os(iOS)
-                if hasItems {
-                    Text("\(player.podcastQueue.count)")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-                #else
                 Text(hasItems ? "播放列表 (\(player.podcastQueue.count))" : "播放列表")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.utilitySlate)
-                #endif
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
-            #if os(macOS)
             .background(
                 Capsule().fill(
                     hasItems
@@ -648,7 +639,6 @@ struct PodcastQueueToolbarButton: View {
                         : (isHovering ? AppTheme.utilitySoftBackground : Color.clear)
                 )
             )
-            #endif
         }
         .buttonStyle(.plain)
         .tint(AppTheme.utilitySlate)

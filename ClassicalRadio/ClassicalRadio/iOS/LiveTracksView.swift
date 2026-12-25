@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// 电台「曲目」窗口：曲目参考、收藏、Apple Music 跳转与曲目历史
+/// 电台「曲目列表」窗口：曲目参考、收藏、Apple Music 跳转与曲目历史
 struct LiveTracksView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -19,7 +19,7 @@ struct LiveTracksView: View {
     var body: some View {
         NavigationStack {
             tracksContent
-                .navigationTitle("曲目")
+                .navigationTitle("曲目列表")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
