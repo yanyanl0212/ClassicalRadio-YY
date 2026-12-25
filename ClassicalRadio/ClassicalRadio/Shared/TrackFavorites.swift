@@ -580,8 +580,9 @@ final class FavoriteTrackStore: ObservableObject {
     @Published private(set) var processingTrackIDs: Set<UUID> = []
 
     private let storageKey = "classical_radio_favorite_tracks_v1"
+    private var isMatchingPendingTracks = false
 
-    private init() {
+    init() {
         load()
     }
 
@@ -608,7 +609,7 @@ final class FavoriteTrackStore: ObservableObject {
         let item = FavoriteTrack(rawTitle: trimmed, stationName: stationName)
         tracks.insert(item, at: 0)
         save()
-        Task { await matchTrackInBackground(trackID: item.id, useBroadQueryOnly: false) }
+        matchNewTrack(item.id)
         return item
     }
 
@@ -623,12 +624,14 @@ final class FavoriteTrackStore: ObservableObject {
         let item = FavoriteTrack(rawTitle: trimmed, stationName: stationName)
         tracks.insert(item, at: 0)
         save()
-        Task { await matchTrackInBackground(trackID: item.id, useBroadQueryOnly: false) }
+        matchNewTrack(item.id)
         return true
     }
 
     func delete(at offsets: IndexSet) {
-        tracks.remove(atOffsets: offsets)
+        for index in offsets.sorted(by: >) {
+            tracks.remove(at: index)
+        }
         save()
     }
 
@@ -663,9 +666,12 @@ final class FavoriteTrackStore: ObservableObject {
     }
 
     /// 仅在后台执行 Apple Music / iTunes 曲库检索与打分，不弹窗请求写入权限、不自动跳转 App
-    func matchTrackInBackground(trackID: UUID, useBroadQueryOnly: Bool) async {
-        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else { return }
-        guard !processingTrackIDs.contains(trackID) else { return }
+    /// Returns false when the search service could not be reached. The track then stays pending.
+    @discardableResult
+    func matchTrackInBackground(trackID: UUID, useBroadQueryOnly: Bool) async -> Bool {
+        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else { return true }
+        // A new search would drop the record that the track is already in the library.
+        guard !tracks[index].status.isMarked, !processingTrackIDs.contains(trackID) else { return true }
 
         processingTrackIDs.insert(trackID)
         defer { processingTrackIDs.remove(trackID) }
@@ -684,7 +690,14 @@ final class FavoriteTrackStore: ObservableObject {
         var seenURLs = Set<String>()
 
         for q in queries where !q.isEmpty {
-            let fetched = await fetchITunesCandidates(query: q)
+            guard let fetched = await fetchITunesCandidates(query: q) else {
+                updateTrack(id: trackID) { track in
+                    track.status = .pending
+                    track.matchLevel = nil
+                    track.statusNote = "没连上 Apple Music，下次打开这页会自动再查。"
+                }
+                return false
+            }
             for item in fetched {
                 let dedupKey = item.viewURL ?? "\(item.trackName)|\(item.artistName)"
                 if seenURLs.insert(dedupKey).inserted {
@@ -694,13 +707,13 @@ final class FavoriteTrackStore: ObservableObject {
             if let earlyBest = CandidateScorer.selectBest(from: allCandidates, query: parsed),
                earlyBest.level == .exactTrack {
                 _ = applyScoredResult(earlyBest, trackID: trackID, fallbackQuery: activeQuery)
-                return
+                return true
             }
         }
 
         if let best = CandidateScorer.selectBest(from: allCandidates, query: parsed) {
             _ = applyScoredResult(best, trackID: trackID, fallbackQuery: activeQuery)
-            return
+            return true
         }
 
         updateTrack(id: trackID) { track in
@@ -712,17 +725,21 @@ final class FavoriteTrackStore: ObservableObject {
             track.appleMusicURLString = nil
             track.statusNote = useBroadQueryOnly
                 ? "已用简化曲名「\(activeQuery)」重搜，未找到可靠单曲。"
-                : "未找到高置信度单曲匹配结果。"
+                : "Apple Music 里没有找到这首。"
         }
+        return true
     }
 
     /// 供「已收藏曲目」页进入时补跑尚无结果的条目
-    func matchPendingTracksIfNeeded() {
-        let pendingIDs = tracks
-            .filter { $0.status == .pending && $0.matchLevel == nil && !processingTrackIDs.contains($0.id) }
-            .map(\.id)
+    /// One at a time, and stops at the first failure, because the search service limits requests.
+    func matchPendingTracksIfNeeded() async {
+        guard !isMatchingPendingTracks else { return }
+        isMatchingPendingTracks = true
+        defer { isMatchingPendingTracks = false }
+
+        let pendingIDs = tracks.filter { $0.status == .pending && $0.matchLevel == nil }.map(\.id)
         for id in pendingIDs {
-            Task { await matchTrackInBackground(trackID: id, useBroadQueryOnly: false) }
+            guard await matchTrackInBackground(trackID: id, useBroadQueryOnly: false) else { return }
         }
     }
 
@@ -801,6 +818,7 @@ final class FavoriteTrackStore: ObservableObject {
                 )
             }
             guard let best = CandidateScorer.selectBest(from: candidates, query: parsed),
+                  best.level == .exactTrack,
                   let matchedSong = songs.first(where: { $0.url?.absoluteString == best.candidate.viewURL }) else {
                 return AppleMusicWriteResult(success: false, message: "未匹配到足够准确的单曲，请点「打开」手动确认。")
             }
@@ -871,7 +889,7 @@ final class FavoriteTrackStore: ObservableObject {
         var seenURLs = Set<String>()
 
         for q in queries {
-            let fetched = await fetchITunesCandidates(query: q)
+            let fetched = await fetchITunesCandidates(query: q) ?? []
             for item in fetched {
                 let dedupKey = item.viewURL ?? "\(item.trackName)|\(item.artistName)"
                 if seenURLs.insert(dedupKey).inserted {
@@ -945,7 +963,7 @@ final class FavoriteTrackStore: ObservableObject {
         var seenURLs = Set<String>()
 
         for q in queries where !q.isEmpty {
-            let fetched = await fetchITunesCandidates(query: q)
+            let fetched = await fetchITunesCandidates(query: q) ?? []
             for item in fetched {
                 let dedupKey = item.viewURL ?? "\(item.trackName)|\(item.artistName)"
                 if !seenURLs.contains(dedupKey) {
@@ -978,6 +996,12 @@ final class FavoriteTrackStore: ObservableObject {
         }
         let searchURL = tracks.first(where: { $0.id == trackID })?.appleMusicSearchFallbackURL
         return AppleMusicOpenResult(urlToOpen: searchURL, didWriteDirectly: false)
+    }
+
+    private func matchNewTrack(_ trackID: UUID) {
+        #if os(iOS)
+        Task { await matchTrackInBackground(trackID: trackID, useBroadQueryOnly: false) }
+        #endif
     }
 
     private func applyScoredResult(
@@ -1080,7 +1104,8 @@ final class FavoriteTrackStore: ObservableObject {
     }
     #endif
 
-    private func fetchITunesCandidates(query: String) async -> [CatalogCandidate] {
+    /// Nil means the service could not be reached. An empty list means it found nothing.
+    private func fetchITunesCandidates(query: String) async -> [CatalogCandidate]? {
         guard let encoded = query.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed),
               let url = URL(string: "https://itunes.apple.com/search?term=\(encoded)&media=music&entity=song&limit=15") else {
             return []
@@ -1089,11 +1114,11 @@ final class FavoriteTrackStore: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(from: url)
             if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-                return []
+                return nil
             }
             guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let results = json["results"] as? [[String: Any]] else {
-                return []
+                return nil
             }
             return results.compactMap { item in
                 guard let trackName = item["trackName"] as? String else { return nil }
@@ -1105,7 +1130,7 @@ final class FavoriteTrackStore: ObservableObject {
                 )
             }
         } catch {
-            return []
+            return nil
         }
     }
 

@@ -1,36 +1,14 @@
 import SwiftUI
-#if os(iOS)
 import UIKit
-#elseif os(macOS)
-import AppKit
-#endif
 
-struct FavoritesView: View {
+/// 收藏曲目窗口（从「曲目」页打开）
+struct FavoriteTracksView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openURL) private var openURL
-    @ObservedObject private var favorites = FavoriteTrackStore.shared
-
-    @State private var copiedTrackID: UUID?
     @State private var isHoveringCloseButton = false
-    #if os(iOS)
-    @State private var pickerTrack: FavoriteTrack?
-    #endif
 
     var body: some View {
-        #if os(macOS)
-        VStack(spacing: 0) {
-            macSheetHeader
-            Divider()
-            favoritesContent
-        }
-        .frame(minWidth: 500, minHeight: 560)
-        .tint(AppTheme.utilitySlate)
-        .onAppear {
-            favorites.matchPendingTracksIfNeeded()
-        }
-        #else
         NavigationStack {
-            favoritesContent
+            FavoriteTracksList()
                 .navigationTitle("已收藏曲目")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -41,15 +19,8 @@ struct FavoritesView: View {
                         appleMusicBadgeIcon
                     }
                 }
-                .sheet(item: $pickerTrack) { track in
-                    AppleMusicDestinationSheet(track: track)
-                }
         }
         .tint(AppTheme.utilitySlate)
-        .onAppear {
-            favorites.matchPendingTracksIfNeeded()
-        }
-        #endif
     }
 
     private var appleMusicBadgeIcon: some View {
@@ -85,33 +56,28 @@ struct FavoritesView: View {
         }
         .buttonStyle(.plain)
         .onHover { isHoveringCloseButton = $0 }
-        #if os(macOS)
-        .keyboardShortcut(.cancelAction)
-        #endif
         .help("关闭")
         .accessibilityLabel("关闭")
     }
+}
 
-    #if os(macOS)
-    private var macSheetHeader: some View {
-        HStack {
-            nativeCloseButton
+/// 收藏曲目列表，「我的」页和收藏曲目窗口共用
+struct FavoriteTracksList: View {
+    @Environment(\.openURL) private var openURL
+    @ObservedObject private var favorites = FavoriteTrackStore.shared
 
-            Spacer()
+    @State private var copiedTrackID: UUID?
+    @State private var pickerTrack: FavoriteTrack?
 
-            Text("已收藏曲目")
-                .font(.headline)
-                .foregroundStyle(AppTheme.textPrimary)
-                .lineLimit(1)
-
-            Spacer()
-
-            appleMusicBadgeIcon
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+    var body: some View {
+        favoritesContent
+            .sheet(item: $pickerTrack) { track in
+                AppleMusicDestinationSheet(track: track)
+            }
+            .task {
+                await favorites.matchPendingTracksIfNeeded()
+            }
     }
-    #endif
 
     private var favoritesContent: some View {
         Group {
@@ -127,13 +93,13 @@ struct FavoritesView: View {
                         ForEach(favorites.tracks) { track in
                             favoriteRow(for: track)
                                 .contextMenu {
-                                    #if os(iOS)
-                                    Button {
-                                        pickerTrack = track
-                                    } label: {
-                                        Label("加入资料库 / 歌单", systemImage: "plus.circle")
+                                    if track.effectiveMatchLevel == .exactTrack {
+                                        Button {
+                                            pickerTrack = track
+                                        } label: {
+                                            Label("加入资料库 / 歌单", systemImage: "plus.circle")
+                                        }
                                     }
-                                    #endif
 
                                     Button {
                                         openInAppleMusic(track)
@@ -141,10 +107,12 @@ struct FavoritesView: View {
                                         Label("打开", systemImage: "arrow.up.right.square")
                                     }
 
-                                    Button {
-                                        retrySimplifiedSearch(track)
-                                    } label: {
-                                        Label("简化重搜（去掉乐章/副标题）", systemImage: "magnifyingglass")
+                                    if !track.status.isMarked {
+                                        Button {
+                                            retrySimplifiedSearch(track)
+                                        } label: {
+                                            Label("简化重搜（去掉乐章/副标题）", systemImage: "magnifyingglass")
+                                        }
                                     }
 
                                     Button {
@@ -169,11 +137,7 @@ struct FavoritesView: View {
                             .foregroundStyle(AppTheme.textSecondary)
                     }
                 }
-                #if os(iOS)
                 .listStyle(.insetGrouped)
-                #else
-                .listStyle(.inset)
-                #endif
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -182,7 +146,7 @@ struct FavoritesView: View {
     private func favoriteRow(for track: FavoriteTrack) -> some View {
         let isProcessing = favorites.processingTrackIDs.contains(track.id)
         let level = track.effectiveMatchLevel
-        let isPendingInitial = track.status == .pending && track.matchLevel == nil
+        let isPending = track.status == .pending && track.matchLevel == nil
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
@@ -217,7 +181,7 @@ struct FavoritesView: View {
                 matchLevelBadge(for: track, isProcessing: isProcessing)
             }
 
-            if isProcessing || isPendingInitial {
+            if isProcessing {
                 ProgressView()
                     .progressViewStyle(.linear)
                     .tint(AppTheme.utilitySlate)
@@ -250,25 +214,28 @@ struct FavoritesView: View {
             }
 
             HStack(spacing: 8) {
-                if isProcessing || isPendingInitial {
+                if isProcessing {
                     actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: true) {}
+                } else if isPending {
+                    actionChip(title: "手动搜索", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                        openInAppleMusic(track)
+                    }
+                    actionChip(title: "重试", systemImage: "arrow.clockwise", isPrimary: false, isDisabled: false) {
+                        Task { await favorites.matchTrackInBackground(trackID: track.id, useBroadQueryOnly: false) }
+                    }
                 } else if track.status.isMarked {
-                    #if os(iOS)
                     actionChip(title: "已加入", systemImage: "checkmark", isPrimary: false, isDisabled: false) {
                         pickerTrack = track
                     }
-                    #endif
                     actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
                         openInAppleMusic(track)
                     }
                 } else {
                     switch level {
                     case .exactTrack:
-                        #if os(iOS)
                         actionChip(title: "加入资料库 / 歌单", systemImage: "plus", isPrimary: true, isDisabled: false) {
                             pickerTrack = track
                         }
-                        #endif
                         actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
                             openInAppleMusic(track)
                         }
@@ -338,9 +305,12 @@ struct FavoritesView: View {
         let label: String
         let color: Color
 
-        if isProcessing || (track.status == .pending && track.matchLevel == nil) {
+        if isProcessing {
             label = "匹配中"
             color = AppTheme.utilitySlate
+        } else if track.status == .pending && track.matchLevel == nil {
+            label = "待匹配"
+            color = AppTheme.textSecondary
         } else if track.status.isMarked {
             label = "已加入"
             color = AppTheme.statusPositive
@@ -374,12 +344,7 @@ struct FavoritesView: View {
 
     private func copyTrack(_ track: FavoriteTrack) {
         let text = favorites.copyText(for: track)
-        #if os(iOS)
         UIPasteboard.general.string = text
-        #elseif os(macOS)
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(text, forType: .string)
-        #endif
 
         copiedTrackID = track.id
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
@@ -390,7 +355,6 @@ struct FavoritesView: View {
     }
 }
 
-#if os(iOS)
 private struct AppleMusicDestinationSheet: View {
     let track: FavoriteTrack
 
@@ -534,4 +498,3 @@ private struct AppleMusicDestinationSheet: View {
         }
     }
 }
-#endif

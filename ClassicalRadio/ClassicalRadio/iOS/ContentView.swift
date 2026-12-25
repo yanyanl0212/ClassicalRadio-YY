@@ -55,7 +55,7 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showingFavorites) {
-            FavoritesView()
+            FavoriteTracksView()
         }
         .sheet(isPresented: $showingFavoriteEpisodes) {
             FavoriteEpisodesView()

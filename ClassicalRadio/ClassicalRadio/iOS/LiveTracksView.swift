@@ -27,7 +27,7 @@ struct LiveTracksView: View {
                     }
                 }
                 .sheet(isPresented: $showingFavoritesSheet) {
-                    FavoritesView()
+                    FavoriteTracksView()
                 }
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
