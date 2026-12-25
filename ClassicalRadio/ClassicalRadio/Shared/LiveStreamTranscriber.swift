@@ -144,12 +144,13 @@ final class LiveStreamTranscriber: ObservableObject {
 
     private static let defaultLiveDelaySeconds = 10.0
 
-    private static let liveDelaysKey = "live_subtitle_delays_v2"
+    private static let liveDelaysKey = "live_subtitle_delays_v3"
     private static let liveDelayRange = 0.0...25.0
     static let liveDelayStep = 0.5
 
-    /// 仅电台直播：字幕比识别晚多少秒显示。每个电台各记各的，因为播放器落后直播的秒数各台不同
-    @Published private(set) var liveDelaySeconds = defaultLiveDelaySeconds
+    /// 仅电台直播：字幕比识别晚多少秒显示。默认 0：识别出来马上显示，字会比声音早。
+    /// 每个电台各记各的，因为播放器落后直播的秒数各台不同
+    @Published private(set) var liveDelaySeconds = 0.0
 
     var liveDelayText: String {
         String(format: "%.1fs", liveDelaySeconds)
@@ -353,15 +354,7 @@ final class LiveStreamTranscriber: ObservableObject {
         if isLive {
             liveStationSessionID = UUID()
             let delays = UserDefaults.standard.dictionary(forKey: Self.liveDelaysKey) as? [String: Double]
-            if let saved = delays?[url.absoluteString] {
-                liveDelaySeconds = saved
-            } else {
-                // First time on this station. If the player cannot tell yet, nothing is saved and the next start tries again.
-                liveDelaySeconds = Self.defaultLiveDelaySeconds
-                if !isHLSStream(url) {
-                    autoCalibrateLiveDelay()
-                }
-            }
+            liveDelaySeconds = delays?[url.absoluteString] ?? 0
         }
 
         isActive = true

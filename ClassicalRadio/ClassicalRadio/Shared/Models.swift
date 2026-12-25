@@ -397,6 +397,13 @@ enum ResumeTarget: Equatable {
     case podcast(PodcastPlayHistoryEntry)
 
     /// The one heard last. A station without a known time counts as older than any episode.
+    var sourceType: SourceType {
+        switch self {
+        case .radio: return .radio
+        case .podcast: return .podcast
+        }
+    }
+
     static func latest(radio: Subscription?, radioPlayedAt: Date?, podcast: PodcastPlayHistoryEntry?) -> ResumeTarget? {
         guard let radio else { return podcast.map(ResumeTarget.podcast) }
         guard let podcast else { return .radio(radio) }

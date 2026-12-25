@@ -625,14 +625,9 @@ struct LiveSubtitleView: View {
                 HStack(spacing: 10) {
                     ProgressView()
                         .controlSize(.small)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("已捕获口播，正在对齐播放延迟（\(transcriber.liveDelayText)）…")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text("若觉得字幕偏快或偏慢，可用上方「-2s / +2s」实时微调同步。")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
+                    Text("字幕马上出来…")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(12)

@@ -90,7 +90,7 @@ struct ContentView: View {
             }
             .tint(selectedPage.tint)
 
-            MiniPlayerBar {
+            MiniPlayerBar(page: selectedPage.sourceType) {
                 selectedPage = .mine
                 navigationPath = NavigationPath([MineSection.tracks])
             }

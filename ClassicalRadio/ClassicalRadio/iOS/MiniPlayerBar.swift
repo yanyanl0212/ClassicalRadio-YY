@@ -11,6 +11,8 @@ struct MiniPlayerBar: View {
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
     @ObservedObject private var recorder = RadioRecorder.shared
 
+    /// The kind of subscription the page behind the bar lists. Nil when it lists none.
+    var page: SourceType?
     /// Opens the saved tracks page.
     var onShowFavoriteTracks: () -> Void = {}
 
@@ -30,6 +32,7 @@ struct MiniPlayerBar: View {
     @State private var isHoveringSubtitleToggle = false
     @State private var isShowingSavedHint = false
     @State private var isExplainingRecognition = false
+    @State private var isSwitchBackCollapsed = false
     @State private var savedHintTimer: Task<Void, Never>?
 
     var body: some View {
@@ -42,8 +45,13 @@ struct MiniPlayerBar: View {
                 savedHint
             }
 
-            if let target = known(player.switchBackTarget) {
-                switchBackStrip(to: target)
+            // Offered on the page of the kind that is not playing: that is where the listener looks for it.
+            if let target = known(player.switchBackTarget), page == target.sourceType {
+                if isSwitchBackCollapsed {
+                    switchBackHandle
+                } else {
+                    switchBackStrip(to: target)
+                }
             }
 
             if let item = player.currentItem {
@@ -312,7 +320,7 @@ struct MiniPlayerBar: View {
     /// gone on its own, the thing heard before would be hard to find again.
     private func switchBackStrip(to target: ResumeTarget) -> some View {
         HStack(spacing: 8) {
-            (Text("刚才在听 ") + Text(verbatim: title(of: target)).fontWeight(.semibold))
+            (Text("上次在听 ") + Text(verbatim: title(of: target)).fontWeight(.semibold))
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -323,7 +331,9 @@ struct MiniPlayerBar: View {
             .buttonStyle(.plain)
 
             Button {
-                player.dismissSwitchBack()
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isSwitchBackCollapsed = true
+                }
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 11, weight: .semibold))
@@ -332,7 +342,7 @@ struct MiniPlayerBar: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("关闭")
+            .accessibilityLabel("收起")
         }
         .font(.caption)
         .foregroundStyle(AppTheme.surfaceBackground)
@@ -340,6 +350,33 @@ struct MiniPlayerBar: View {
         .padding(.trailing, 8)
         .padding(.vertical, 4)
         .background(AppTheme.utilitySlate)
+    }
+
+    /// The strip put away: a tab on the left edge, floating over the list just above the bar.
+    private var switchBackHandle: some View {
+        let shape = UnevenRoundedRectangle(bottomTrailingRadius: 12, topTrailingRadius: 12, style: .continuous)
+        return Color.clear
+            .frame(height: 0)
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottomLeading) {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isSwitchBackCollapsed = false
+                    }
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 22, height: 48)
+                        .background(shape.fill(.regularMaterial))
+                        .overlay(shape.strokeBorder(AppTheme.borderSubtle, lineWidth: 0.5))
+                        .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("上次在听")
+                .padding(.bottom, 8)
+            }
     }
 
     /// Nil for a station the user has since removed.
@@ -704,7 +741,7 @@ struct MiniPlayerBar: View {
         Button {
             isExplainingRecognition = true
         } label: {
-            Label("听一下是什么曲子", systemImage: "waveform")
+            Label("识曲", systemImage: "shazam.logo.fill")
                 .font(.caption2.weight(.medium))
                 .foregroundStyle(MusicRecognizer.isAvailable ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.7))
                 .padding(.horizontal, 9)

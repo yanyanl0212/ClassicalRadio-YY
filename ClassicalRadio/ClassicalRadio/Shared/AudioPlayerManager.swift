@@ -61,7 +61,6 @@ final class AudioPlayerManager: ObservableObject {
     @Published private(set) var podcastPlayHistory: [PodcastPlayHistoryEntry] = []
     @Published private(set) var lastPlayedRadio: Subscription?
     /// True after a change between radio and podcast, until the user dismisses the way back.
-    @Published private(set) var isSwitchBackOffered = false
     private var lastRadioPlayedAt: Date?
 
     private let podcastQueueStorageKey = "classical_radio_podcast_queue_v1"
@@ -279,7 +278,7 @@ final class AudioPlayerManager: ObservableObject {
 
     /// The other kind heard before the current one: the episode while a station plays, and the station while an episode plays.
     var switchBackTarget: ResumeTarget? {
-        guard isSwitchBackOffered, let currentItem else { return nil }
+        guard let currentItem else { return nil }
         if currentItem.isLive {
             return lastPlayedPodcastEntry.map(ResumeTarget.podcast)
         }
@@ -293,10 +292,6 @@ final class AudioPlayerManager: ObservableObject {
         case .podcast(let entry):
             playFromHistory(entry)
         }
-    }
-
-    func dismissSwitchBack() {
-        isSwitchBackOffered = false
     }
 
     private var lastSavedHistoryProgressAt: Date = .distantPast
@@ -600,9 +595,6 @@ final class AudioPlayerManager: ObservableObject {
         teardownPlayerObservers()
         transcriber.stop(clearHistory: true)
 
-        if let previous = currentItem, previous.isLive != item.isLive {
-            isSwitchBackOffered = true
-        }
         currentItem = item
         if case .episode(let subID, _, let episode) = item {
             pendingResumePosition = resumePosition(subscriptionID: subID, episodeID: episode.id)
@@ -723,7 +715,6 @@ final class AudioPlayerManager: ObservableObject {
         player = nil
         activeAVPlayer = nil
         currentItem = nil
-        isSwitchBackOffered = false
         currentTime = 0
         duration = 0
         currentTrackTitle = nil
