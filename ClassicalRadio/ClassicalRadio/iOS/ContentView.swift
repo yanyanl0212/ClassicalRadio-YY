@@ -247,6 +247,10 @@ struct ContentView: View {
             }
             .buttonStyle(.plain)
 
+            if detail == nil {
+                starButton(for: subscription)
+            }
+
             Button {
                 stationInfo = subscription
             } label: {
@@ -260,6 +264,25 @@ struct ContentView: View {
             .accessibilityLabel("电台介绍：\(subscription.name)")
         }
         .listRowBackground(isCurrent ? AppTheme.radioRowHighlight : nil)
+    }
+
+    private func starButton(for subscription: Subscription) -> some View {
+        let isStarred = subscription.starredAt != nil
+
+        return Button {
+            withAnimation {
+                store.toggleStar(subscription)
+            }
+        } label: {
+            Image(systemName: isStarred ? "star.fill" : "star")
+                .font(.system(size: 17))
+                .foregroundStyle(isStarred ? AppTheme.starYellow : AppTheme.textSecondary)
+                .frame(width: 36, height: 44)
+                .contentShape(Rectangle())
+        }
+        // Inside a NavigationLink, this keeps the tap from opening the row.
+        .buttonStyle(.borderless)
+        .accessibilityLabel(isStarred ? "取消星标：\(subscription.name)" : "加星标：\(subscription.name)")
     }
 
     private func radioResumeDrawer(station: Subscription) -> some View {
@@ -363,11 +386,14 @@ struct ContentView: View {
                         ForEach(items) { subscription in
                             let isCurrent = player.currentItem?.subscriptionID == subscription.id
                             NavigationLink(value: subscription) {
-                                SubscriptionRow(
-                                    subscription: subscription,
-                                    isCurrent: isCurrent,
-                                    isPlaying: player.isPlaying
-                                )
+                                HStack(spacing: 4) {
+                                    SubscriptionRow(
+                                        subscription: subscription,
+                                        isCurrent: isCurrent,
+                                        isPlaying: player.isPlaying
+                                    )
+                                    starButton(for: subscription)
+                                }
                             }
                             .listRowBackground(isCurrent ? AppTheme.podcastRowHighlight : nil)
                             .contextMenu {

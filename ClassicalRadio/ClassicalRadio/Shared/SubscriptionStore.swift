@@ -34,11 +34,11 @@ final class SubscriptionStore: ObservableObject {
     }
 
     var radioSubscriptions: [Subscription] {
-        subscriptions.filter { $0.type == .radio }
+        starredFirst(.radio)
     }
 
     var podcastSubscriptions: [Subscription] {
-        subscriptions.filter { $0.type == .podcast }
+        starredFirst(.podcast)
     }
 
     func add(name: String, urlString: String, type: SourceType) {
@@ -83,6 +83,21 @@ final class SubscriptionStore: ObservableObject {
         guard let index = subscriptions.firstIndex(where: { $0.id == id }) else { return }
         subscriptions[index].speechLanguage = language.rawValue
         save()
+    }
+
+    func toggleStar(_ subscription: Subscription) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == subscription.id }) else { return }
+        subscriptions[index].starredAt = subscriptions[index].starredAt == nil ? Date() : nil
+        save()
+    }
+
+    /// The last starred comes first, so starring again is a way to reorder. The rest keep their order.
+    private func starredFirst(_ type: SourceType) -> [Subscription] {
+        let items = subscriptions.filter { $0.type == type }
+        let starred = items
+            .filter { $0.starredAt != nil }
+            .sorted { ($0.starredAt ?? .distantPast) > ($1.starredAt ?? .distantPast) }
+        return starred + items.filter { $0.starredAt == nil }
     }
 
     private func load() {

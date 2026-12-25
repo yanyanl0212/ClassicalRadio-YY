@@ -71,6 +71,29 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(SubscriptionStore().speechLanguage(for: id), .english)
     }
 
+    func testSubscriptionStore_ToggleStar_MovesToTopAndBack() throws {
+        let store = SubscriptionStore()
+        let original = store.radioSubscriptions.map(\.name)
+        let podcasts = store.podcastSubscriptions
+        let first = store.radioSubscriptions[3]
+        let second = store.radioSubscriptions[5]
+
+        store.toggleStar(first)
+        store.toggleStar(second)
+
+        let restarted = SubscriptionStore()
+        XCTAssertEqual(restarted.radioSubscriptions.prefix(2).map(\.name), [second.name, first.name])
+        XCTAssertEqual(
+            restarted.radioSubscriptions.dropFirst(2).map(\.name),
+            original.filter { $0 != first.name && $0 != second.name }
+        )
+        XCTAssertEqual(restarted.podcastSubscriptions, podcasts)
+
+        restarted.toggleStar(first)
+        restarted.toggleStar(second)
+        XCTAssertEqual(restarted.radioSubscriptions.map(\.name), original)
+    }
+
     /// Tests run in their own process, so this never touches the app's data.
     private func clearDefaults() {
         for key in UserDefaults.standard.dictionaryRepresentation().keys

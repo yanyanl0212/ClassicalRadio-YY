@@ -105,6 +105,10 @@ enum AppTheme {
         dark: (0.941, 0.459, 0.459)
     )
     static let favoriteSoftBackground = favoriteRed.opacity(0.13)
+    static let starYellow = dynamicColor(
+        light: (0.941, 0.659, 0.110),
+        dark: (0.973, 0.761, 0.290)
+    )
 
     // 5. 底部 Mini-Player 卡片基底与描边、基础文字与背景
     // Light: 主文字 #1E293B / 次文字 #64748B / 底色 #FFFFFF / 播放栏 #F8FAFC / 描边 #E2E8F0
