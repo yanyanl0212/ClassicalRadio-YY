@@ -12,6 +12,9 @@ struct FavoritesView: View {
 
     @State private var copiedTrackID: UUID?
     @State private var isHoveringCloseButton = false
+    #if os(iOS)
+    @State private var pickerTrack: FavoriteTrack?
+    #endif
 
     var body: some View {
         #if os(macOS)
@@ -22,6 +25,9 @@ struct FavoritesView: View {
         }
         .frame(minWidth: 500, minHeight: 560)
         .tint(AppTheme.utilitySlate)
+        .onAppear {
+            favorites.matchPendingTracksIfNeeded()
+        }
         #else
         NavigationStack {
             favoritesContent
@@ -31,10 +37,38 @@ struct FavoritesView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         nativeCloseButton
                     }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        appleMusicBadgeIcon
+                    }
+                }
+                .sheet(item: $pickerTrack) { track in
+                    AppleMusicDestinationSheet(track: track)
                 }
         }
         .tint(AppTheme.utilitySlate)
+        .onAppear {
+            favorites.matchPendingTracksIfNeeded()
+        }
         #endif
+    }
+
+    private var appleMusicBadgeIcon: some View {
+        RoundedRectangle(cornerRadius: 7, style: .continuous)
+            .fill(
+                LinearGradient(
+                    colors: [Color(red: 0.984, green: 0.361, blue: 0.455), Color(red: 0.980, green: 0.137, blue: 0.231)],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            )
+            .frame(width: 26, height: 26)
+            .overlay {
+                Image(systemName: "music.note")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .accessibilityLabel("Apple Music")
+            .help("对接 Apple Music")
     }
 
     /// 与电台、播客字幕详情窗口完全统一的左上角深海蓝灰关闭按钮
@@ -72,8 +106,7 @@ struct FavoritesView: View {
 
             Spacer()
 
-            Color.clear
-                .frame(width: 32, height: 1)
+            appleMusicBadgeIcon
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 8)
@@ -86,7 +119,7 @@ struct FavoritesView: View {
                 ContentUnavailableView {
                     Label("还没有收藏曲目", systemImage: "heart")
                 } description: {
-                    Text("收听电台时，点击底部播放栏或「曲目参考」旁的爱心按钮，即可一键收藏当前曲目并前往 Apple Music 收藏。")
+                    Text("收听电台时，点击底部播放栏或「曲目参考」旁的爱心按钮，即可收藏当前曲目并自动检索 Apple Music。")
                 }
             } else {
                 List {
@@ -94,25 +127,25 @@ struct FavoritesView: View {
                         ForEach(favorites.tracks) { track in
                             favoriteRow(for: track)
                                 .contextMenu {
-                                    Button {
-                                        openInAppleMusic(track, addToPlaylist: false)
-                                    } label: {
-                                        Label("在 Apple Music 中打开/收藏", systemImage: "arrow.up.right.square")
-                                    }
-
-                                    Button {
-                                        retryBroadSearch(track)
-                                    } label: {
-                                        Label("换词重搜（去掉乐章/副标题）", systemImage: "magnifyingglass")
-                                    }
-
                                     #if os(iOS)
                                     Button {
-                                        openInAppleMusic(track, addToPlaylist: true)
+                                        pickerTrack = track
                                     } label: {
-                                        Label("加入歌单 \(FavoriteTrackStore.defaultPlaylistName)", systemImage: "music.note.list")
+                                        Label("加入资料库 / 歌单", systemImage: "plus.circle")
                                     }
                                     #endif
+
+                                    Button {
+                                        openInAppleMusic(track)
+                                    } label: {
+                                        Label("打开", systemImage: "arrow.up.right.square")
+                                    }
+
+                                    Button {
+                                        retrySimplifiedSearch(track)
+                                    } label: {
+                                        Label("简化重搜（去掉乐章/副标题）", systemImage: "magnifyingglass")
+                                    }
 
                                     Button {
                                         copyTrack(track)
@@ -131,7 +164,7 @@ struct FavoritesView: View {
                         }
                         .onDelete(perform: favorites.delete)
                     } footer: {
-                        Text("提示：跳转后 Apple Music 里的红色高亮是客户端自身的当前曲目选中态，不代表已加入资料库，请手动点击「+ / 喜爱」完成收藏。")
+                        Text("「加入资料库 / 歌单」只写入 Apple Music 资料库或所选歌单，不会点亮「喜爱」红心；需要点红心请点「打开」前往操作。")
                             .font(.caption2)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
@@ -149,14 +182,30 @@ struct FavoritesView: View {
     private func favoriteRow(for track: FavoriteTrack) -> some View {
         let isProcessing = favorites.processingTrackIDs.contains(track.id)
         let level = track.effectiveMatchLevel
+        let isPendingInitial = track.status == .pending && track.matchLevel == nil
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: track.rawTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .textSelection(.enabled)
+                    HStack(alignment: .top, spacing: 4) {
+                        Text(verbatim: track.rawTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .textSelection(.enabled)
+
+                        Button {
+                            copyTrack(track)
+                        } label: {
+                            Image(systemName: copiedTrackID == track.id ? "checkmark" : "doc.on.doc")
+                                .font(.caption)
+                                .foregroundStyle(copiedTrackID == track.id ? AppTheme.statusPositive : AppTheme.textSecondary)
+                                .frame(width: 24, height: 22)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("复制曲名")
+                        .accessibilityLabel("复制曲名")
+                    }
 
                     Text(verbatim: "\(track.stationName) · \(track.formattedSavedDate)")
                         .font(.caption)
@@ -168,7 +217,11 @@ struct FavoritesView: View {
                 matchLevelBadge(for: track, isProcessing: isProcessing)
             }
 
-            if let matchedTitle = track.matchedTrackName, level != .searchFallback {
+            if isProcessing || isPendingInitial {
+                ProgressView()
+                    .progressViewStyle(.linear)
+                    .tint(AppTheme.utilitySlate)
+            } else if let matchedTitle = track.matchedTrackName, level != .searchFallback {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Image(systemName: level == .exactTrack ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
@@ -189,98 +242,95 @@ struct FavoritesView: View {
                 }
             }
 
-            if let note = track.statusNote, !note.isEmpty {
+            if let note = track.statusNote, !note.isEmpty, !isProcessing {
                 Text(note)
                     .font(.caption2)
                     .foregroundStyle(level == .approximateVersion ? AppTheme.warningAmber : AppTheme.textSecondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    // 1. 主操作：在 Apple Music 中打开/收藏（与「复制曲名」样式与颜色完全一致）
-                    Button {
-                        openInAppleMusic(track, addToPlaylist: false)
-                    } label: {
-                        HStack(spacing: 5) {
-                            if isProcessing {
-                                ProgressView().controlSize(.mini)
-                            } else {
-                                Image(systemName: track.status.isMarked ? "checkmark.circle.fill" : "arrow.up.right.square")
-                            }
-                            Text(openButtonTitle(for: track))
+            HStack(spacing: 8) {
+                if isProcessing || isPendingInitial {
+                    actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: true) {}
+                } else if track.status.isMarked {
+                    #if os(iOS)
+                    actionChip(title: "已加入", systemImage: "checkmark", isPrimary: false, isDisabled: false) {
+                        pickerTrack = track
+                    }
+                    #endif
+                    actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                        openInAppleMusic(track)
+                    }
+                } else {
+                    switch level {
+                    case .exactTrack:
+                        #if os(iOS)
+                        actionChip(title: "加入资料库 / 歌单", systemImage: "plus", isPrimary: true, isDisabled: false) {
+                            pickerTrack = track
                         }
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
+                        #endif
+                        actionChip(title: "打开", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                            openInAppleMusic(track)
+                        }
+                    case .approximateVersion:
+                        actionChip(title: "核对版本", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                            openInAppleMusic(track)
+                        }
+                        actionChip(title: "简化重搜", systemImage: "magnifyingglass", isPrimary: false, isDisabled: false) {
+                            retrySimplifiedSearch(track)
+                        }
+                    case .searchFallback:
+                        actionChip(title: "手动搜索", systemImage: "arrow.up.right.square", isPrimary: false, isDisabled: false) {
+                            openInAppleMusic(track)
+                        }
+                        actionChip(title: "简化重搜", systemImage: "magnifyingglass", isPrimary: false, isDisabled: false) {
+                            retrySimplifiedSearch(track)
+                        }
                     }
-                    .buttonStyle(.plain)
-                    .disabled(isProcessing)
-
-                    // 2. 换词重搜（与「复制曲名」样式与颜色完全一致）
-                    Button {
-                        retryBroadSearch(track)
-                    } label: {
-                        Label("换词重搜", systemImage: "magnifyingglass")
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isProcessing)
-                    .help("去掉乐章/副标题后用「\(TrackTitleCleaner.broadQuery(from: track.rawTitle))」重新匹配")
-
-                    // 3. 复制曲名
-                    Button {
-                        copyTrack(track)
-                    } label: {
-                        Label(
-                            copiedTrackID == track.id ? "已复制" : "复制曲名",
-                            systemImage: copiedTrackID == track.id ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
                 }
             }
         }
         .padding(.vertical, 4)
     }
 
-    private func openButtonTitle(for track: FavoriteTrack) -> String {
-        if track.status.isMarked {
-            return "已在 Apple Music 收藏"
+    private func actionChip(
+        title: String,
+        systemImage: String,
+        isPrimary: Bool,
+        isDisabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(.caption.weight(.medium))
+                .padding(.horizontal, 11)
+                .padding(.vertical, 6)
+                .background(
+                    Capsule().fill(isPrimary ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                )
+                .foregroundStyle(isPrimary ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+                .opacity(isDisabled ? 0.5 : 1)
         }
-        switch track.effectiveMatchLevel {
-        case .exactTrack:
-            return "在 Apple Music 打开/收藏"
-        case .approximateVersion:
-            return "在 Apple Music 核对/收藏"
-        case .searchFallback:
-            return "在 Apple Music 中搜索"
-        }
+        .buttonStyle(.plain)
+        .disabled(isDisabled)
     }
 
-    private func openInAppleMusic(_ track: FavoriteTrack, addToPlaylist: Bool) {
+    private func openInAppleMusic(_ track: FavoriteTrack) {
+        if let url = track.appleMusicOpenURL {
+            openURL(url)
+            return
+        }
         Task {
-            let result = await favorites.openOrMarkInAppleMusic(trackID: track.id, addToPlaylist: addToPlaylist)
+            let result = await favorites.openOrMarkInAppleMusic(trackID: track.id, addToPlaylist: false)
             if !result.didWriteDirectly, let url = result.urlToOpen {
                 openURL(url)
             }
         }
     }
 
-    private func retryBroadSearch(_ track: FavoriteTrack) {
+    private func retrySimplifiedSearch(_ track: FavoriteTrack) {
         Task {
-            _ = await favorites.retryWithBroadQuery(trackID: track.id)
+            await favorites.matchTrackInBackground(trackID: track.id, useBroadQueryOnly: true)
         }
     }
 
@@ -288,25 +338,22 @@ struct FavoritesView: View {
         let label: String
         let color: Color
 
-        if isProcessing {
+        if isProcessing || (track.status == .pending && track.matchLevel == nil) {
             label = "匹配中"
             color = AppTheme.utilitySlate
         } else if track.status.isMarked {
-            label = track.status.badgeText
+            label = "已加入"
             color = AppTheme.statusPositive
-        } else if track.status == .pending && track.matchLevel == nil {
-            label = "待匹配"
-            color = AppTheme.textSecondary
         } else {
             switch track.effectiveMatchLevel {
             case .exactTrack:
-                label = "精准单曲"
+                label = "已匹配"
                 color = AppTheme.statusPositive
             case .approximateVersion:
-                label = "专辑近似"
+                label = "版本近似"
                 color = AppTheme.warningAmber
             case .searchFallback:
-                label = "仅搜索兜底"
+                label = "未找到"
                 color = AppTheme.textSecondary
             }
         }
@@ -342,3 +389,149 @@ struct FavoritesView: View {
         }
     }
 }
+
+#if os(iOS)
+private struct AppleMusicDestinationSheet: View {
+    let track: FavoriteTrack
+
+    @Environment(\.dismiss) private var dismiss
+    @ObservedObject private var favorites = FavoriteTrackStore.shared
+
+    @State private var playlists: [AppleMusicPlaylistSummary] = []
+    @State private var isLoading = true
+    @State private var isWriting = false
+    @State private var errorMessage: String?
+    @State private var resultMessage: String?
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(verbatim: track.matchedTrackName ?? track.rawTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                        if let artist = track.matchedArtistName, !artist.isEmpty {
+                            Text(verbatim: artist)
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+
+                if let resultMessage {
+                    Section {
+                        Label(resultMessage, systemImage: "checkmark.circle.fill")
+                            .font(.subheadline)
+                            .foregroundStyle(AppTheme.statusPositive)
+                    }
+                }
+
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.destructive)
+                    }
+                }
+
+                Section("添加到") {
+                    Button {
+                        performAdd(playlistID: nil)
+                    } label: {
+                        HStack {
+                            Label("总资料库", systemImage: "music.note.house")
+                                .foregroundStyle(AppTheme.textPrimary)
+                            Spacer()
+                            if isWriting {
+                                ProgressView().controlSize(.small)
+                            }
+                        }
+                    }
+                    .disabled(isWriting)
+                }
+
+                Section("已有歌单") {
+                    if isLoading {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("正在读取歌单...")
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                    } else if playlists.isEmpty {
+                        Text("暂无可选歌单")
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary)
+                    } else {
+                        ForEach(playlists) { playlist in
+                            Button {
+                                performAdd(playlistID: playlist.id)
+                            } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(verbatim: playlist.name)
+                                        .font(.subheadline)
+                                        .foregroundStyle(AppTheme.textPrimary)
+                                    if let desc = playlist.description, !desc.isEmpty {
+                                        Text(verbatim: desc)
+                                            .font(.caption2)
+                                            .foregroundStyle(AppTheme.textSecondary)
+                                            .lineLimit(1)
+                                    }
+                                }
+                            }
+                            .disabled(isWriting)
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle("选择添加位置")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") {
+                        dismiss()
+                    }
+                }
+            }
+            .task {
+                await loadPlaylists()
+            }
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
+        }
+        .tint(AppTheme.utilitySlate)
+    }
+
+    private func loadPlaylists() async {
+        isLoading = true
+        errorMessage = nil
+        switch await favorites.loadUserPlaylists() {
+        case .success(let items):
+            playlists = items
+        case .failure(let error):
+            errorMessage = error.localizedDescription
+        }
+        isLoading = false
+    }
+
+    private func performAdd(playlistID: String?) {
+        isWriting = true
+        errorMessage = nil
+        resultMessage = nil
+        Task {
+            let outcome = await favorites.addTrackToAppleMusic(trackID: track.id, playlistID: playlistID)
+            isWriting = false
+            if outcome.success {
+                resultMessage = outcome.message
+                try? await Task.sleep(for: .milliseconds(700))
+                dismiss()
+            } else {
+                errorMessage = outcome.message
+            }
+        }
+    }
+}
+#endif

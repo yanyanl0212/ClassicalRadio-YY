@@ -559,6 +559,17 @@ struct AppleMusicOpenResult {
     let didWriteDirectly: Bool
 }
 
+struct AppleMusicPlaylistSummary: Identifiable, Equatable {
+    let id: String
+    let name: String
+    let description: String?
+}
+
+struct AppleMusicWriteResult {
+    let success: Bool
+    let message: String?
+}
+
 @MainActor
 final class FavoriteTrackStore: ObservableObject {
     static let shared = FavoriteTrackStore()
@@ -597,6 +608,7 @@ final class FavoriteTrackStore: ObservableObject {
         let item = FavoriteTrack(rawTitle: trimmed, stationName: stationName)
         tracks.insert(item, at: 0)
         save()
+        Task { await matchTrackInBackground(trackID: item.id, useBroadQueryOnly: false) }
         return item
     }
 
@@ -611,6 +623,7 @@ final class FavoriteTrackStore: ObservableObject {
         let item = FavoriteTrack(rawTitle: trimmed, stationName: stationName)
         tracks.insert(item, at: 0)
         save()
+        Task { await matchTrackInBackground(trackID: item.id, useBroadQueryOnly: false) }
         return true
     }
 
@@ -648,6 +661,195 @@ final class FavoriteTrackStore: ObservableObject {
 
         return await runSearchAndMark(trackID: trackID, useBroadQueryOnly: false, addToPlaylist: addToPlaylist)
     }
+
+    /// 仅在后台执行 Apple Music / iTunes 曲库检索与打分，不弹窗请求写入权限、不自动跳转 App
+    func matchTrackInBackground(trackID: UUID, useBroadQueryOnly: Bool) async {
+        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else { return }
+        guard !processingTrackIDs.contains(trackID) else { return }
+
+        processingTrackIDs.insert(trackID)
+        defer { processingTrackIDs.remove(trackID) }
+
+        let parsed = TrackTitleCleaner.parse(tracks[index].rawTitle)
+        let activeQuery = useBroadQueryOnly ? parsed.broadSearchQuery : parsed.exactSearchQuery
+        updateTrack(id: trackID) { track in
+            track.cleanedQuery = activeQuery
+        }
+
+        let queries: [String] = useBroadQueryOnly
+            ? [parsed.broadSearchQuery]
+            : Array(NSOrderedSet(array: [parsed.exactSearchQuery, parsed.broadSearchQuery]).compactMap { $0 as? String })
+
+        var allCandidates: [CatalogCandidate] = []
+        var seenURLs = Set<String>()
+
+        for q in queries where !q.isEmpty {
+            let fetched = await fetchITunesCandidates(query: q)
+            for item in fetched {
+                let dedupKey = item.viewURL ?? "\(item.trackName)|\(item.artistName)"
+                if seenURLs.insert(dedupKey).inserted {
+                    allCandidates.append(item)
+                }
+            }
+            if let earlyBest = CandidateScorer.selectBest(from: allCandidates, query: parsed),
+               earlyBest.level == .exactTrack {
+                _ = applyScoredResult(earlyBest, trackID: trackID, fallbackQuery: activeQuery)
+                return
+            }
+        }
+
+        if let best = CandidateScorer.selectBest(from: allCandidates, query: parsed) {
+            _ = applyScoredResult(best, trackID: trackID, fallbackQuery: activeQuery)
+            return
+        }
+
+        updateTrack(id: trackID) { track in
+            track.status = .unmatched
+            track.matchLevel = .searchFallback
+            track.matchedTrackName = nil
+            track.matchedArtistName = nil
+            track.matchedCollectionName = nil
+            track.appleMusicURLString = nil
+            track.statusNote = useBroadQueryOnly
+                ? "已用简化曲名「\(activeQuery)」重搜，未找到可靠单曲。"
+                : "未找到高置信度单曲匹配结果。"
+        }
+    }
+
+    /// 供「已收藏曲目」页进入时补跑尚无结果的条目
+    func matchPendingTracksIfNeeded() {
+        let pendingIDs = tracks
+            .filter { $0.status == .pending && $0.matchLevel == nil && !processingTrackIDs.contains($0.id) }
+            .map(\.id)
+        for id in pendingIDs {
+            Task { await matchTrackInBackground(trackID: id, useBroadQueryOnly: false) }
+        }
+    }
+
+    #if os(iOS) && canImport(MusicKit)
+    /// 请求 Apple Music 权限并读取用户已有歌单列表（用于加入指定歌单选择器）
+    func loadUserPlaylists() async -> Result<[AppleMusicPlaylistSummary], Error> {
+        let authStatus = await MusicAuthorization.request()
+        guard authStatus == .authorized else {
+            return .failure(NSError(
+                domain: "ClassicalRadio.MusicKit",
+                code: 1,
+                userInfo: [NSLocalizedDescriptionKey: "未获得 Apple Music 权限，请在系统设置中允许访问资料库。"]
+            ))
+        }
+        do {
+            let request = MusicLibraryRequest<Playlist>()
+            let response = try await request.response()
+            let summaries = response.items
+                .filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                .map {
+                    AppleMusicPlaylistSummary(
+                        id: $0.id.rawValue,
+                        name: $0.name,
+                        description: $0.standardDescription
+                    )
+                }
+                .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+            return .success(summaries)
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// 将指定收藏曲目写入 Apple Music 总资料库（playlistID == nil）或指定歌单
+    func addTrackToAppleMusic(trackID: UUID, playlistID: String?) async -> AppleMusicWriteResult {
+        guard let index = tracks.firstIndex(where: { $0.id == trackID }) else {
+            return AppleMusicWriteResult(success: false, message: "未找到该曲目记录。")
+        }
+        guard !processingTrackIDs.contains(trackID) else {
+            return AppleMusicWriteResult(success: false, message: "正在处理中，请稍候。")
+        }
+
+        processingTrackIDs.insert(trackID)
+        defer { processingTrackIDs.remove(trackID) }
+
+        let authStatus = await MusicAuthorization.request()
+        guard authStatus == .authorized else {
+            return AppleMusicWriteResult(success: false, message: "未获得 Apple Music 权限，请在系统设置中允许访问资料库。")
+        }
+
+        let parsed = TrackTitleCleaner.parse(tracks[index].rawTitle)
+        do {
+            let subscription = try await MusicSubscription.current
+            guard subscription.canPlayCatalogContent else {
+                return AppleMusicWriteResult(success: false, message: "当前账号没有 Apple Music 订阅，无法直接写入；请点「打开」前往操作。")
+            }
+
+            var searchRequest = MusicCatalogSearchRequest(term: parsed.exactSearchQuery, types: [Song.self])
+            searchRequest.limit = 10
+            var songs = Array(try await searchRequest.response().songs)
+            if songs.isEmpty && !parsed.broadSearchQuery.isEmpty && parsed.broadSearchQuery != parsed.exactSearchQuery {
+                var broadRequest = MusicCatalogSearchRequest(term: parsed.broadSearchQuery, types: [Song.self])
+                broadRequest.limit = 10
+                songs = Array(try await broadRequest.response().songs)
+            }
+            guard !songs.isEmpty else {
+                return AppleMusicWriteResult(success: false, message: "未在 Apple Music 中找到可写入的单曲。")
+            }
+
+            let candidates = songs.map {
+                CatalogCandidate(
+                    trackName: $0.title,
+                    artistName: $0.artistName,
+                    collectionName: $0.albumTitle ?? "",
+                    viewURL: $0.url?.absoluteString
+                )
+            }
+            guard let best = CandidateScorer.selectBest(from: candidates, query: parsed),
+                  let matchedSong = songs.first(where: { $0.url?.absoluteString == best.candidate.viewURL }) else {
+                return AppleMusicWriteResult(success: false, message: "未匹配到足够准确的单曲，请点「打开」手动确认。")
+            }
+
+            if let playlistID {
+                let playlistRequest = MusicLibraryRequest<Playlist>()
+                let playlists = try await playlistRequest.response().items
+                guard let target = playlists.first(where: { $0.id.rawValue == playlistID }) else {
+                    return AppleMusicWriteResult(success: false, message: "未找到所选歌单，可能已被删除。")
+                }
+                try await MusicLibrary.shared.add(matchedSong, to: target)
+                updateTrack(id: trackID) { track in
+                    track.status = .matchedPlaylist
+                    track.matchLevel = .exactTrack
+                    track.matchedTrackName = matchedSong.title
+                    track.matchedArtistName = matchedSong.artistName
+                    track.matchedCollectionName = matchedSong.albumTitle
+                    track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.statusNote = "已加入歌单：\(target.name)"
+                }
+                return AppleMusicWriteResult(success: true, message: "已加入歌单「\(target.name)」。")
+            } else {
+                try await MusicLibrary.shared.add(matchedSong)
+                updateTrack(id: trackID) { track in
+                    track.status = .matchedLibrary
+                    track.matchLevel = .exactTrack
+                    track.matchedTrackName = matchedSong.title
+                    track.matchedArtistName = matchedSong.artistName
+                    track.matchedCollectionName = matchedSong.albumTitle
+                    track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.statusNote = nil
+                }
+                return AppleMusicWriteResult(success: true, message: "已加入 Apple Music 资料库。")
+            }
+        } catch {
+            let nsError = error as NSError
+            print("[AppleMusicWrite] error=\(String(describing: error)) domain=\(nsError.domain) code=\(nsError.code) userInfo=\(nsError.userInfo)")
+            let detail: String
+            if let desc = nsError.userInfo[NSLocalizedFailureReasonErrorKey] as? String, !desc.isEmpty {
+                detail = desc
+            } else if nsError.localizedDescription.isEmpty || nsError.localizedDescription == "未知错误" {
+                detail = "无法写入（\(nsError.domain) \(nsError.code)）。免费 Apple ID 签名通常缺少 MusicKit 权限，请先点「打开」到 Apple Music 中手动添加。"
+            } else {
+                detail = nsError.localizedDescription
+            }
+            return AppleMusicWriteResult(success: false, message: detail)
+        }
+    }
+    #endif
 
     /// 「换词重搜（去掉乐章/副标题）」：强制使用精简作品词重新打分检索并更新匹配状态
     func retryWithBroadQuery(trackID: UUID) async -> AppleMusicOpenResult {
