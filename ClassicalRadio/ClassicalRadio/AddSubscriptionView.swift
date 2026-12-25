@@ -48,7 +48,7 @@ struct AddSubscriptionView: View {
                     .pickerStyle(.segmented)
                 }
 
-                Section("基本信息") {
+                Section {
                     TextField(type == .radio ? "电台名称" : "播客名称", text: $name)
                         .autocorrectionDisabled(true)
                         .help(nameTooltip)
@@ -60,6 +60,11 @@ struct AddSubscriptionView: View {
                         #endif
                         .autocorrectionDisabled(true)
                         .help(urlTooltip)
+                } header: {
+                    Text("基本信息")
+                } footer: {
+                    Text(type == .radio ? "支持 .mp3 / .aac / .m3u8 直播流" : "支持 RSS 或 Apple Podcasts 链接")
+                        .font(.caption)
                 }
 
                 if let validationError {
@@ -74,7 +79,7 @@ struct AddSubscriptionView: View {
             .formStyle(.grouped)
             .frame(minWidth: 380, minHeight: 260)
             #endif
-            .navigationTitle(type == .radio ? "添加电台" : "添加播客")
+            .navigationTitle("添加订阅")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

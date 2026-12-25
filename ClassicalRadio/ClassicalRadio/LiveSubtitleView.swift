@@ -12,48 +12,76 @@ struct LiveSubtitleView: View {
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @ObservedObject private var favorites = FavoriteTrackStore.shared
 
-    private enum LiveHistoryTab: String, CaseIterable, Identifiable {
-        case subtitles
-        case tracks
-
-        var id: String { rawValue }
-    }
-
     private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
 
-    @State private var copiedFeedback = false
-    @State private var copiedTrackFeedback = false
-    @State private var copiedHistoryListFeedback = false
-    @State private var copiedTrackRowID: UUID?
-    /// 独立管理「在 Apple Music 中打开」的加载状态，完全不与本地收藏夹状态联动
-    @State private var openingAppleMusicKey: String?
-    @State private var selectedLiveHistoryTab: LiveHistoryTab = .subtitles
-    @State private var subtitleSortNewestFirst = true
-    /// 播客单集介绍的独立展示状态（与实时字幕文本、字幕历史数组、滚动位置完全隔离）
+    // 视图模式（电台 3 态：默认 / 小字幕 / 大字幕；播客 3 态：默认小字幕 / 大字幕 / 单集介绍）
+    @State private var isLiveSubtitleExpanded = false
+    @State private var isPodcastSubtitleExpanded = false
     @State private var showEpisodeNotes = false
     @State private var activeEpisodeNotes: EpisodeNotesPayload?
-    /// 播客字幕窗口内的独立进度条拖拽状态
-    @State private var isDraggingPodcastSlider = false
-    @State private var podcastSliderValue: Double = 0
+
+    // 弹窗与浮层
     @State private var showingFavoritesSheet = false
     @State private var showingPodcastQueueSheet = false
-    @State private var isHoveringCloseButton = false
+    @State private var showingTrackHistorySheet = false
+    @State private var showingSubtitleHistorySheet = false
+    @State private var showingSubtitleSettings = false
+    @State private var showingSleepTimer = false
+
+    // 交互反馈
+    @State private var copiedFeedback = false
+    @State private var copiedTrackRowID: UUID?
+    @State private var copiedHistoryListFeedback = false
+    @State private var openingAppleMusicKey: String?
+    @State private var subtitleSortNewestFirst = true
+    @State private var isDraggingPodcastSlider = false
+    @State private var podcastSliderValue: Double = 0
     @State private var isUserScrolling = false
     @State private var resumeScrollWorkItem: DispatchWorkItem?
 
     var body: some View {
-        #if os(macOS)
         VStack(spacing: 0) {
-            macSheetHeader
-            Divider()
-            sheetMainBody
+            if let item = player.currentItem {
+                playerHeader(for: item)
+                if item.isLive {
+                    liveRadioBody(for: item)
+                } else {
+                    podcastBody(for: item)
+                }
+            } else {
+                HStack {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Image(systemName: "chevron.down")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                            .frame(width: 36, height: 36)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    #if os(macOS)
+                    .keyboardShortcut(.cancelAction)
+                    #endif
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+
+                ContentUnavailableView("当前没有正在播放的内容", systemImage: "captions.bubble")
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
         }
-        .frame(minWidth: 520, minHeight: 680)
-        .onChange(of: player.currentItem) { _, newItem in
-            handleItemChanged(newItem)
-        }
+        .background(AppTheme.miniPlayerBackground.ignoresSafeArea())
+        .tint(AppTheme.utilitySlate)
+        #if os(macOS)
+        .frame(minWidth: 460, idealWidth: 500, minHeight: 680, idealHeight: 740)
+        #endif
         .onAppear {
             activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
+        }
+        .onChange(of: player.currentItem) { _, newItem in
+            handleItemChanged(newItem)
         }
         .sheet(isPresented: $showingFavoritesSheet) {
             FavoritesView()
@@ -61,93 +89,12 @@ struct LiveSubtitleView: View {
         .sheet(isPresented: $showingPodcastQueueSheet) {
             PodcastQueueAndHistoryView()
         }
-        #else
-        NavigationStack {
-            sheetMainBody
-                .navigationTitle(player.currentItem?.isLive == true ? "实时字幕与曲目" : "播客字幕")
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .topBarLeading) {
-                        nativeCloseButton
-                    }
-                }
-                .onChange(of: player.currentItem) { _, newItem in
-                    handleItemChanged(newItem)
-                }
-                .onAppear {
-                    activeEpisodeNotes = player.currentItem.flatMap { EpisodeNotesPayload.from(playbackItem: $0) }
-                }
-                .sheet(isPresented: $showingFavoritesSheet) {
-                    FavoritesView()
-                }
-                .sheet(isPresented: $showingPodcastQueueSheet) {
-                    PodcastQueueAndHistoryView()
-                }
-                .presentationDetents([.medium, .large])
-                .presentationDragIndicator(.visible)
+        .sheet(isPresented: $showingTrackHistorySheet) {
+            liveTrackHistorySheet
         }
-        #endif
-    }
-
-    /// 贴近 Apple 原生 Sheet 习惯的左上角关闭按钮（电台与播客窗口完全统一）
-    private var nativeCloseButton: some View {
-        Button {
-            dismiss()
-        } label: {
-            Image(systemName: "xmark.circle.fill")
-                .symbolRenderingMode(.hierarchical)
-                .font(.system(size: 22, weight: .regular))
-                .foregroundStyle(isHoveringCloseButton ? AppTheme.textPrimary : AppTheme.utilitySlate)
-                .frame(width: 32, height: 32)
-                .contentShape(Circle())
+        .sheet(isPresented: $showingSubtitleHistorySheet) {
+            liveSubtitleHistorySheet
         }
-        .buttonStyle(.plain)
-        .onHover { hovering in
-            isHoveringCloseButton = hovering
-        }
-        #if os(macOS)
-        .keyboardShortcut(.cancelAction)
-        #endif
-        .help("关闭")
-        .accessibilityLabel("关闭")
-    }
-
-    #if os(macOS)
-    /// macOS 弹窗独立顶部栏：左上角采用 Apple 原生风格圆形关闭按钮，标题居中
-    private var macSheetHeader: some View {
-        HStack {
-            nativeCloseButton
-
-            Spacer()
-
-            Text(player.currentItem?.isLive == true ? "实时字幕与曲目" : "播客字幕")
-                .font(.headline)
-                .lineLimit(1)
-
-            Spacer()
-
-            Color.clear
-                .frame(width: 32, height: 1)
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
-    }
-    #endif
-
-    private var sheetMainBody: some View {
-        VStack(spacing: 0) {
-            if let item = player.currentItem {
-                if !item.isLive {
-                    podcastLyricsContent(for: item)
-                } else {
-                    liveRadioContent(for: item)
-                }
-            } else {
-                ContentUnavailableView("当前没有正在播放的内容", systemImage: "captions.bubble")
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .tint(AppTheme.utilitySlate)
     }
 
     private func handleItemChanged(_ newItem: PlaybackItem?) {
@@ -156,158 +103,665 @@ struct LiveSubtitleView: View {
         podcastSliderValue = 0
         if newItem?.isLive == true {
             showEpisodeNotes = false
+            isPodcastSubtitleExpanded = false
+        } else {
+            isLiveSubtitleExpanded = false
         }
     }
 
-    // MARK: - 播客字幕视图（进度条 + 多档倍速 + 官方字幕优先 + 独立单集介绍）
+    // MARK: - 统一顶部导航栏（左返回/关闭 · 中轻量标题 · 右按态菜单）
 
-    private func podcastLyricsContent(for item: PlaybackItem) -> some View {
-        VStack(spacing: 0) {
-            // 顶部节目信息 + 音频投送 + 播放控制行（与播客主界面一致的向后 15s / 播放 / 向前 15s / 播放下一集）
-            VStack(spacing: 8) {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: item.title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineLimit(1)
-                        Text(verbatim: item.subtitle)
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                            .lineLimit(1)
-                    }
+    private func isSubModeActive(for item: PlaybackItem) -> Bool {
+        item.isLive ? isLiveSubtitleExpanded : (isPodcastSubtitleExpanded || showEpisodeNotes)
+    }
 
-                    Spacer(minLength: 4)
+    private func playerHeader(for item: PlaybackItem) -> some View {
+        let inSubMode = isSubModeActive(for: item)
 
-                    HStack(spacing: 8) {
-                        AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                            .frame(width: 24, height: 24)
-
-                        Button {
-                            player.skip(by: -15)
-                        } label: {
-                            Image(systemName: "gobackward.15")
-                                .font(.system(size: 17))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .help("向后 15s")
-                        .accessibilityLabel("快退 15 秒")
-
-                        Button {
-                            player.togglePlayPause()
-                        } label: {
-                            if player.isBuffering && player.isPlaying {
-                                ProgressView()
-                                    .controlSize(.small)
-                                    .frame(width: 28, height: 28)
-                            } else {
-                                Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                                    .font(.system(size: 19))
-                                    .foregroundStyle(AppTheme.utilitySlate)
-                                    .frame(width: 28, height: 28)
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-
-                        Button {
-                            player.skip(by: 15)
-                        } label: {
-                            Image(systemName: "goforward.15")
-                                .font(.system(size: 17))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .help("向前 15s")
-                        .accessibilityLabel("快进 15 秒")
-
-                        let nextEpisode = player.podcastQueue.first
-                        Button {
-                            _ = player.playNextInQueue()
-                        } label: {
-                            Image(systemName: "forward.end.fill")
-                                .font(.system(size: 16))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .opacity(nextEpisode == nil ? 0.35 : 1.0)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(nextEpisode == nil)
-                        .help(nextEpisode.map { "播放下一集：\($0.episode.title)" } ?? "播放下一集（播放列表为空）")
-                        .accessibilityLabel("播放下一集")
+        return ZStack {
+            // 中间轻量辅助文字
+            if item.isLive {
+                HStack(spacing: 6) {
+                    Text(verbatim: item.title)
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .lineLimit(1)
+                    HStack(spacing: 3) {
+                        Circle()
+                            .fill(AppTheme.liveBadge)
+                            .frame(width: 5.5, height: 5.5)
+                        Text("LIVE")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(AppTheme.liveBadge)
                     }
                 }
-
-                // 播客字幕窗口内可拖拽 / 点击跳转播放进度条
-                VStack(spacing: 2) {
-                    Slider(
-                        value: Binding(
-                            get: { isDraggingPodcastSlider ? podcastSliderValue : player.currentTime },
-                            set: { newValue in
-                                podcastSliderValue = newValue
-                                isDraggingPodcastSlider = true
-                            }
-                        ),
-                        in: 0...max(player.duration, 1),
-                        onEditingChanged: { editing in
-                            if editing {
-                                isDraggingPodcastSlider = true
-                            } else {
-                                player.seek(to: podcastSliderValue)
-                                isDraggingPodcastSlider = false
-                            }
-                        }
-                    )
-                    .tint(AppTheme.utilitySlate)
-                    .controlSize(.small)
-
-                    HStack {
-                        Text(AudioPlayerManager.formatTime(isDraggingPodcastSlider ? podcastSliderValue : player.currentTime))
-                        Spacer()
-                        Text(AudioPlayerManager.formatTime(player.duration))
-                    }
-                    .font(.caption2.monospacedDigit())
+                .padding(.horizontal, 68)
+            } else {
+                Text(verbatim: showEpisodeNotes ? "单集介绍" : item.subtitle)
+                    .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 68)
+            }
+
+            // 左右按钮
+            HStack {
+                Button {
+                    if inSubMode {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            if item.isLive {
+                                isLiveSubtitleExpanded = false
+                            } else if showEpisodeNotes {
+                                showEpisodeNotes = false
+                            } else {
+                                isPodcastSubtitleExpanded = false
+                            }
+                        }
+                    } else {
+                        dismiss()
+                    }
+                } label: {
+                    Image(systemName: inSubMode ? "chevron.left" : "chevron.down")
+                        .font(.system(size: 17, weight: .semibold))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                #if os(macOS)
+                .keyboardShortcut(.cancelAction)
+                #endif
+                .help(inSubMode ? "返回" : "收起")
+                .accessibilityLabel(inSubMode ? "返回" : "收起")
+
+                Spacer()
+
+                headerTrailingAction(for: item)
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 12)
-            .padding(.bottom, 10)
+        }
+        .padding(.horizontal, 12)
+        .frame(height: 50)
+    }
 
-            // 独立分段切换：「实时字幕」vs「单集介绍」（状态完全隔离，不清空或打断字幕）
-            Picker("播客面板模式", selection: $showEpisodeNotes) {
-                Text("实时字幕").tag(false)
-                Text("单集介绍").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 20)
-            .padding(.bottom, 10)
+    @ViewBuilder
+    private func headerTrailingAction(for item: PlaybackItem) -> some View {
+        if item.isLive {
+            if isLiveSubtitleExpanded {
+                Button {
+                    showingSubtitleSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 17, weight: .regular))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("字幕设置")
+                .accessibilityLabel("字幕设置")
+                .popover(isPresented: $showingSubtitleSettings, arrowEdge: .top) {
+                    subtitleSettingsPopover(forLive: true)
+                        #if os(iOS)
+                        .presentationCompactAdaptation(.popover)
+                        #endif
+                }
+            } else {
+                Menu {
+                    Button {
+                        showingTrackHistorySheet = true
+                    } label: {
+                        Label("曲目历史", systemImage: "music.note.list")
+                    }
 
-            Divider()
-
-            // ZStack 保持字幕与历史列表常驻挂载，切换「单集介绍」时完全保留识别任务与历史滚动位置
-            ZStack {
-                VStack(spacing: 0) {
-                    // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
-                    listeningAssistBar
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 10)
+                    Button {
+                        showingSubtitleHistorySheet = true
+                    } label: {
+                        Label("字幕历史", systemImage: "text.alignleft")
+                    }
 
                     Divider()
 
-                    if player.isLoadingTranscript {
-                        VStack(spacing: 12) {
-                            ProgressView()
-                            Text("正在加载官方时间轴字幕…")
-                                .font(.subheadline)
-                                .foregroundStyle(.secondary)
+                    let rawTitle = (player.currentTrackTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                    Button {
+                        openInAppleMusicDecoupled(rawTitle: rawTitle, key: "live-header-am")
+                    } label: {
+                        Label("在 Apple Music 中打开", systemImage: "arrow.up.right.square")
+                    }
+                    .disabled(rawTitle.isEmpty)
+
+                    Button {
+                        writeToClipboard(rawTitle)
+                    } label: {
+                        Label("复制当前曲名", systemImage: "doc.on.doc")
+                    }
+                    .disabled(rawTitle.isEmpty)
+
+                    Divider()
+
+                    Button {
+                        showingFavoritesSheet = true
+                    } label: {
+                        Label("收藏夹 (\(favorites.tracks.count))", systemImage: "heart.text.square")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .symbolRenderingMode(.monochrome)
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                #endif
+                .tint(AppTheme.utilitySlate)
+                .help("更多")
+                .accessibilityLabel("更多")
+            }
+        } else {
+            if showEpisodeNotes {
+                Color.clear
+                    .frame(width: 36, height: 36)
+            } else if isPodcastSubtitleExpanded {
+                HStack(spacing: 4) {
+                    let copyableText = player.copyAllSubtitlesToClipboard()
+                    if !copyableText.isEmpty {
+                        Button {
+                            copyFullSubtitles(copyableText)
+                        } label: {
+                            Image(systemName: copiedFeedback ? "checkmark" : "doc.on.doc")
+                                .font(.system(size: 15, weight: .medium))
+                                .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                                .frame(width: 34, height: 34)
+                                .contentShape(Circle())
                         }
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else if player.hasTimedTranscript {
-                        syncedPodcastLyricsList
+                        .buttonStyle(.plain)
+                        .help(copiedFeedback ? "已复制" : "复制字幕全文")
+                        .accessibilityLabel("复制字幕全文")
+                    }
+
+                    if !player.hasTimedTranscript {
+                        Button {
+                            showingSubtitleSettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(.system(size: 16, weight: .regular))
+                                .foregroundStyle(AppTheme.utilitySlate)
+                                .frame(width: 34, height: 34)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .help("转写语言设置")
+                        .accessibilityLabel("转写语言设置")
+                        .popover(isPresented: $showingSubtitleSettings, arrowEdge: .top) {
+                            subtitleSettingsPopover(forLive: false)
+                                #if os(iOS)
+                                .presentationCompactAdaptation(.popover)
+                                #endif
+                        }
+                    }
+                }
+            } else {
+                Menu {
+                    Menu {
+                        ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
+                            Button {
+                                player.setPlaybackRate(rate)
+                            } label: {
+                                HStack {
+                                    Text(formattedSpeed(rate))
+                                    if abs(player.playbackRate - rate) < 0.01 {
+                                        Image(systemName: "checkmark")
+                                    }
+                                }
+                            }
+                        }
+                    } label: {
+                        Label("播放倍速（\(formattedSpeed(player.playbackRate))）", systemImage: "gauge.with.needle")
+                    }
+
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            showEpisodeNotes = true
+                        }
+                    } label: {
+                        Label("单集介绍", systemImage: "doc.text")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                        .symbolRenderingMode(.monochrome)
+                        .font(.system(size: 18, weight: .regular))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 36, height: 36)
+                        .contentShape(Circle())
+                }
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
+                #endif
+                .tint(AppTheme.utilitySlate)
+                .help("更多")
+                .accessibilityLabel("更多")
+            }
+        }
+    }
+
+    // MARK: - 电台全屏播放详情页（3 态：默认 / 小字幕 / 大字幕）
+
+    private func liveRadioBody(for item: PlaybackItem) -> some View {
+        VStack(spacing: 0) {
+            if isLiveSubtitleExpanded {
+                // 大字幕态：字幕在页面上方（左对齐，可滚动）
+                liveExpandedSubtitleStage(for: item)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                // 曲目名与 LIVE · 电台名沉到主控行正上方
+                liveTrackDockedFooter(for: item)
+                    .padding(.horizontal, 24)
+                    .padding(.bottom, 18)
+            } else {
+                Spacer(minLength: 16)
+
+                // 默认态 / 小字幕态：居中曲目主副标题
+                liveCenteredTrackStage(for: item)
+                    .padding(.horizontal, 28)
+
+                // 小字幕态：曲目下方 2 行紧凑字幕预览卡片
+                if transcriber.isActive {
+                    liveCompactSubtitleCard(for: item)
+                        .padding(.horizontal, 24)
+                        .padding(.top, 26)
+                }
+
+                Spacer(minLength: 24)
+            }
+
+            // 主控行：左 heart（常驻） · 中 大号实心圆播放/暂停 · 右 AirPlay 投送
+            liveTransportRow(for: item)
+                .padding(.horizontal, 36)
+
+            // 最底行：2 颗平行轻图标（无底栏背景/分割线，拉开留白）
+            HStack(spacing: 48) {
+                bottomUtilityIconButton(
+                    icon: transcriber.isActive ? "captions.bubble.fill" : "captions.bubble",
+                    label: "字幕",
+                    isActive: transcriber.isActive
+                ) {
+                    toggleLiveTranscription(for: item)
+                }
+
+                bottomUtilityIconButton(
+                    icon: player.isSleepTimerActive ? "alarm.fill" : "moon",
+                    label: player.sleepRemainingText ?? "定时",
+                    isActive: player.isSleepTimerActive
+                ) {
+                    showingSleepTimer = true
+                }
+                .popover(isPresented: $showingSleepTimer, arrowEdge: .bottom) {
+                    SleepTimerPopoverContent(isPresented: $showingSleepTimer)
+                        #if os(iOS)
+                        .presentationCompactAdaptation(.popover)
+                        #endif
+                }
+            }
+            .padding(.top, 26)
+            .padding(.bottom, 30)
+        }
+    }
+
+    private func splitTrackTitle(_ raw: String) -> (title: String, subtitle: String?) {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return ("", nil) }
+        for separator in [" — ", " – ", " - "] {
+            if let range = trimmed.range(of: separator) {
+                let first = String(trimmed[..<range.lowerBound]).trimmingCharacters(in: .whitespacesAndNewlines)
+                let second = String(trimmed[range.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !first.isEmpty && !second.isEmpty {
+                    return (second, first)
+                }
+            }
+        }
+        return (trimmed, nil)
+    }
+
+    private func liveCenteredTrackStage(for item: PlaybackItem) -> some View {
+        let raw = (player.currentTrackTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsed = splitTrackTitle(raw)
+
+        return VStack(spacing: 8) {
+            if raw.isEmpty {
+                Text(verbatim: item.title)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                Text(item.subtitle)
+                    .font(.system(size: 14, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .multilineTextAlignment(.center)
+            } else {
+                Text(verbatim: parsed.title)
+                    .font(.system(size: 20, weight: .bold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .textSelection(.enabled)
+
+                if let artist = parsed.subtitle {
+                    Text(verbatim: artist)
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .textSelection(.enabled)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private func liveTrackDockedFooter(for item: PlaybackItem) -> some View {
+        let raw = (player.currentTrackTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let parsed = splitTrackTitle(raw)
+
+        return VStack(alignment: .leading, spacing: 4) {
+            if !raw.isEmpty {
+                Text(verbatim: parsed.title)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(1)
+            }
+            HStack(spacing: 6) {
+                Text("LIVE")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(AppTheme.liveBadge)
+                Text("·")
+                    .foregroundStyle(AppTheme.textSecondary)
+                Text(verbatim: parsed.subtitle ?? item.title)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func liveCompactSubtitleCard(for item: PlaybackItem) -> some View {
+        let current = transcriber.currentSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previous = transcriber.previousSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .center, spacing: 8) {
+                healthStatusBadge
+
+                Spacer()
+
+                Button {
+                    showingSubtitleSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 13.5))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("字幕设置")
+                .popover(isPresented: $showingSubtitleSettings, arrowEdge: .bottom) {
+                    subtitleSettingsPopover(forLive: true)
+                        #if os(iOS)
+                        .presentationCompactAdaptation(.popover)
+                        #endif
+                }
+
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) {
+                        isLiveSubtitleExpanded = true
+                    }
+                } label: {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 12.5, weight: .medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 26, height: 26)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("展开大字幕")
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                if !current.isEmpty {
+                    if !previous.isEmpty && previous != current {
+                        Text(verbatim: previous)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
+                            .lineLimit(1)
+                    }
+                    Text(verbatim: current)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(AppTheme.textPrimary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(transcriber.healthState.detailText ?? transcriber.healthState.badgeTitle)
+                        .font(.caption)
+                        .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
+                        .lineLimit(2)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+            .onTapGesture {
+                withAnimation(.easeInOut(duration: 0.2)) {
+                    isLiveSubtitleExpanded = true
+                }
+            }
+
+            if transcriber.healthState.canRetry {
+                HStack(spacing: 10) {
+                    Button("重试") {
+                        transcriber.start(url: item.url, isLive: true)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(AppTheme.utilitySlate)
+                    .buttonStyle(.plain)
+
+                    if let detail = transcriber.healthState.detailText, detail.contains("权限") || detail.contains("未授权") {
+                        Button("打开系统设置") {
+                            openSpeechPrivacySettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.utilityCardSoftTint)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                )
+        )
+    }
+
+    private func liveExpandedSubtitleStage(for item: PlaybackItem) -> some View {
+        let current = transcriber.currentSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        let history = transcriber.history
+
+        return ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                if !transcriber.isActive {
+                    Text("口播字幕未开启")
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
+                } else {
+                    if !current.isEmpty {
+                        Text(verbatim: current)
+                            .font(.system(size: 19, weight: .bold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineSpacing(6)
+                            .textSelection(.enabled)
                     } else {
-                        noOfficialTranscriptFallback(for: item)
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text(transcriber.healthState.detailText ?? transcriber.healthState.badgeTitle)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textSecondary)
+                        }
+                    }
+
+                    if transcriber.healthState.canRetry {
+                        HStack(spacing: 12) {
+                            Button("重试") {
+                                transcriber.start(url: item.url, isLive: true)
+                            }
+                            .font(.caption.weight(.semibold))
+                            .buttonStyle(.bordered)
+                            .tint(AppTheme.utilitySlate)
+
+                            if let detail = transcriber.healthState.detailText, detail.contains("权限") || detail.contains("未授权") {
+                                Button("打开系统设置") {
+                                    openSpeechPrivacySettings()
+                                }
+                                .font(.caption.weight(.semibold))
+                                .buttonStyle(.bordered)
+                                .tint(AppTheme.utilitySlate)
+                            }
+                        }
+                    }
+
+                    if !history.isEmpty {
+                        Divider().padding(.vertical, 4)
+
+                        ForEach(history.reversed()) { entry in
+                            HStack(alignment: .top, spacing: 10) {
+                                Text(entry.timestampLabel)
+                                    .font(.system(size: 11, design: .monospaced))
+                                    .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
+                                    .frame(width: 52, alignment: .leading)
+                                Text(verbatim: entry.text)
+                                    .font(.system(size: 13))
+                                    .foregroundStyle(AppTheme.textSecondary)
+                                    .lineSpacing(4)
+                                    .textSelection(.enabled)
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func liveTransportRow(for item: PlaybackItem) -> some View {
+        let trackTitle = (player.currentTrackTitle ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasTrack = !trackTitle.isEmpty
+        let isSaved = hasTrack && favorites.isFavorited(rawTitle: trackTitle, stationName: item.title)
+
+        return HStack(spacing: 0) {
+            Button {
+                guard hasTrack else { return }
+                favorites.toggleFavorite(rawTitle: trackTitle, stationName: item.title)
+            } label: {
+                Image(systemName: isSaved ? "heart.fill" : "heart")
+                    .font(.system(size: 22, weight: .regular))
+                    .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                    .opacity(hasTrack ? 1.0 : 0.3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .disabled(!hasTrack)
+            .help(hasTrack ? (isSaved ? "已收藏当前曲目" : "收藏当前曲目") : "当前电台暂无曲目信息")
+
+            Spacer()
+
+            primaryPlayPauseCircle
+
+            Spacer()
+
+            AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
+                .frame(width: 44, height: 44)
+        }
+    }
+
+    // MARK: - 播客全屏播放详情页（ZStack 常驻挂载，不中断转写或滚动）
+
+    private func podcastBody(for item: PlaybackItem) -> some View {
+        let notesPayload = activeEpisodeNotes ?? EpisodeNotesPayload.from(playbackItem: item)
+
+        return VStack(spacing: 0) {
+            ZStack {
+                VStack(spacing: 0) {
+                    if isPodcastSubtitleExpanded {
+                        // 大字幕态：上方可滚动时间轴字幕 / 实时转写
+                        podcastExpandedSubtitleStage(for: item)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                        // 单集名与播客名沉到进度条正上方
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: item.title)
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .lineLimit(1)
+                            Text(verbatim: item.subtitle)
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 12)
+                    } else {
+                        Spacer(minLength: 16)
+
+                        // 默认 / 小字幕态：居中单集标题 + 轻量副标「播客名 · 时长 · 单集介绍 ›」
+                        VStack(spacing: 10) {
+                            Text(verbatim: item.title)
+                                .font(.system(size: 20, weight: .bold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .multilineTextAlignment(.center)
+                                .lineLimit(3)
+                                .textSelection(.enabled)
+
+                            Button {
+                                withAnimation(.easeInOut(duration: 0.2)) {
+                                    showEpisodeNotes = true
+                                }
+                            } label: {
+                                HStack(spacing: 4) {
+                                    let durationPart = notesPayload?.metadataLine ?? ""
+                                    let subtitleParts = [item.subtitle, durationPart.isEmpty ? nil : durationPart]
+                                        .compactMap { $0 }
+                                        .joined(separator: " · ")
+                                    Text(verbatim: "\(subtitleParts) · 单集介绍")
+                                        .font(.system(size: 13, weight: .medium))
+                                        .foregroundStyle(AppTheme.textSecondary)
+                                        .lineLimit(1)
+                                    Image(systemName: "chevron.right")
+                                        .font(.system(size: 10, weight: .semibold))
+                                        .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                        .padding(.horizontal, 28)
+
+                        // 开启字幕时，下方展示 2 行小字幕预览卡片
+                        if player.subtitlesEnabled && (player.hasTimedTranscript || transcriber.isActive || !player.displayedCurrentLine.isEmpty) {
+                            podcastCompactSubtitleCard(for: item)
+                                .padding(.horizontal, 24)
+                                .padding(.top, 26)
+                        }
+
+                        Spacer(minLength: 24)
                     }
                 }
                 .opacity(showEpisodeNotes ? 0 : 1)
@@ -316,1095 +770,623 @@ struct LiveSubtitleView: View {
 
                 if showEpisodeNotes {
                     EpisodeNotesContentView(
-                        payload: activeEpisodeNotes ?? EpisodeNotesPayload.from(playbackItem: item),
-                        showCloseButton: true,
+                        payload: notesPayload,
+                        showCloseButton: false,
                         onClose: {
-                            showEpisodeNotes = false
+                            withAnimation(.easeInOut(duration: 0.2)) {
+                                showEpisodeNotes = false
+                            }
                         }
                     )
                     .transition(.opacity)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
 
-    private var listeningAssistBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                // 精简多档倍速菜单：0.5x / 0.8x / 1x / 1.25x / 1.5x（无多余括号说明）
-                let isCustomRate = abs(player.playbackRate - 1.0) > 0.01
-                Menu {
-                    ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
-                        Button {
-                            player.setPlaybackRate(rate)
-                        } label: {
-                            HStack {
-                                Text(formattedSpeed(rate))
-                                if abs(player.playbackRate - rate) < 0.01 {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
+            // 进度条（播客独有）
+            podcastProgressSlider
+                .padding(.horizontal, 24)
+                .padding(.bottom, 18)
+
+            // 严格对称 5 槽主控行（确保大圆播放/暂停死死水平居中）
+            podcastTransportRow
+                .padding(.horizontal, 28)
+
+            // 最底行 4 颗轻图标（单集介绍态下隐藏）
+            if !showEpisodeNotes {
+                HStack(spacing: 0) {
+                    VStack(spacing: 3) {
+                        AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
+                            .frame(width: 24, height: 24)
+                        Text("投送")
+                            .font(.system(size: 9.5, weight: .medium))
+                            .foregroundStyle(AppTheme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+
+                    bottomUtilityIconButton(
+                        icon: player.subtitlesEnabled ? "captions.bubble.fill" : "captions.bubble",
+                        label: "字幕",
+                        isActive: player.subtitlesEnabled
+                    ) {
+                        player.subtitlesEnabled.toggle()
+                        if player.subtitlesEnabled && !player.hasTimedTranscript && !transcriber.isActive {
+                            transcriber.start(url: item.url, isLive: false)
                         }
                     }
-                } label: {
-                    Label(formattedSpeed(player.playbackRate), systemImage: "gauge.with.needle")
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule().fill(isCustomRate ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help("调节播放倍速")
-                .accessibilityLabel("播放倍速")
+                    .frame(maxWidth: .infinity)
 
-                // 锁定当前句
-                Button {
-                    player.isSubtitleLocked.toggle()
-                } label: {
-                    Label(
-                        player.isSubtitleLocked ? "已锁定" : "锁定句",
-                        systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open"
-                    )
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                    )
-                    .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-
-                // 播客播放列表与历史快捷入口（共通深海蓝灰 #2B3A55）
-                Button {
-                    showingPodcastQueueSheet = true
-                } label: {
-                    Label(
-                        player.podcastQueue.isEmpty ? "播放列表" : "播放列表(\(player.podcastQueue.count))",
-                        systemImage: "list.number"
-                    )
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule().fill(player.podcastQueue.isEmpty ? AppTheme.utilitySoftBackground : AppTheme.utilityActiveBackground)
-                    )
-                    .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-                .help("查看播客播放列表与播放历史")
-
-                // 有官方时间轴字幕（不显示「停止转写」栏）时，在快捷条提供一键复制全文
-                if player.hasTimedTranscript {
-                    Button {
-                        copyFullSubtitles(player.copyAllSubtitlesToClipboard())
-                    } label: {
-                        Label(
-                            copiedFeedback ? "已复制" : "复制全文",
-                            systemImage: copiedFeedback ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule().fill(copiedFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    bottomUtilityIconButton(
+                        icon: "list.bullet.rectangle.portrait",
+                        label: "待播与历史",
+                        isActive: !player.podcastQueue.isEmpty
+                    ) {
+                        showingPodcastQueueSheet = true
                     }
-                    .buttonStyle(.plain)
-                    .disabled(player.subtitleHistoryItems.isEmpty && player.displayedCurrentLine.isEmpty)
+                    .frame(maxWidth: .infinity)
+
+                    bottomUtilityIconButton(
+                        icon: player.isSleepTimerActive ? "alarm.fill" : "moon",
+                        label: player.sleepRemainingText ?? "定时",
+                        isActive: player.isSleepTimerActive
+                    ) {
+                        showingSleepTimer = true
+                    }
+                    .frame(maxWidth: .infinity)
+                    .popover(isPresented: $showingSleepTimer, arrowEdge: .bottom) {
+                        SleepTimerPopoverContent(isPresented: $showingSleepTimer)
+                            #if os(iOS)
+                            .presentationCompactAdaptation(.popover)
+                            #endif
+                    }
                 }
+                .padding(.horizontal, 18)
+                .padding(.top, 22)
+                .padding(.bottom, 28)
+            } else {
+                Spacer()
+                    .frame(height: 28)
             }
         }
     }
 
-    private func formattedSpeed(_ rate: Float) -> String {
-        if abs(rate - 0.5) < 0.01 { return "0.5x" }
-        if abs(rate - 0.8) < 0.01 { return "0.8x" }
-        if abs(rate - 1.0) < 0.01 { return "1x" }
-        if abs(rate - 1.25) < 0.01 { return "1.25x" }
-        if abs(rate - 1.5) < 0.01 { return "1.5x" }
-        return String(format: "%.2gx", rate)
+    private func podcastCompactSubtitleCard(for item: PlaybackItem) -> some View {
+        let current = player.displayedCurrentLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        let previous = player.displayedPreviousLine.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(player.hasTimedTranscript ? "官方时间轴字幕" : transcriber.healthState.badgeTitle)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                Spacer()
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundStyle(AppTheme.utilitySlate)
+            }
+
+            if !current.isEmpty {
+                if !previous.isEmpty && previous != current {
+                    Text(verbatim: previous)
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary.opacity(0.72))
+                        .lineLimit(1)
+                }
+                Text(verbatim: current)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else if player.isLoadingTranscript {
+                HStack(spacing: 6) {
+                    ProgressView().controlSize(.mini)
+                    Text("正在加载官方时间轴字幕…")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            } else {
+                Text(transcriber.isActive ? (transcriber.healthState.detailText ?? "正在聆听…") : "点击开启字幕或查看全文")
+                    .font(.caption)
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .lineLimit(2)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(AppTheme.utilityCardSoftTint)
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                )
+        )
+        .contentShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .onTapGesture {
+            withAnimation(.easeInOut(duration: 0.2)) {
+                isPodcastSubtitleExpanded = true
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func podcastExpandedSubtitleStage(for item: PlaybackItem) -> some View {
+        if player.isLoadingTranscript {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("正在加载官方时间轴字幕…")
+                    .font(.subheadline)
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        } else if player.hasTimedTranscript {
+            syncedPodcastLyricsList
+        } else {
+            VStack(spacing: 0) {
+                HStack {
+                    healthStatusBadge
+                    Spacer()
+                    Button(transcriber.isActive ? "停止转写" : "启用实时转写") {
+                        if transcriber.isActive {
+                            transcriber.stop()
+                        } else {
+                            transcriber.start(url: item.url, isLive: false)
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(transcriber.isActive ? .white : AppTheme.utilitySlate)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
+                    )
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 10)
+
+                Divider()
+
+                historyListView(items: player.subtitleHistoryItems, allowSeek: true)
+            }
+        }
     }
 
     private var syncedPodcastLyricsList: some View {
         ScrollViewReader { proxy in
             ZStack(alignment: .bottomTrailing) {
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 20) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
                         ForEach(Array(player.transcriptCues.enumerated()), id: \.element.id) { index, cue in
                             let isActive = player.activeCueIndex == index
-
                             Button {
-                                isUserScrolling = false
                                 player.seek(to: cue.startTime)
                             } label: {
-                                VStack(alignment: .leading, spacing: 5) {
+                                HStack(alignment: .top, spacing: 10) {
+                                    Text(cue.formattedStartTime)
+                                        .font(.caption2.monospacedDigit())
+                                        .foregroundStyle(isActive ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.6))
+                                        .frame(width: 44, alignment: .leading)
+                                        .padding(.top, 4)
+
                                     Text(verbatim: cue.text)
-                                        .font(isActive ? .title3.weight(.bold) : .body.weight(.medium))
-                                        .foregroundStyle(isActive ? AppTheme.textPrimary : AppTheme.textSecondary.opacity(0.48))
-                                        .lineSpacing(4)
+                                        .font(isActive ? .title3.weight(.bold) : .body)
+                                        .foregroundStyle(isActive ? AppTheme.textPrimary : AppTheme.textSecondary.opacity(0.75))
+                                        .lineSpacing(5)
                                         .multilineTextAlignment(.leading)
                                         .frame(maxWidth: .infinity, alignment: .leading)
-                                        .textSelection(.enabled)
-
-                                    if isActive {
-                                        Text(cue.formattedStartTime)
-                                            .font(.caption2.monospacedDigit())
-                                            .foregroundStyle(AppTheme.utilitySlate)
-                                    }
                                 }
-                                .padding(.vertical, 2)
                                 .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
-                            .id(cue.id)
-                            .animation(.easeInOut(duration: 0.25), value: isActive)
+                            .id(index)
                         }
                     }
-                    .padding(.horizontal, 24)
-                    .padding(.vertical, 44)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 20)
                 }
                 .simultaneousGesture(
-                    DragGesture(minimumDistance: 6).onChanged { _ in
-                        if !isUserScrolling {
-                            isUserScrolling = true
-                        }
+                    DragGesture(minimumDistance: 8).onChanged { _ in
+                        isUserScrolling = true
                         scheduleResumeHint()
                     }
                 )
                 .onChange(of: player.activeCueIndex) { _, newIndex in
-                    guard !isUserScrolling,
-                          !player.isSubtitleLocked,
-                          let idx = newIndex,
-                          idx < player.transcriptCues.count else { return }
-                    let targetID = player.transcriptCues[idx].id
-                    withAnimation(.easeInOut(duration: 0.45)) {
-                        proxy.scrollTo(targetID, anchor: .center)
-                    }
-                }
-                .onAppear {
-                    if let idx = player.activeCueIndex, idx < player.transcriptCues.count {
-                        proxy.scrollTo(player.transcriptCues[idx].id, anchor: .center)
+                    guard !isUserScrolling, let newIndex else { return }
+                    withAnimation(.easeInOut(duration: 0.3)) {
+                        proxy.scrollTo(newIndex, anchor: .center)
                     }
                 }
 
-                if isUserScrolling {
+                if isUserScrolling, let activeIndex = player.activeCueIndex {
                     Button {
                         isUserScrolling = false
-                        if let idx = player.activeCueIndex, idx < player.transcriptCues.count {
-                            withAnimation(.easeInOut(duration: 0.4)) {
-                                proxy.scrollTo(player.transcriptCues[idx].id, anchor: .center)
-                            }
+                        withAnimation(.easeInOut(duration: 0.3)) {
+                            proxy.scrollTo(activeIndex, anchor: .center)
                         }
                     } label: {
                         Label("回到当前", systemImage: "arrow.down.to.line")
                             .font(.caption.weight(.semibold))
+                            .foregroundStyle(.white)
                             .padding(.horizontal, 12)
                             .padding(.vertical, 7)
                             .background(Capsule().fill(AppTheme.utilitySlate))
-                            .foregroundStyle(.white)
                             .shadow(radius: 4, y: 2)
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, 18)
-                    .padding(.bottom, 18)
-                    .transition(.opacity)
+                    .padding(16)
                 }
             }
         }
     }
 
-    private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
-        VStack(spacing: 0) {
-            // 识别状态健康徽标 + 语言选择 + 启停转写 + 复制全文（紧挨着停止转写按钮）
-            VStack(spacing: 10) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        healthStatusBadge
-
-                        Picker("语言", selection: $transcriber.selectedLanguage) {
-                            ForEach(SpeechLanguage.allCases) { lang in
-                                Text(lang.label).tag(lang)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .onChange(of: transcriber.selectedLanguage) { _, _ in
-                            transcriber.restartIfActive(url: item.url, isLive: false)
-                        }
-
-                        Button {
-                            transcriber.toggle(for: item.url, isLive: false)
-                        } label: {
-                            Text(transcriber.isActive ? "停止转写" : "启用实时转写")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-
-                        // 「复制全文」移至「停止转写」按钮旁边
-                        Button {
-                            copyFullSubtitles(player.copyAllSubtitlesToClipboard())
-                        } label: {
-                            Label(
-                                copiedFeedback ? "已复制" : "复制全文",
-                                systemImage: copiedFeedback ? "checkmark" : "doc.on.doc"
-                            )
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule().fill(copiedFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                            )
-                            .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(transcriber.history.isEmpty && player.displayedCurrentLine.isEmpty)
+    private var podcastProgressSlider: some View {
+        VStack(spacing: 4) {
+            Slider(
+                value: Binding(
+                    get: { isDraggingPodcastSlider ? podcastSliderValue : player.currentTime },
+                    set: { newValue in
+                        podcastSliderValue = newValue
+                        isDraggingPodcastSlider = true
+                    }
+                ),
+                in: 0...max(player.duration, 1),
+                onEditingChanged: { editing in
+                    if editing {
+                        isDraggingPodcastSlider = true
+                    } else {
+                        player.seek(to: podcastSliderValue)
+                        isDraggingPodcastSlider = false
                     }
                 }
+            )
+            .tint(AppTheme.utilitySlate)
 
-                if let detail = transcriber.healthState.detailText {
-                    HStack(spacing: 8) {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        if transcriber.needsSpeechSettingsAccess {
-                            Button {
-                                openSpeechPrivacySettings()
-                            } label: {
-                                Text("打开系统设置")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(AppTheme.utilitySlate))
-                                    .foregroundStyle(.white)
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        if transcriber.healthState.canRetry {
-                            Button {
-                                transcriber.retry()
-                            } label: {
-                                Text("重试")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                                    .foregroundStyle(AppTheme.utilitySlate)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                } else if !transcriber.isActive {
-                    Text("该期播客暂无官方字幕。开启后将自动缓存并按当前播放时间同步转写，支持随时跳转和快进/快退 15 秒。")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-
-            Divider()
-
-            // 主字幕展示卡片（当前句高亮 + 淡色上一句）
-            let currentText = player.displayedCurrentLine
-            let previousText = player.displayedPreviousLine
-            if !currentText.isEmpty || !previousText.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !previousText.isEmpty {
-                        Text(verbatim: previousText)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
-                            .lineLimit(2)
-                            .textSelection(.enabled)
-                    }
-
-                    if !currentText.isEmpty {
-                        Text(verbatim: currentText)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineSpacing(4)
-                            .textSelection(.enabled)
-                            .contentTransition(.opacity)
-                            .animation(.easeInOut(duration: 0.2), value: currentText)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 22)
-                .padding(.vertical, 14)
-                .background(AppTheme.utilityCardSoftTint)
-
-                Divider()
-            }
-
-            historyListView(items: transcriber.history, allowSeek: true)
-        }
-    }
-
-    // MARK: - 电台直播字幕视图（曲目参考 + 独立 Apple Music 跳转 + 宽松口播字幕 + 独立分段历史）
-
-    private func liveRadioContent(for item: PlaybackItem) -> some View {
-        VStack(spacing: 0) {
-            // 顶部电台标题 + 音频投送 + 播放控制
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(Color.white)
-                            .frame(width: 6, height: 6)
-                        Text("LIVE")
-                            .font(.caption2.weight(.bold))
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 3)
-                    .background(Capsule().fill(AppTheme.liveBadge))
-                    .foregroundStyle(.white)
-
-                    Text(verbatim: item.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(1)
-
-                    Spacer()
-
-                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                        .frame(width: 24, height: 24)
-
-                    Button {
-                        player.togglePlayPause()
-                    } label: {
-                        Image(systemName: player.isPlaying ? "pause.circle.fill" : "play.circle.fill")
-                            .font(.title2)
-                            .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
-                }
-
-                // 快捷操作栏：识别状态徽标 + 语言 + 启停口播字幕 + 锁定句
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        healthStatusBadge
-
-                        Picker("语言", selection: $transcriber.selectedLanguage) {
-                            ForEach(SpeechLanguage.allCases) { lang in
-                                Text(lang.label).tag(lang)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .onChange(of: transcriber.selectedLanguage) { _, _ in
-                            transcriber.restartIfActive(url: item.url, isLive: true)
-                        }
-
-                        Button {
-                            transcriber.toggle(for: item.url, isLive: true)
-                        } label: {
-                            Text(transcriber.isActive ? "停止口播字幕" : "开启口播字幕")
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(
-                                    Capsule().fill(transcriber.isActive ? AppTheme.utilitySlate : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(transcriber.isActive ? Color.white : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            player.isSubtitleLocked.toggle()
-                        } label: {
-                            Label(
-                                player.isSubtitleLocked ? "已锁定" : "锁定句",
-                                systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open"
-                            )
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                            )
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-
-                // 电台直播字幕同步延迟微调条（解决电台缓冲导致字幕比耳朵快的问题）
-                if transcriber.isActive {
-                    liveSyncDelayControlRow
-                }
-
-                if let detail = transcriber.healthState.detailText, transcriber.healthState != .silenceOrMusic {
-                    HStack(spacing: 8) {
-                        Text(detail)
-                            .font(.caption)
-                            .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-
-                        if transcriber.needsSpeechSettingsAccess {
-                            Button {
-                                openSpeechPrivacySettings()
-                            } label: {
-                                Text("打开系统设置")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(AppTheme.utilitySlate))
-                                    .foregroundStyle(.white)
-                            }
-                            .buttonStyle(.plain)
-                        }
-
-                        if transcriber.healthState.canRetry {
-                            Button {
-                                transcriber.retry()
-                            } label: {
-                                Text("重试")
-                                    .font(.caption.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                                    .foregroundStyle(AppTheme.utilitySlate)
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    }
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
-
-            Divider()
-
-            // 固定顶部的轻量级「专有名词 / 曲目参考」提示栏 + 独立的本地收藏 & Apple Music 打开操作
-            if let trackInfo = player.liveSubtitle, !trackInfo.isEmpty {
-                let isSaved = favorites.isFavorited(rawTitle: trackInfo, stationName: item.title)
-                let appleMusicKey = "current|\(item.title)|\(trackInfo)"
-                let isOpeningAM = openingAppleMusicKey == appleMusicKey
-
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 6) {
-                        Image(systemName: "music.note.list")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        Text("曲目参考")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        Spacer()
-                        Text("涉及人名/外文曲名以曲目信息为准")
-                            .font(.caption2)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-
-                    Text(verbatim: trackInfo)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .textSelection(.enabled)
-                        .lineLimit(2)
-
-                    // 收藏当前曲目 & 独立唤起 Apple Music（两者完全解耦，互不联动）
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            // 1. 仅操作本地「收藏当前曲目」（未收藏深海蓝灰 #2B3A55，已收藏柔和心形红 #E05A5A）
-                            Button {
-                                favorites.toggleFavorite(rawTitle: trackInfo, stationName: item.title)
-                            } label: {
-                                Label(
-                                    isSaved ? "已收藏当前曲目" : "收藏当前曲目",
-                                    systemImage: isSaved ? "heart.fill" : "heart"
-                                )
-                                .font(.caption.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    Capsule().fill(isSaved ? AppTheme.favoriteSoftBackground : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
-                            }
-                            .buttonStyle(.plain)
-                            .help(isSaved ? "已收藏当前曲目到本地清单，点击取消" : "收藏当前曲目到本地清单")
-
-                            // 2. 独立打开 Apple Music（统一深海蓝灰 #2B3A55，不常驻显示红色）
-                            Button {
-                                openInAppleMusicDecoupled(rawTitle: trackInfo, key: appleMusicKey)
-                            } label: {
-                                HStack(spacing: 4) {
-                                    if isOpeningAM {
-                                        ProgressView().controlSize(.mini)
-                                    } else {
-                                        Image(systemName: "arrow.up.right.square")
-                                    }
-                                    Text("在 Apple Music 中打开")
-                                }
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 11)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(isOpeningAM)
-                            .help("直接匹配并打开 Apple Music（不影响本 App 内的收藏状态）")
-
-                            // 3. 复制曲名
-                            Button {
-                                copyTrackInfo("\(trackInfo) — \(item.title)")
-                            } label: {
-                                Label(
-                                    copiedTrackFeedback ? "已复制" : "复制曲名",
-                                    systemImage: copiedTrackFeedback ? "checkmark" : "doc.on.doc"
-                                )
-                                .font(.caption.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(
-                                    Capsule().fill(copiedTrackFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                                )
-                                .foregroundStyle(copiedTrackFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                            }
-                            .buttonStyle(.plain)
-
-                            // 4. 查看收藏曲目列表（统一深海蓝灰 #2B3A55）
-                            Button {
-                                showingFavoritesSheet = true
-                            } label: {
-                                HStack(spacing: 4) {
-                                    Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
-                                        .foregroundStyle(AppTheme.utilitySlate)
-                                    Text(favorites.tracks.isEmpty ? "收藏曲目" : "收藏曲目(\(favorites.tracks.count))")
-                                        .foregroundStyle(AppTheme.utilitySlate)
-                                }
-                                .font(.caption.weight(.medium))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                            }
-                            .buttonStyle(.plain)
-                            .help("查看收藏曲目列表")
-                        }
-                    }
-
-                    Text("「在 Apple Music 中打开」与本地「收藏当前曲目」相互独立，跳转后可在 Apple Music 手动收藏")
-                        .font(.caption2)
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.85))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.vertical, 10)
-                .background(AppTheme.utilityCardSoftTint)
-
-                Divider()
-            }
-
-            // 宽松易读的口播实时字幕主卡片（与曲目参考分层展示，纯音乐时克制提示）
-            liveSpeechDisplayCard
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-
-            Divider()
-
-            // 独立分段的「字幕历史 / 曲目历史」区域，切换标签页不影响上方曲目参考与主字幕框
-            liveHistorySection
-        }
-    }
-
-    // MARK: - 电台独立分段历史区域（字幕历史 vs 曲目历史）
-
-    private var liveHistorySection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Picker("历史记录分类", selection: $selectedLiveHistoryTab) {
-                Text(transcriber.history.isEmpty ? "字幕历史" : "字幕历史 (\(transcriber.history.count))")
-                    .tag(LiveHistoryTab.subtitles)
-                Text(player.trackHistory.isEmpty ? "曲目历史" : "曲目历史 (\(player.trackHistory.count))")
-                    .tag(LiveHistoryTab.tracks)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .padding(.horizontal, 20)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
-            .onChange(of: selectedLiveHistoryTab) { _, _ in
-                copiedHistoryListFeedback = false
-            }
-
-            if selectedLiveHistoryTab == .subtitles {
-                liveSubtitleHistoryTabView
-            } else {
-                liveTrackHistoryTabView
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .tint(AppTheme.utilitySlate)
-    }
-
-    /// 独立标签页 1：字幕历史（仅展示语音识别口播字幕，支持倒序/正序切换与复制全文）
-    private var liveSubtitleHistoryTabView: some View {
-        let items = subtitleSortNewestFirst
-            ? Array(transcriber.history.reversed())
-            : transcriber.history
-
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(items.isEmpty ? "口播字幕记录" : "口播字幕 · 共 \(items.count) 条")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-
+            HStack {
+                Text(AudioPlayerManager.formatTime(isDraggingPodcastSlider ? podcastSliderValue : player.currentTime))
                 Spacer()
-
-                Button {
-                    subtitleSortNewestFirst.toggle()
-                } label: {
-                    Label(subtitleSortNewestFirst ? "倒序" : "正序", systemImage: "arrow.up.arrow.down")
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-                .help(subtitleSortNewestFirst ? "当前：最新在前，点击切换为按时间正序" : "当前：最早在前，点击切换为最新在前")
-
-                Button {
-                    copyHistoryListText(player.copySpeechSubtitlesToClipboard(newestFirst: subtitleSortNewestFirst))
-                } label: {
-                    Label(
-                        copiedHistoryListFeedback ? "已复制" : "复制全文",
-                        systemImage: copiedHistoryListFeedback ? "checkmark" : "doc.on.doc"
-                    )
-                    .font(.caption2.weight(.medium))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(
-                        Capsule().fill(copiedHistoryListFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                    )
-                    .foregroundStyle(copiedHistoryListFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-                .disabled(transcriber.history.isEmpty && transcriber.currentSentence.isEmpty)
+                Text(AudioPlayerManager.formatTime(player.duration))
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-
-            if items.isEmpty {
-                Spacer()
-                VStack(spacing: 6) {
-                    Image(systemName: "captions.bubble")
-                        .font(.title3)
-                        .foregroundStyle(.secondary.opacity(0.6))
-                    Text("暂无字幕记录")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    Text("开启上方「口播字幕」后，识别到的主持人发言将按时间保存在这里。")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary.opacity(0.8))
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.horizontal, 28)
-                .frame(maxWidth: .infinity)
-                Spacer()
-            } else {
-                List(items) { entry in
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(entry.timestampLabel)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
-                            .frame(minWidth: 54, alignment: .leading)
-
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(verbatim: entry.text)
-                                .font(.subheadline)
-                                .foregroundStyle(.primary)
-                                .textSelection(.enabled)
-                                .multilineTextAlignment(.leading)
-
-                            Text(entry.sourceLabel)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary.opacity(0.75))
-                        }
-                    }
-                    .padding(.vertical, 3)
-                }
-                .listStyle(.plain)
-            }
+            .font(.caption2.monospacedDigit())
+            .foregroundStyle(AppTheme.textSecondary)
         }
     }
 
-    /// 独立标签页 2：曲目历史（仅展示 ICY / timedMetadata 推送曲目，收藏与打开 Apple Music 完全解耦）
-    private var liveTrackHistoryTabView: some View {
-        let tracks = player.trackHistory
+    /// 严格对称 5 槽布局：确保大圆「播放/暂停」死死在水平正中
+    private var podcastTransportRow: some View {
+        let nextEpisode = player.podcastQueue.first
 
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 8) {
-                Text(tracks.isEmpty ? "电台推送曲目记录" : "已播放曲目 · 共 \(tracks.count) 首")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(AppTheme.textSecondary)
-
-                Spacer()
-
-                if !tracks.isEmpty {
-                    Button {
-                        copyHistoryListText(player.copyTrackHistoryToClipboard())
-                    } label: {
-                        Label(
-                            copiedHistoryListFeedback ? "已复制" : "复制列表",
-                            systemImage: copiedHistoryListFeedback ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(copiedHistoryListFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(copiedHistoryListFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                }
+        return HStack(spacing: 0) {
+            Button {
+                player.seek(to: 0)
+            } label: {
+                Image(systemName: "backward.end.fill")
+                    .font(.system(size: 17.5, weight: .regular))
+                    .foregroundStyle(AppTheme.utilitySlate.opacity(0.8))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-
-            if tracks.isEmpty {
-                Spacer()
-                VStack(spacing: 6) {
-                    Image(systemName: "music.note.list")
-                        .font(.title3)
-                        .foregroundStyle(.secondary.opacity(0.6))
-                    Text("暂无曲目记录")
-                        .font(.footnote.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    Text("电台推送新的正在播放曲目后，会自动记录时间戳与电台来源。")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary.opacity(0.8))
-                        .multilineTextAlignment(.center)
-                }
-                .padding(.horizontal, 28)
-                .frame(maxWidth: .infinity)
-                Spacer()
-            } else {
-                List(tracks) { entry in
-                    liveTrackHistoryRow(entry)
-                        .padding(.vertical, 4)
-                }
-                .listStyle(.plain)
-            }
-        }
-    }
-
-    private func liveTrackHistoryRow(_ entry: TrackHistoryEntry) -> some View {
-        let isSaved = favorites.isFavorited(rawTitle: entry.title, stationName: entry.stationName)
-        let rowAMKey = "history|\(entry.id.uuidString)"
-        let isOpeningAM = openingAppleMusicKey == rowAMKey
-        let isCopied = copiedTrackRowID == entry.id
-
-        return VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(entry.formattedTime)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-
-                HStack(spacing: 3) {
-                    Image(systemName: "dot.radiowaves.left.and.right")
-                        .font(.system(size: 9))
-                    Text(verbatim: entry.stationName)
-                        .lineLimit(1)
-                }
-                .font(.caption2)
-                .foregroundStyle(AppTheme.textSecondary)
-                .padding(.horizontal, 6)
-                .padding(.vertical, 2)
-                .background(Capsule().fill(AppTheme.neutralChipBackground))
-
-                Spacer()
-            }
-
-            Text(verbatim: entry.title)
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(AppTheme.textPrimary)
-                .textSelection(.enabled)
-                .multilineTextAlignment(.leading)
-
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    // 1. 仅操作本地曲目收藏（未收藏深海蓝灰 #2B3A55，已收藏柔和心形红 #E05A5A）
-                    Button {
-                        favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
-                    } label: {
-                        Label(
-                            isSaved ? "已收藏曲目" : "收藏曲目",
-                            systemImage: isSaved ? "heart.fill" : "heart"
-                        )
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(isSaved ? AppTheme.favoriteSoftBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-
-                    // 2. 独立在 Apple Music 打开（统一深海蓝灰 #2B3A55，不常驻显示红色）
-                    Button {
-                        openInAppleMusicDecoupled(rawTitle: entry.title, key: rowAMKey)
-                    } label: {
-                        HStack(spacing: 4) {
-                            if isOpeningAM {
-                                ProgressView().controlSize(.mini)
-                            } else {
-                                Image(systemName: "arrow.up.right.square")
-                            }
-                            Text("在 Apple Music 打开")
-                        }
-                        .font(.caption2.weight(.semibold))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(AppTheme.utilitySoftBackground))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(isOpeningAM)
-
-                    // 3. 复制曲名
-                    Button {
-                        copyTrackHistoryRow(entry)
-                    } label: {
-                        Label(
-                            isCopied ? "已复制" : "复制曲名",
-                            systemImage: isCopied ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption2.weight(.medium))
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .background(
-                            Capsule().fill(isCopied ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                    }
-                    .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func openInAppleMusicDecoupled(rawTitle: String, key: String) {
-        guard openingAppleMusicKey != key else { return }
-        openingAppleMusicKey = key
-        Task {
-            let url = await favorites.resolveAppleMusicURLWithoutSaving(rawTitle: rawTitle)
-            await MainActor.run {
-                if openingAppleMusicKey == key {
-                    openingAppleMusicKey = nil
-                }
-                if let url {
-                    openURL(url)
-                }
-            }
-        }
-    }
-
-    private var liveSpeechDisplayCard: some View {
-        let activeSpeech = player.isSubtitleLocked ? player.displayedCurrentLine : transcriber.currentSentence
-        let previousSpeech = player.isSubtitleLocked ? player.displayedPreviousLine : transcriber.previousSentence
-
-        return VStack(alignment: .leading, spacing: 10) {
-            if !transcriber.isActive {
-                HStack(spacing: 8) {
-                    Image(systemName: "waveform.and.mic")
-                        .foregroundStyle(.secondary)
-                    Text("点击上方「开启口播字幕」，可在主持人发言时实时显示易读短句。")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineSpacing(4)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if transcriber.healthState == .silenceOrMusic && activeSpeech.isEmpty {
-                HStack(spacing: 10) {
-                    Image(systemName: "music.quarternote.3")
-                        .font(.title3)
-                        .foregroundStyle(AppTheme.utilitySlate.opacity(0.85))
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("音乐播放中 · 暂无口播")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text("正在安静聆听，主持人开始讲话时会自动出现字幕。")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.neutralChipBackground)
-                )
-            } else if !activeSpeech.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !previousSpeech.isEmpty && previousSpeech != activeSpeech {
-                        Text(verbatim: previousSpeech)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
-                            .lineSpacing(5)
-                            .lineLimit(2)
-                            .textSelection(.enabled)
-                    }
-
-                    Text(verbatim: activeSpeech)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineSpacing(7)
-                        .textSelection(.enabled)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.25), value: activeSpeech)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(14)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(AppTheme.utilityCardSoftTint)
-                )
-            } else if transcriber.livePendingQueueCount > 0 {
-                HStack(spacing: 10) {
-                    ProgressView()
-                        .controlSize(.small)
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("已捕获口播，正在对齐播放延迟（\(Int(transcriber.liveDelaySeconds))s）…")
-                            .font(.subheadline.weight(.medium))
-                            .foregroundStyle(AppTheme.textPrimary)
-                        Text("若觉得字幕偏快或偏慢，可用上方「-2s / +2s」实时微调同步。")
-                            .font(.caption)
-                            .foregroundStyle(AppTheme.textSecondary)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(12)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(AppTheme.neutralChipBackground.opacity(0.55))
-                )
-            } else {
-                HStack(spacing: 8) {
-                    ProgressView()
-                        .controlSize(.small)
-                    Text(transcriber.healthState.badgeTitle)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-    }
-
-    private var liveSyncDelayControlRow: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "clock.arrow.2.circlepath")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-
-            Text("同步延迟：\(Int(transcriber.liveDelaySeconds))s")
-                .font(.caption.monospacedDigit().weight(.medium))
-                .foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .help("回到开头重听")
+            .accessibilityLabel("回到开头")
 
             Spacer()
 
             Button {
-                transcriber.adjustLiveDelay(by: -2)
+                player.skip(by: -15)
             } label: {
-                Text("-2s")
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                Image(systemName: "gobackward.15")
+                    .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(AppTheme.utilitySlate)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(transcriber.liveDelaySeconds <= 0)
-            .help("字幕偏慢时点此提前 2 秒")
+            .help("快退 15 秒")
+            .accessibilityLabel("快退 15 秒")
+
+            Spacer()
+
+            primaryPlayPauseCircle
+
+            Spacer()
 
             Button {
-                transcriber.adjustLiveDelay(by: 2)
+                player.skip(by: 15)
             } label: {
-                Text("+2s")
-                    .font(.caption.monospacedDigit().weight(.semibold))
+                Image(systemName: "goforward.15")
+                    .font(.system(size: 21, weight: .semibold))
                     .foregroundStyle(AppTheme.utilitySlate)
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(AppTheme.utilitySoftBackground))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(transcriber.liveDelaySeconds >= 25)
-            .help("字幕抢跑偏快时点此延后 2 秒")
+            .help("快进 15 秒")
+            .accessibilityLabel("快进 15 秒")
+
+            Spacer()
 
             Button {
-                transcriber.autoCalibrateLiveDelay()
+                _ = player.playNextInQueue()
             } label: {
-                Text("自动")
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 4)
-                    .background(Capsule().fill(AppTheme.utilityActiveBackground))
+                Image(systemName: "forward.end.fill")
+                    .font(.system(size: 17.5, weight: .regular))
                     .foregroundStyle(AppTheme.utilitySlate)
+                    .opacity(nextEpisode == nil ? 0.3 : 1.0)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .help("根据当前电台播放缓冲自动估算同步延迟")
+            .disabled(nextEpisode == nil)
+            .help(nextEpisode.map { "下一集：\($0.episode.title)" } ?? "下一集（待播队列为空）")
+            .accessibilityLabel("下一集")
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                .fill(AppTheme.neutralChipBackground.opacity(0.45))
-        )
     }
 
-    // MARK: - 识别健康状态徽标
+    // MARK: - 共用主按钮与底部轻图标
+
+    private var primaryPlayPauseCircle: some View {
+        Button {
+            player.togglePlayPause()
+        } label: {
+            ZStack {
+                Circle()
+                    .fill(AppTheme.utilitySlate)
+                    .frame(width: 60, height: 60)
+                    .shadow(color: AppTheme.utilitySlate.opacity(0.24), radius: 10, x: 0, y: 4)
+
+                if player.isBuffering && player.isPlaying {
+                    ProgressView()
+                        .tint(.white)
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundStyle(.white)
+                        .offset(x: player.isPlaying ? 0 : 1.5)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
+    }
+
+    private func bottomUtilityIconButton(
+        icon: String,
+        label: String,
+        isActive: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: isActive ? .semibold : .regular))
+                    .foregroundStyle(isActive ? AppTheme.utilitySlate : AppTheme.textSecondary)
+                    .frame(height: 24)
+                Text(label)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(isActive ? AppTheme.utilitySlate : AppTheme.textSecondary)
+                    .lineLimit(1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+
+    // MARK: - 字幕设置浮层（原生 .menu 下拉选择 5 种语言 + 电台延迟微调）
+
+    private func subtitleSettingsPopover(forLive: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("字幕设置")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(AppTheme.textPrimary)
+
+            HStack {
+                Text("识别语言")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+                Spacer()
+                Picker("识别语言", selection: $transcriber.selectedLanguage) {
+                    ForEach(SpeechLanguage.allCases) { lang in
+                        Text(lang.label).tag(lang)
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .onChange(of: transcriber.selectedLanguage) { _, _ in
+                    transcriber.restartIfActive(url: player.currentItem?.url, isLive: forLive)
+                }
+            }
+
+            if forLive {
+                Divider()
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("电台延迟微调")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(AppTheme.textSecondary)
+                        Spacer()
+                        Text("\(Int(transcriber.liveDelaySeconds))s")
+                            .font(.caption.monospacedDigit().weight(.semibold))
+                            .foregroundStyle(AppTheme.utilitySlate)
+                    }
+
+                    Slider(value: $transcriber.liveDelaySeconds, in: 0...25, step: 1)
+                        .tint(AppTheme.utilitySlate)
+
+                    HStack {
+                        Button("-2s") { transcriber.adjustLiveDelay(by: -2) }
+                            .font(.caption2.weight(.semibold))
+                            .buttonStyle(.bordered)
+                        Button("+2s") { transcriber.adjustLiveDelay(by: 2) }
+                            .font(.caption2.weight(.semibold))
+                            .buttonStyle(.bordered)
+                        Spacer()
+                        Button("自动") { transcriber.autoCalibrateLiveDelay() }
+                            .font(.caption2.weight(.semibold))
+                            .buttonStyle(.bordered)
+                    }
+                    .tint(AppTheme.utilitySlate)
+                }
+            }
+        }
+        .padding(14)
+        .frame(width: 260)
+    }
+
+    // MARK: - 独立历史弹窗（曲目历史 / 字幕历史）
+
+    private var liveTrackHistorySheet: some View {
+        NavigationStack {
+            Group {
+                if player.trackHistory.isEmpty {
+                    ContentUnavailableView("暂无曲目记录", systemImage: "music.note.list")
+                } else {
+                    List(player.trackHistory) { entry in
+                        let isSaved = favorites.isFavorited(rawTitle: entry.title, stationName: entry.stationName)
+                        let isCopied = copiedTrackRowID == entry.id
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(entry.formattedTime)
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .padding(.top, 2)
+                                .frame(width: 56, alignment: .leading)
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(verbatim: entry.title)
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(AppTheme.textPrimary)
+                                    .textSelection(.enabled)
+                                HStack(spacing: 8) {
+                                    Button {
+                                        favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
+                                    } label: {
+                                        Label(isSaved ? "已收藏" : "收藏", systemImage: isSaved ? "heart.fill" : "heart")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(isSaved ? AppTheme.favoriteRed : AppTheme.utilitySlate)
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Button {
+                                        openInAppleMusicDecoupled(rawTitle: entry.title, key: entry.id.uuidString)
+                                    } label: {
+                                        Label("Apple Music", systemImage: "arrow.up.right.square")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(AppTheme.utilitySlate)
+                                    }
+                                    .buttonStyle(.plain)
+
+                                    Button {
+                                        copyTrackHistoryRow(entry)
+                                    } label: {
+                                        Label(isCopied ? "已复制" : "复制", systemImage: isCopied ? "checkmark" : "doc.on.doc")
+                                            .font(.caption2.weight(.medium))
+                                            .foregroundStyle(isCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                        .padding(.vertical, 3)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("曲目历史")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { showingTrackHistorySheet = false }
+                }
+                if !player.trackHistory.isEmpty {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(copiedHistoryListFeedback ? "已复制" : "复制全部") {
+                            copyHistoryListText(player.copyTrackHistoryToClipboard())
+                        }
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 500)
+        #endif
+    }
+
+    private var liveSubtitleHistorySheet: some View {
+        NavigationStack {
+            Group {
+                if transcriber.history.isEmpty {
+                    ContentUnavailableView("暂无字幕记录", systemImage: "text.alignleft")
+                } else {
+                    let ordered = subtitleSortNewestFirst ? Array(transcriber.history.reversed()) : transcriber.history
+                    List(ordered) { entry in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(entry.timestampLabel)
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .frame(width: 52, alignment: .leading)
+                            Text(verbatim: entry.text)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .textSelection(.enabled)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("字幕历史")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { showingSubtitleHistorySheet = false }
+                }
+                ToolbarItemGroup(placement: .automatic) {
+                    Button(subtitleSortNewestFirst ? "最新在前" : "最早在前") {
+                        subtitleSortNewestFirst.toggle()
+                    }
+                    if !transcriber.history.isEmpty {
+                        Button(copiedFeedback ? "已复制" : "复制全部") {
+                            copyFullSubtitles(player.copySpeechSubtitlesToClipboard(newestFirst: subtitleSortNewestFirst))
+                        }
+                    }
+                }
+            }
+        }
+        #if os(macOS)
+        .frame(minWidth: 440, minHeight: 500)
+        #endif
+    }
+
+    // MARK: - 状态徽标 & 历史列表辅助
 
     private var healthStatusBadge: some View {
         HStack(spacing: 6) {
             switch transcriber.healthState {
             case .preparing:
-                ProgressView()
-                    .controlSize(.mini)
+                ProgressView().controlSize(.mini)
             case .listening:
-                Circle()
-                    .fill(AppTheme.statusPositive)
-                    .frame(width: 8, height: 8)
+                Circle().fill(AppTheme.statusPositive).frame(width: 7, height: 7)
             case .paused, .idle, .silenceOrMusic:
-                Circle()
-                    .fill(AppTheme.textSecondary.opacity(0.6))
-                    .frame(width: 8, height: 8)
+                Circle().fill(AppTheme.textSecondary.opacity(0.6)).frame(width: 7, height: 7)
             case .stalled:
-                Circle()
-                    .fill(AppTheme.warningAmber)
-                    .frame(width: 8, height: 8)
+                Circle().fill(AppTheme.warningAmber).frame(width: 7, height: 7)
             case .interrupted:
-                Circle()
-                    .fill(AppTheme.destructive)
-                    .frame(width: 8, height: 8)
+                Circle().fill(AppTheme.destructive).frame(width: 7, height: 7)
             }
 
             Text(transcriber.healthState.badgeTitle)
-                .font(.caption.weight(.semibold))
+                .font(.caption2.weight(.semibold))
                 .foregroundStyle(badgeForegroundColor)
                 .lineLimit(1)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .background(Capsule().fill(badgeBackgroundColor))
     }
 
@@ -1428,31 +1410,10 @@ struct LiveSubtitleView: View {
         }
     }
 
-    // MARK: - 播客实时转写历史记录列表（支持点击任意一句跳转回听）
-
     private func historyListView(items: [SubtitleHistoryItem], allowSeek: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                Text(allowSeek ? "字幕历史记录（点击任意一句跳转回听）" : "字幕历史记录")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                Spacer()
-                if !items.isEmpty {
-                    Text("共 \(items.count) 条")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 10)
-
+        Group {
             if items.isEmpty {
-                Spacer()
-                Text("暂无字幕记录")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-                Spacer()
+                ContentUnavailableView("暂无字幕记录", systemImage: "captions.bubble")
             } else {
                 List(items.reversed()) { entry in
                     Button {
@@ -1467,17 +1428,11 @@ struct LiveSubtitleView: View {
                                 .padding(.top, 2)
                                 .frame(minWidth: 52, alignment: .leading)
 
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(verbatim: entry.text)
-                                    .font(.subheadline)
-                                    .foregroundStyle(AppTheme.textPrimary)
-                                    .textSelection(.enabled)
-                                    .multilineTextAlignment(.leading)
-
-                                Text(entry.sourceLabel)
-                                    .font(.caption2)
-                                    .foregroundStyle(AppTheme.textSecondary.opacity(0.75))
-                            }
+                            Text(verbatim: entry.text)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .textSelection(.enabled)
+                                .multilineTextAlignment(.leading)
                         }
                         .padding(.vertical, 3)
                         .contentShape(Rectangle())
@@ -1489,11 +1444,47 @@ struct LiveSubtitleView: View {
         }
     }
 
+    // MARK: - Helpers
+
+    private func toggleLiveTranscription(for item: PlaybackItem) {
+        if transcriber.isActive {
+            transcriber.stop()
+            isLiveSubtitleExpanded = false
+        } else {
+            transcriber.start(url: item.url, isLive: true)
+        }
+    }
+
+    private func formattedSpeed(_ rate: Float) -> String {
+        if abs(rate - 1.0) < 0.01 { return "1x" }
+        if abs(rate - 0.5) < 0.01 { return "0.5x" }
+        if abs(rate - 0.8) < 0.01 { return "0.8x" }
+        if abs(rate - 1.25) < 0.01 { return "1.25x" }
+        if abs(rate - 1.5) < 0.01 { return "1.5x" }
+        return String(format: "%.2gx", rate)
+    }
+
     private func scheduleResumeHint() {
         resumeScrollWorkItem?.cancel()
         let work = DispatchWorkItem {}
         resumeScrollWorkItem = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 8, execute: work)
+    }
+
+    private func openInAppleMusicDecoupled(rawTitle: String, key: String) {
+        guard !rawTitle.isEmpty, openingAppleMusicKey != key else { return }
+        openingAppleMusicKey = key
+        Task {
+            let url = await favorites.resolveAppleMusicURLWithoutSaving(rawTitle: rawTitle)
+            await MainActor.run {
+                if openingAppleMusicKey == key {
+                    openingAppleMusicKey = nil
+                }
+                if let url {
+                    openURL(url)
+                }
+            }
+        }
     }
 
     private func openSpeechPrivacySettings() {
@@ -1506,15 +1497,6 @@ struct LiveSubtitleView: View {
             openURL(url)
         }
         #endif
-    }
-
-    private func copyTrackInfo(_ text: String) {
-        guard !text.isEmpty else { return }
-        writeToClipboard(text)
-        copiedTrackFeedback = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.8) {
-            copiedTrackFeedback = false
-        }
     }
 
     private func copyTrackHistoryRow(_ entry: TrackHistoryEntry) {

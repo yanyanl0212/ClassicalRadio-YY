@@ -13,9 +13,8 @@ struct PodcastEpisodesView: View {
     @State private var episodes: [Episode] = []
     @State private var isLoading = false
     @State private var errorMessage: String?
-    /// 独立的单集介绍弹窗状态，点击查看介绍不会影响当前播放、实时字幕任务或字幕历史
-    @State private var activeEpisodeNotes: EpisodeNotesPayload?
     @State private var showingQueueSheet = false
+    @State private var showingSleepTimer = false
 
     var body: some View {
         Group {
@@ -48,27 +47,50 @@ struct PodcastEpisodesView: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .toolbar {
-            ToolbarItemGroup(placement: .automatic) {
-                PodcastQueueToolbarButton {
-                    showingQueueSheet = true
-                }
-                AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                    .frame(width: 26, height: 26)
-                SleepTimerMenuButton()
-                #if os(macOS)
-                Button {
-                    Task { await loadEpisodes() }
+            ToolbarItem(placement: .automatic) {
+                let sleepLabel = player.sleepRemainingText.map { "睡眠定时（剩余 \($0)）" } ?? "睡眠定时"
+                let sleepIcon = player.isSleepTimerActive ? "alarm.fill" : "alarm"
+
+                Menu {
+                    Button {
+                        showingQueueSheet = true
+                    } label: {
+                        Label("待播与历史", systemImage: "list.bullet.rectangle.portrait")
+                    }
+
+                    Button {
+                        showingSleepTimer = true
+                    } label: {
+                        Label(sleepLabel, systemImage: sleepIcon)
+                    }
+
+                    Button {
+                        Task { await loadEpisodes() }
+                    } label: {
+                        Label("刷新单集", systemImage: "arrow.clockwise")
+                    }
+                    .disabled(isLoading)
                 } label: {
-                    Image(systemName: "arrow.clockwise")
+                    Image(systemName: "ellipsis.circle")
                         .symbolRenderingMode(.monochrome)
+                        .font(.system(size: 17, weight: .regular))
                         .foregroundStyle(AppTheme.utilitySlate)
+                        .frame(width: 28, height: 28)
+                        .contentShape(Circle())
                 }
-                .buttonStyle(.plain)
-                .tint(AppTheme.utilitySlate)
-                .disabled(isLoading)
-                .help("刷新单集列表")
-                .accessibilityLabel("刷新单集")
+                #if os(macOS)
+                .menuStyle(.borderlessButton)
+                .menuIndicator(.hidden)
                 #endif
+                .tint(AppTheme.utilitySlate)
+                .help("更多")
+                .accessibilityLabel("更多")
+                .popover(isPresented: $showingSleepTimer, arrowEdge: .top) {
+                    SleepTimerPopoverContent(isPresented: $showingSleepTimer)
+                        #if os(iOS)
+                        .presentationCompactAdaptation(.popover)
+                        #endif
+                }
             }
         }
         .refreshable {
@@ -78,9 +100,6 @@ struct PodcastEpisodesView: View {
             if episodes.isEmpty {
                 await loadEpisodes()
             }
-        }
-        .sheet(item: $activeEpisodeNotes) { payload in
-            EpisodeNotesSheetView(payload: payload)
         }
         .sheet(isPresented: $showingQueueSheet) {
             PodcastQueueAndHistoryView()
@@ -137,37 +156,16 @@ struct PodcastEpisodesView: View {
                     }
                     .buttonStyle(.plain)
 
-                    // 单行水平居中排列（从左到右：次要 → 主要）：[单集介绍] [添加到播放列表] [播放/暂停]
-                    HStack(alignment: .center, spacing: 8) {
-                        Button {
-                            activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
-                        } label: {
-                            Image(systemName: "doc.text")
-                                .font(.system(size: 13, weight: .medium))
-                                .frame(width: 28, height: 28)
-                                .background(Circle().fill(AppTheme.utilitySoftBackground))
-                                .foregroundStyle(AppTheme.utilitySlate)
-                                .contentShape(Circle())
-                        }
-                        .buttonStyle(.plain)
-                        .help("单集介绍")
-                        .accessibilityLabel("单集介绍")
-
+                    // 方案 A：右侧仅保留 [+ / ✓]（无灰底）和 [播放 / 暂停]（当前播放集仅保留暂停/播放）
+                    HStack(alignment: .center, spacing: 10) {
                         if !isCurrent {
                             let isQueued = queuePos != nil
                             Button {
                                 player.appendToQueue(episode: episode, from: subscription)
                             } label: {
                                 Image(systemName: isQueued ? "checkmark" : "plus")
-                                    .font(.system(size: isQueued ? 12 : 13, weight: isQueued ? .bold : .semibold))
+                                    .font(.system(size: isQueued ? 14 : 16, weight: isQueued ? .bold : .medium))
                                     .frame(width: 28, height: 28)
-                                    .background(
-                                        Circle().fill(
-                                            isQueued
-                                                ? AppTheme.podcastIconTileActive
-                                                : AppTheme.utilitySoftBackground
-                                        )
-                                    )
                                     .foregroundStyle(isQueued ? AppTheme.podcastPrimary : AppTheme.utilitySlate)
                                     .contentShape(Circle())
                             }
@@ -205,12 +203,6 @@ struct PodcastEpisodesView: View {
                         } label: {
                             Label("插队到下一集", systemImage: "text.line.first.and.arrowtriangle.forward")
                         }
-                    }
-
-                    Button {
-                        activeEpisodeNotes = EpisodeNotesPayload(episode: episode, podcastName: subscription.name)
-                    } label: {
-                        Label("查看单集介绍", systemImage: "doc.text")
                     }
                 }
             }
@@ -475,40 +467,6 @@ struct EpisodeNotesContentView: View {
     }
 }
 
-/// 分集列表页点开「介绍」时使用的独立 Sheet 弹窗
-struct EpisodeNotesSheetView: View {
-    let payload: EpisodeNotesPayload
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        NavigationStack {
-            EpisodeNotesContentView(
-                payload: payload,
-                showCloseButton: false,
-                onClose: { dismiss() }
-            )
-            .navigationTitle("单集介绍")
-            #if os(iOS)
-            .navigationBarTitleDisplayMode(.inline)
-            #endif
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") {
-                        dismiss()
-                    }
-                }
-            }
-            #if os(iOS)
-            .presentationDetents([.medium, .large])
-            .presentationDragIndicator(.visible)
-            #else
-            .frame(minWidth: 440, minHeight: 480)
-            #endif
-        }
-        .tint(AppTheme.utilitySlate)
-    }
-}
-
 // MARK: - 播客播放列表（Up Next 队列编辑）与播放历史弹窗
 
 struct PodcastQueueToolbarButton: View {
@@ -558,6 +516,10 @@ struct PodcastQueueAndHistoryView: View {
 
     @State private var selectedTab: SectionTab = .queue
     @State private var isHoveringClose = false
+    @State private var draggingQueueID: UUID?
+    @State private var dragTranslationY: CGFloat = 0
+    @State private var dragSwapOffsetY: CGFloat = 0
+    @State private var rowHeights: [UUID: CGFloat] = [:]
 
     var body: some View {
         #if os(macOS)
@@ -570,19 +532,14 @@ struct PodcastQueueAndHistoryView: View {
         #else
         NavigationStack {
             contentBody
-                .navigationTitle("播放列表与历史")
+                .navigationTitle("待播与历史")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
                         nativeCloseButton
                     }
-                    if selectedTab == .queue && !player.podcastQueue.isEmpty {
-                        ToolbarItem(placement: .topBarTrailing) {
-                            EditButton()
-                        }
-                    }
                 }
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
         }
         #endif
@@ -592,9 +549,8 @@ struct PodcastQueueAndHistoryView: View {
         Button {
             dismiss()
         } label: {
-            Image(systemName: "xmark.circle.fill")
-                .symbolRenderingMode(.hierarchical)
-                .font(.system(size: 22, weight: .regular))
+            Image(systemName: "chevron.down")
+                .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(isHoveringClose ? AppTheme.textPrimary : AppTheme.utilitySlate)
                 .frame(width: 32, height: 32)
                 .contentShape(Circle())
@@ -613,7 +569,7 @@ struct PodcastQueueAndHistoryView: View {
         HStack {
             nativeCloseButton
             Spacer()
-            Text("播放列表与历史")
+            Text("待播与历史")
                 .font(.headline)
                 .lineLimit(1)
             Spacer()
@@ -627,10 +583,10 @@ struct PodcastQueueAndHistoryView: View {
 
     private var contentBody: some View {
         VStack(spacing: 0) {
-            Picker("播客列表模式", selection: $selectedTab) {
-                Text(player.podcastQueue.isEmpty ? "播放列表" : "播放列表 (\(player.podcastQueue.count))")
+            Picker("待播与历史", selection: $selectedTab) {
+                Text("待播 (\(player.podcastQueue.count))")
                     .tag(SectionTab.queue)
-                Text(player.podcastPlayHistory.isEmpty ? "播放历史" : "播放历史 (\(player.podcastPlayHistory.count))")
+                Text("历史 (\(player.podcastPlayHistory.count))")
                     .tag(SectionTab.history)
             }
             .pickerStyle(.segmented)
@@ -647,7 +603,7 @@ struct PodcastQueueAndHistoryView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .tint(AppTheme.podcastPrimary)
+        .tint(AppTheme.utilitySlate)
     }
 
     private var queueTabContent: some View {
@@ -655,11 +611,11 @@ struct PodcastQueueAndHistoryView: View {
             if let current = player.currentItem, !current.isLive {
                 HStack(spacing: 10) {
                     Image(systemName: player.isPlaying ? "waveform" : "pause.circle")
-                        .foregroundStyle(AppTheme.podcastPrimary)
+                        .foregroundStyle(AppTheme.utilitySlate)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("正在播放")
                             .font(.caption2.weight(.semibold))
-                            .foregroundStyle(AppTheme.podcastPrimary)
+                            .foregroundStyle(AppTheme.utilitySlate)
                         Text(verbatim: current.title)
                             .font(.subheadline.weight(.medium))
                             .foregroundStyle(AppTheme.textPrimary)
@@ -673,13 +629,13 @@ struct PodcastQueueAndHistoryView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
-                .background(AppTheme.podcastCardSoftTint)
+                .background(AppTheme.utilityCardSoftTint)
 
                 Divider()
             }
 
             HStack {
-                Text(player.podcastQueue.isEmpty ? "接下来播放" : "接下来播放 · 共 \(player.podcastQueue.count) 集（支持拖拽或按钮调序）")
+                Text(player.podcastQueue.isEmpty ? "接下来播放" : "接下来播放 · \(player.podcastQueue.count) 集")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(AppTheme.textSecondary)
                 Spacer()
@@ -701,10 +657,10 @@ struct PodcastQueueAndHistoryView: View {
                     Image(systemName: "list.number")
                         .font(.title2)
                         .foregroundStyle(.secondary.opacity(0.6))
-                    Text("播放列表为空")
+                    Text("待播列表为空")
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(.secondary)
-                    Text("在播客单集列表点击「添加到播放列表」图标即可按添加顺序加入待播队列，播完当前单集或点「播放下一集」会自动按顺序衔接播放。")
+                    Text("在播客单集列表点击「+」即可按添加顺序加入待播队列，播完当前单集或点「下一集」会自动按顺序衔接播放。")
                         .font(.caption)
                         .foregroundStyle(.secondary.opacity(0.8))
                         .multilineTextAlignment(.center)
@@ -715,14 +671,63 @@ struct PodcastQueueAndHistoryView: View {
                 List {
                     ForEach(player.podcastQueue) { entry in
                         let index = player.podcastQueue.firstIndex(where: { $0.id == entry.id }) ?? 0
+                        let isDragging = draggingQueueID == entry.id
                         queueRow(entry, at: index)
+                            .background(
+                                GeometryReader { geo in
+                                    Color.clear
+                                        .onAppear {
+                                            rowHeights[entry.id] = geo.size.height
+                                        }
+                                        .onChange(of: geo.size.height) { _, newHeight in
+                                            rowHeights[entry.id] = newHeight
+                                        }
+                                }
+                            )
+                            .background(isDragging ? AppTheme.utilityCardSoftTint : Color.clear)
+                            .offset(y: isDragging ? (dragTranslationY - dragSwapOffsetY) : 0)
+                            .zIndex(isDragging ? 1 : 0)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    player.removeFromQueue(entry)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                #if os(macOS)
+                                if index > 0 {
+                                    Button {
+                                        player.moveQueueItemUp(entry)
+                                    } label: {
+                                        Label("上移", systemImage: "arrow.up")
+                                    }
+                                }
+                                if index < player.podcastQueue.count - 1 {
+                                    Button {
+                                        player.moveQueueItemDown(entry)
+                                    } label: {
+                                        Label("下移", systemImage: "arrow.down")
+                                    }
+                                }
+                                Divider()
+                                #endif
+                                Button(role: .destructive) {
+                                    player.removeFromQueue(entry)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
                     }
+                    #if os(macOS)
                     .onMove { source, destination in
                         player.moveQueueItems(from: source, to: destination)
                     }
-                    .onDelete { offsets in
-                        player.removeFromQueue(at: offsets)
-                    }
+                    #endif
+                }
+                .coordinateSpace(name: "queueList")
+                .onDisappear {
+                    resetDragState()
                 }
                 .listStyle(.plain)
             }
@@ -736,9 +741,9 @@ struct PodcastQueueAndHistoryView: View {
                 .padding(.horizontal, 6)
                 .padding(.vertical, 3)
                 .background(
-                    Capsule().fill(index == 0 ? AppTheme.podcastIconTileActive : AppTheme.neutralChipBackground)
+                    Capsule().fill(index == 0 ? AppTheme.utilityActiveBackground : AppTheme.neutralChipBackground)
                 )
-                .foregroundStyle(index == 0 ? AppTheme.podcastPrimary : AppTheme.textSecondary)
+                .foregroundStyle(index == 0 ? AppTheme.utilitySlate : AppTheme.textSecondary)
 
             Button {
                 player.playQueuedEpisode(entry)
@@ -764,52 +769,63 @@ struct PodcastQueueAndHistoryView: View {
             .buttonStyle(.plain)
             .help("立即播放该单集")
 
-            HStack(spacing: 4) {
-                Button {
-                    player.moveQueueItemUp(entry)
-                } label: {
-                    Image(systemName: "chevron.up")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(AppTheme.utilitySoftBackground))
-                }
-                .buttonStyle(.plain)
-                .disabled(index == 0)
-                .opacity(index == 0 ? 0.35 : 1)
-                .help("上移一位")
-                .accessibilityLabel("上移")
-
-                Button {
-                    player.moveQueueItemDown(entry)
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(AppTheme.utilitySoftBackground))
-                }
-                .buttonStyle(.plain)
-                .disabled(index >= player.podcastQueue.count - 1)
-                .opacity(index >= player.podcastQueue.count - 1 ? 0.35 : 1)
-                .help("下移一位")
-                .accessibilityLabel("下移")
-
-                Button {
-                    player.removeFromQueue(entry)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.destructive)
-                        .frame(width: 24, height: 24)
-                        .background(Circle().fill(AppTheme.destructiveSoftBackground))
-                }
-                .buttonStyle(.plain)
-                .help("从播放列表移除")
-                .accessibilityLabel("删除")
-            }
+            #if os(iOS)
+            Image(systemName: "line.3.horizontal")
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(draggingQueueID == entry.id ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.45))
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 2, coordinateSpace: .named("queueList"))
+                        .onChanged { value in
+                            if draggingQueueID != entry.id {
+                                draggingQueueID = entry.id
+                                dragSwapOffsetY = 0
+                            }
+                            dragTranslationY = value.translation.height
+                            reorderWhileDragging(entryID: entry.id)
+                        }
+                        .onEnded { _ in
+                            withAnimation(.easeInOut(duration: 0.16)) {
+                                resetDragState()
+                            }
+                        }
+                )
+                .accessibilityLabel("拖动排序")
+            #endif
         }
         .padding(.vertical, 4)
+    }
+
+    private func reorderWhileDragging(entryID: UUID) {
+        guard let currentIndex = player.podcastQueue.firstIndex(where: { $0.id == entryID }) else { return }
+        let deltaY = dragTranslationY - dragSwapOffsetY
+
+        if deltaY > 0, currentIndex < player.podcastQueue.count - 1 {
+            let nextID = player.podcastQueue[currentIndex + 1].id
+            let stepHeight = max(rowHeights[nextID] ?? 64, 48)
+            if deltaY > stepHeight * 0.5 {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    player.moveQueueItems(from: IndexSet(integer: currentIndex), to: currentIndex + 2)
+                }
+                dragSwapOffsetY += stepHeight
+            }
+        } else if deltaY < 0, currentIndex > 0 {
+            let prevID = player.podcastQueue[currentIndex - 1].id
+            let stepHeight = max(rowHeights[prevID] ?? 64, 48)
+            if -deltaY > stepHeight * 0.5 {
+                withAnimation(.easeInOut(duration: 0.15)) {
+                    player.moveQueueItems(from: IndexSet(integer: currentIndex), to: currentIndex - 1)
+                }
+                dragSwapOffsetY -= stepHeight
+            }
+        }
+    }
+
+    private func resetDragState() {
+        draggingQueueID = nil
+        dragTranslationY = 0
+        dragSwapOffsetY = 0
     }
 
     private var historyTabContent: some View {
@@ -851,9 +867,20 @@ struct PodcastQueueAndHistoryView: View {
                 List {
                     ForEach(player.podcastPlayHistory) { entry in
                         historyRow(entry)
-                    }
-                    .onDelete { offsets in
-                        player.removeFromHistory(at: offsets)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    player.removeFromHistory(entry)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                Button(role: .destructive) {
+                                    player.removeFromHistory(entry)
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
                     }
                 }
                 .listStyle(.plain)
@@ -897,43 +924,22 @@ struct PodcastQueueAndHistoryView: View {
             .buttonStyle(.plain)
             .help("重新播放该单集")
 
-            HStack(spacing: 6) {
-                Button {
-                    player.appendToQueue(
-                        subscriptionID: entry.subscriptionID,
-                        podcastName: entry.podcastName,
-                        episode: entry.episode
-                    )
-                } label: {
-                    Image(systemName: isQueued ? "checkmark" : "plus")
-                        .font(.system(size: isQueued ? 12 : 13, weight: isQueued ? .bold : .semibold))
-                        .foregroundStyle(isQueued ? AppTheme.podcastPrimary : AppTheme.utilitySlate)
-                        .frame(width: 26, height: 26)
-                        .background(
-                            Circle().fill(
-                                isQueued
-                                    ? AppTheme.podcastIconTileActive
-                                    : AppTheme.utilitySoftBackground
-                            )
-                        )
-                }
-                .buttonStyle(.plain)
-                .help(isQueued ? "已在播放列表中" : "添加到播放列表")
-                .accessibilityLabel(isQueued ? "已在播放列表中" : "添加到播放列表")
-
-                Button {
-                    player.removeFromHistory(entry)
-                } label: {
-                    Image(systemName: "trash")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.destructive)
-                        .frame(width: 26, height: 26)
-                        .background(Circle().fill(AppTheme.destructiveSoftBackground))
-                }
-                .buttonStyle(.plain)
-                .help("删除该条历史记录")
-                .accessibilityLabel("删除历史")
+            Button {
+                player.appendToQueue(
+                    subscriptionID: entry.subscriptionID,
+                    podcastName: entry.podcastName,
+                    episode: entry.episode
+                )
+            } label: {
+                Image(systemName: isQueued ? "checkmark" : "plus")
+                    .font(.system(size: isQueued ? 13 : 15, weight: isQueued ? .bold : .medium))
+                    .foregroundStyle(isQueued ? AppTheme.utilitySlate : AppTheme.textSecondary)
+                    .frame(width: 28, height: 28)
+                    .contentShape(Circle())
             }
+            .buttonStyle(.plain)
+            .help(isQueued ? "已在待播列表中" : "加入待播列表")
+            .accessibilityLabel(isQueued ? "已在待播列表中" : "加入待播列表")
         }
         .padding(.vertical, 4)
     }

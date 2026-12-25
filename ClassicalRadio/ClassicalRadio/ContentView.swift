@@ -14,6 +14,25 @@ struct ContentView: View {
     var body: some View {
         VStack(spacing: 0) {
             NavigationStack {
+                #if os(iOS)
+                VStack(spacing: 0) {
+                    iosHomeHeaderBar
+
+                    Group {
+                        switch selectedTab {
+                        case .radio:
+                            radioContent
+                        case .podcast:
+                            podcastContent
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: Subscription.self) { subscription in
+                    PodcastEpisodesView(subscription: subscription)
+                }
+                #else
                 Group {
                     switch selectedTab {
                     case .radio:
@@ -23,9 +42,6 @@ struct ContentView: View {
                     }
                 }
                 .navigationTitle("")
-                #if os(iOS)
-                .navigationBarTitleDisplayMode(.inline)
-                #endif
                 .navigationDestination(for: Subscription.self) { subscription in
                     PodcastEpisodesView(subscription: subscription)
                 }
@@ -39,6 +55,7 @@ struct ContentView: View {
                         addToolbarButton
                     }
                 }
+                #endif
             }
             .tint(AppTheme.primary(for: selectedTab))
 
@@ -57,6 +74,32 @@ struct ContentView: View {
             PodcastQueueAndHistoryView()
         }
     }
+
+    #if os(iOS)
+    private var iosHomeHeaderBar: some View {
+        VStack(spacing: 0) {
+            ZStack {
+                SourceTabSwitcher(selection: $selectedTab)
+
+                HStack(spacing: 0) {
+                    Spacer()
+
+                    HStack(spacing: 8) {
+                        moreMenuButton
+                        addToolbarButton
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .frame(height: 48)
+
+            Rectangle()
+                .fill(AppTheme.borderSubtle.opacity(0.65))
+                .frame(height: 0.5)
+        }
+        .background(AppTheme.surfaceBackground.ignoresSafeArea(edges: .top))
+    }
+    #endif
 
     private var moreMenuButton: some View {
         let sleepLabel = player.sleepRemainingText.map { "睡眠定时（剩余 \($0)）" } ?? "睡眠定时"
@@ -84,12 +127,29 @@ struct ContentView: View {
                 Label(sleepLabel, systemImage: sleepIcon)
             }
         } label: {
+            #if os(iOS)
+            Image(systemName: "ellipsis")
+                .symbolRenderingMode(.monochrome)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .frame(width: 36, height: 36)
+                .background(
+                    Circle()
+                        .fill(Color.white)
+                )
+                .overlay(
+                    Circle()
+                        .stroke(AppTheme.borderSubtle, lineWidth: 1)
+                )
+                .contentShape(Circle())
+            #else
             Image(systemName: "ellipsis.circle")
                 .symbolRenderingMode(.monochrome)
                 .font(.system(size: 17, weight: .regular))
                 .foregroundStyle(AppTheme.utilitySlate)
                 .frame(width: 28, height: 28)
                 .contentShape(Circle())
+            #endif
         }
         #if os(macOS)
         .menuStyle(.borderlessButton)
@@ -112,11 +172,23 @@ struct ContentView: View {
         return Button {
             activeAddType = selectedTab
         } label: {
+            #if os(iOS)
+            Image(systemName: "plus")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: 36, height: 36)
+                .background(
+                    Circle()
+                        .fill(tint)
+                )
+                .contentShape(Circle())
+            #else
             Image(systemName: "plus")
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 28, height: 28)
                 .contentShape(Circle())
+            #endif
         }
         .buttonStyle(.plain)
         .tint(tint)
@@ -217,6 +289,38 @@ private struct SourceTabSwitcher: View {
     @Binding var selection: SourceType
 
     var body: some View {
+        #if os(iOS)
+        HStack(spacing: 2) {
+            ForEach(SourceType.allCases) { source in
+                let isSelected = selection == source
+                let activeColor = AppTheme.primary(for: source)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) {
+                        selection = source
+                    }
+                } label: {
+                    Text(source.tabTitle)
+                        .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                        .foregroundStyle(isSelected ? .white : AppTheme.utilitySlate)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(
+                            Capsule(style: .continuous)
+                                .fill(isSelected ? activeColor : Color.clear)
+                        )
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(source.tabTitle)
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
+            }
+        }
+        .padding(2)
+        .frame(width: 114, height: 32)
+        .background(
+            Capsule(style: .continuous)
+                .fill(AppTheme.utilitySoftBackground)
+        )
+        #else
         HStack(spacing: 2) {
             ForEach(SourceType.allCases) { source in
                 let isSelected = selection == source
@@ -251,6 +355,7 @@ private struct SourceTabSwitcher: View {
             Capsule(style: .continuous)
                 .fill(AppTheme.utilitySoftBackground)
         )
+        #endif
     }
 }
 
