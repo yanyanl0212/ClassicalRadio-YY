@@ -45,6 +45,14 @@ enum SpeechLanguage: String, CaseIterable, Identifiable {
         }
     }
 
+    /// For small places. British and American English read the same there.
+    var shortLabel: String {
+        switch self {
+        case .englishUK, .english: return "英语"
+        case .chinese, .german, .french: return label
+        }
+    }
+
     var localeLanguageCode: String {
         switch self {
         case .englishUK, .english: return "en"
@@ -63,6 +71,16 @@ enum TranscriberHealthState: Equatable {
     case silenceOrMusic
     case stalled(String)
     case interrupted(String)
+
+    /// Working, with or without speech to show.
+    var isListening: Bool {
+        switch self {
+        case .listening, .silenceOrMusic:
+            return true
+        case .idle, .preparing, .paused, .stalled, .interrupted:
+            return false
+        }
+    }
 
     var badgeTitle: String {
         switch self {

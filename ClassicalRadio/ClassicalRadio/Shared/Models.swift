@@ -371,3 +371,22 @@ struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
         return formatter.string(from: playedAt)
     }
 }
+
+/// Podcast playback speeds.
+enum PlaybackSpeed {
+    /// A tap steps through these.
+    static let quick: [Float] = [0.8, 1.0, 1.25, 1.5]
+    /// A long press offers these.
+    static let all: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5, 1.75, 2.0]
+
+    /// The speed one tap leads to. From a speed outside `quick`, a tap goes back to normal.
+    static func next(after rate: Float) -> Float {
+        guard let index = quick.firstIndex(where: { abs($0 - rate) < 0.01 }) else { return 1.0 }
+        return quick[(index + 1) % quick.count]
+    }
+
+    static func text(_ rate: Float) -> String {
+        if abs(rate - 1.0) < 0.01 { return "1x" }
+        return String(format: "%gx", rate)
+    }
+}

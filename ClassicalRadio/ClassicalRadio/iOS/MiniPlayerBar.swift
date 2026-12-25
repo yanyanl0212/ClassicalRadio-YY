@@ -14,8 +14,6 @@ struct MiniPlayerBar: View {
     /// Opens the saved tracks page.
     var onShowFavoriteTracks: () -> Void = {}
 
-    private static let podcastSpeedOptions: [Float] = [0.5, 0.8, 1.0, 1.25, 1.5]
-
     private enum ExpandedLivePanel {
         case track
         case info
@@ -116,54 +114,62 @@ struct MiniPlayerBar: View {
 
     /// 类似 Apple Music / 播客 App 的固定 2~3 行分段字幕卡片（无快速横向滚动）
     private func segmentedSubtitleCard(for item: PlaybackItem) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            VStack(alignment: .leading, spacing: 4) {
-                if !player.displayedPreviousLine.isEmpty {
-                    Text(verbatim: player.displayedPreviousLine)
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
-                        .lineLimit(1)
+        // The line being spoken gets the full width. What is secondary shares the row above it.
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 10) {
+                subtitleCardTopLine
+                    .font(.caption)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                // Shown where the speech is recognized, so a wrong language is easy to spot.
+                if item.isLive || !(player.hasTimedTranscript || player.isLoadingTranscript) {
+                    languageMenu(for: item)
                 }
 
-                if !player.displayedCurrentLine.isEmpty {
-                    Text(verbatim: player.displayedCurrentLine)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.25), value: player.displayedCurrentLine)
-                } else if player.isLoadingTranscript {
-                    Text("正在加载字幕…")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                } else if player.hasTimedTranscript {
-                    Text("开始说话后显示字幕")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.textSecondary)
-                } else {
-                    Text(transcriber.healthState.detailText ?? transcriber.healthState.badgeTitle)
-                        .font(.caption)
-                        .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
-                        .lineLimit(2)
-                }
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                showingSubtitleSheet = true
+                SubtitleLockButton()
             }
 
-            // Shown where the speech is recognized, so a wrong language is easy to spot.
-            if item.isLive || !(player.hasTimedTranscript || player.isLoadingTranscript) {
-                languageMenu(for: item)
+            if !player.displayedCurrentLine.isEmpty {
+                Text(verbatim: player.displayedCurrentLine)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.textPrimary)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentTransition(.opacity)
+                    .animation(.easeInOut(duration: 0.25), value: player.displayedCurrentLine)
             }
-
-            SubtitleLockButton()
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            showingSubtitleSheet = true
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
         .background(AppTheme.utilityCardSoftTint)
+    }
+
+    /// The line before the current one, or what the card is waiting for.
+    @ViewBuilder
+    private var subtitleCardTopLine: some View {
+        if !player.displayedCurrentLine.isEmpty {
+            Text(verbatim: player.displayedPreviousLine)
+                .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
+                .lineLimit(1)
+        } else if player.isLoadingTranscript {
+            Text("正在加载字幕…")
+                .foregroundStyle(AppTheme.textSecondary)
+        } else if player.hasTimedTranscript || transcriber.healthState.isListening {
+            HStack(spacing: 5) {
+                Text("正在听")
+                ListeningDots()
+            }
+            .foregroundStyle(AppTheme.textSecondary)
+        } else {
+            Text(transcriber.healthState.detailText ?? transcriber.healthState.badgeTitle)
+                .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
+                .lineLimit(2)
+        }
     }
 
     /// Tells where a saved track went. Without it, the way to Apple Music is hard to find.
@@ -221,7 +227,7 @@ struct MiniPlayerBar: View {
             }
         } label: {
             HStack(spacing: 2) {
-                Text(transcriber.selectedLanguage.label)
+                Text(transcriber.selectedLanguage.shortLabel)
                 Image(systemName: "chevron.down")
                     .imageScale(.small)
             }
@@ -487,14 +493,17 @@ struct MiniPlayerBar: View {
         .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
     }
 
+    /// A tap steps to the next common speed. A long press lists every speed.
     private var speedMenu: some View {
-        Menu {
-            ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
+        let isNormal = abs(player.playbackRate - 1.0) < 0.01
+
+        return Menu {
+            ForEach(PlaybackSpeed.all, id: \.self) { rate in
                 Button {
                     player.setPlaybackRate(rate)
                 } label: {
                     HStack {
-                        Text(formattedSpeed(rate))
+                        Text(PlaybackSpeed.text(rate))
                         if abs(player.playbackRate - rate) < 0.01 {
                             Image(systemName: "checkmark")
                         }
@@ -502,25 +511,18 @@ struct MiniPlayerBar: View {
                 }
             }
         } label: {
-            Text(formattedSpeed(player.playbackRate))
+            Text(PlaybackSpeed.text(player.playbackRate))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(AppTheme.utilitySlate)
+                .foregroundStyle(isNormal ? AppTheme.utilitySlate : AppTheme.warningAmber)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)
                 .background(Capsule().fill(AppTheme.utilitySoftBackground))
                 .frame(minWidth: 44, minHeight: 44)
                 .contentShape(Rectangle())
+        } primaryAction: {
+            player.setPlaybackRate(PlaybackSpeed.next(after: player.playbackRate))
         }
         .accessibilityLabel("播放倍速")
-    }
-
-    private func formattedSpeed(_ rate: Float) -> String {
-        if abs(rate - 0.5) < 0.01 { return "0.5x" }
-        if abs(rate - 0.8) < 0.01 { return "0.8x" }
-        if abs(rate - 1.0) < 0.01 { return "1x" }
-        if abs(rate - 1.25) < 0.01 { return "1.25x" }
-        if abs(rate - 1.5) < 0.01 { return "1.5x" }
-        return String(format: "%.2gx", rate)
     }
 
     private func stationHeader(for item: PlaybackItem) -> some View {
@@ -801,6 +803,23 @@ struct AudioRoutePickerButton: UIViewRepresentable {
 }
 
 /// 原地展开的曲目详情：全名、复制、去 Apple Music
+/// Three dots lit in turn: the app is listening and has not stopped.
+private struct ListeningDots: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.4)) { context in
+            let lit = Int(context.date.timeIntervalSinceReferenceDate / 0.4) % 3
+            HStack(spacing: 3) {
+                ForEach(0..<3, id: \.self) { index in
+                    Circle()
+                        .frame(width: 4, height: 4)
+                        .opacity(index == lit ? 1 : 0.25)
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
 private struct InlineTrackCard: View {
     let rawTitle: String
     /// The card stays in the view tree while closed, and must not search then.

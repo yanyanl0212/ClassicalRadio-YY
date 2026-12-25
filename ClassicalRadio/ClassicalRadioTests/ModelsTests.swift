@@ -42,4 +42,20 @@ final class TrackTitlePartsTests: XCTestCase {
             XCTAssertEqual(parts.artist, testCase.artist, testCase.name)
         }
     }
+
+    func testPlaybackSpeed_Next() {
+        let cases: [(name: String, rate: Float, want: Float)] = [
+            ("When_Normal_Then_Faster", 1.0, 1.25),
+            ("When_Fastest_Then_WrapsToSlow", 1.5, 0.8),
+            ("When_Slow_Then_Normal", 0.8, 1.0),
+            ("When_OnlyInLongPressList_Then_Normal", 2.0, 1.0)
+        ]
+        for testCase in cases {
+            XCTAssertEqual(PlaybackSpeed.next(after: testCase.rate), testCase.want, testCase.name)
+        }
+    }
+
+    func testPlaybackSpeed_Text() {
+        XCTAssertEqual(PlaybackSpeed.all.map(PlaybackSpeed.text), ["0.5x", "0.8x", "1x", "1.25x", "1.5x", "1.75x", "2x"])
+    }
 }
