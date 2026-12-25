@@ -29,6 +29,11 @@ struct LiveSubtitleView: View {
                     ToolbarItem(placement: .topBarLeading) {
                         nativeCloseButton
                     }
+                    if player.currentItem?.isLive == false {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            playlistButton
+                        }
+                    }
                 }
                 .onChange(of: player.currentItem) { _, _ in
                     resetPodcastSlider()
@@ -61,7 +66,6 @@ struct LiveSubtitleView: View {
         .accessibilityLabel("关闭")
     }
 
-
     private var sheetMainBody: some View {
         VStack(spacing: 0) {
             if let item = player.currentItem {
@@ -87,7 +91,7 @@ struct LiveSubtitleView: View {
 
     private func podcastLyricsContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 顶部节目信息 + 音频投送 + 播放控制行（与播客主界面一致的向后 15s / 播放 / 向前 15s / 播放下一集）
+            // 顶部节目信息 + 倍速 + 播放控制行（与播客主界面一致的向后 15s / 播放 / 向前 15s / 播放下一集）
             VStack(spacing: 8) {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -104,8 +108,7 @@ struct LiveSubtitleView: View {
                     Spacer(minLength: 4)
 
                     HStack(spacing: 8) {
-                        AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                            .frame(width: 24, height: 24)
+                        speedMenu
 
                         Button {
                             player.skip(by: -15)
@@ -200,12 +203,7 @@ struct LiveSubtitleView: View {
 
             Divider()
 
-            miniSubtitleToggle
-
-            Divider()
-
-            // 播客快捷控制条：精简倍速 / 锁定句 / 播放列表 /（官方字幕时）复制全文
-            listeningAssistBar
+            subtitleControlBar(for: item)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 10)
 
@@ -228,115 +226,138 @@ struct LiveSubtitleView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func speechToggle(for item: PlaybackItem) -> some View {
-        Toggle("语音识别", isOn: Binding(
-            get: { transcriber.isActive },
-            set: { _ in transcriber.toggle(for: item.url, isLive: item.isLive) }
-        ))
-        .font(.subheadline)
-        .tint(AppTheme.statusPositive)
-    }
-
-    private var miniSubtitleToggle: some View {
-        Toggle("在播放栏上方显示字幕条", isOn: $player.subtitlesEnabled)
-            .font(.subheadline)
-            .tint(AppTheme.statusPositive)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 8)
-    }
-
-    private var listeningAssistBar: some View {
+    /// 电台与播客共用：字幕识别 / 语言 / 锁定句 / 字幕条；自带字幕的播客不需要识别
+    private func subtitleControlBar(for item: PlaybackItem) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                // 精简多档倍速菜单：0.5x / 0.8x / 1x / 1.25x / 1.5x（无多余括号说明）
-                let isCustomRate = abs(player.playbackRate - 1.0) > 0.01
-                Menu {
-                    ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
-                        Button {
-                            player.setPlaybackRate(rate)
-                        } label: {
-                            HStack {
-                                Text(formattedSpeed(rate))
-                                if abs(player.playbackRate - rate) < 0.01 {
-                                    Image(systemName: "checkmark")
-                                }
-                            }
+            HStack(spacing: 6) {
+                if item.isLive || !(player.hasTimedTranscript || player.isLoadingTranscript) {
+                    chip(transcriber.isActive ? "停止字幕识别" : "开启字幕识别", isOn: transcriber.isActive, prominent: true) {
+                        transcriber.toggle(for: item.url, isLive: item.isLive)
+                    }
+
+                    Picker("语言", selection: $transcriber.selectedLanguage) {
+                        ForEach(SpeechLanguage.allCases) { lang in
+                            Text(lang.label).tag(lang)
                         }
                     }
-                } label: {
-                    Label(formattedSpeed(player.playbackRate), systemImage: "gauge.with.needle")
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule().fill(isCustomRate ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                .help("调节播放倍速")
-                .accessibilityLabel("播放倍速")
-
-                // 锁定当前句
-                Button {
-                    player.isSubtitleLocked.toggle()
-                } label: {
-                    Label(
-                        player.isSubtitleLocked ? "已锁定" : "锁定句",
-                        systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open"
-                    )
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                    )
-                    .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-
-                // 播客播放列表与历史快捷入口（共通深海蓝灰 #2B3A55）
-                Button {
-                    showingPodcastQueueSheet = true
-                } label: {
-                    Label(
-                        player.podcastQueue.isEmpty ? "播放列表" : "播放列表(\(player.podcastQueue.count))",
-                        systemImage: "list.number"
-                    )
-                    .font(.caption.weight(.medium))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
-                    .background(
-                        Capsule().fill(player.podcastQueue.isEmpty ? AppTheme.utilitySoftBackground : AppTheme.utilityActiveBackground)
-                    )
-                    .foregroundStyle(AppTheme.utilitySlate)
-                }
-                .buttonStyle(.plain)
-                .help("查看播客播放列表与播放历史")
-
-                // 有官方时间轴字幕（不显示语音识别栏）时，在快捷条提供一键复制全文
-                if player.hasTimedTranscript {
-                    Button {
-                        copyFullSubtitles(player.copyAllSubtitlesToClipboard())
-                    } label: {
-                        Label(
-                            copiedFeedback ? "已复制" : "复制全文",
-                            systemImage: copiedFeedback ? "checkmark" : "doc.on.doc"
-                        )
-                        .font(.caption.weight(.medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            Capsule().fill(copiedFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                        )
-                        .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .controlSize(.small)
+                    .onChange(of: transcriber.selectedLanguage) { _, _ in
+                        transcriber.restartIfActive(url: item.url, isLive: item.isLive)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(player.subtitleHistoryItems.isEmpty && player.displayedCurrentLine.isEmpty)
+                }
+
+                chip(
+                    player.isSubtitleLocked ? "已锁定" : "锁定句",
+                    systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open",
+                    isOn: player.isSubtitleLocked
+                ) {
+                    player.isSubtitleLocked.toggle()
+                }
+
+                chip("字幕条", systemImage: player.subtitlesEnabled ? "checkmark" : nil, isOn: player.subtitlesEnabled) {
+                    player.subtitlesEnabled.toggle()
+                }
+                .accessibilityHint("在播放栏上方显示字幕")
+
+                if !item.isLive && player.hasTimedTranscript {
+                    copyAllButton
                 }
             }
         }
+    }
+
+    private func chip(
+        _ title: String,
+        systemImage: String? = nil,
+        isOn: Bool,
+        prominent: Bool = false,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                }
+                Text(title)
+            }
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(
+                Capsule().fill(
+                    isOn
+                        ? (prominent ? AppTheme.utilitySlate : AppTheme.utilityActiveBackground)
+                        : AppTheme.utilitySoftBackground
+                )
+            )
+            .foregroundStyle(isOn && prominent ? AppTheme.surfaceBackground : AppTheme.utilitySlate)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var copyAllButton: some View {
+        Button {
+            copyFullSubtitles(player.copyAllSubtitlesToClipboard())
+        } label: {
+            Label(
+                copiedFeedback ? "已复制" : "复制全文",
+                systemImage: copiedFeedback ? "checkmark" : "doc.on.doc"
+            )
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(
+                Capsule().fill(copiedFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
+            )
+            .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
+        }
+        .buttonStyle(.plain)
+        .disabled(player.subtitleHistoryItems.isEmpty && player.displayedCurrentLine.isEmpty)
+    }
+
+    private var playlistButton: some View {
+        Button {
+            showingPodcastQueueSheet = true
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "list.number")
+                if !player.podcastQueue.isEmpty {
+                    Text("\(player.podcastQueue.count)")
+                        .font(.caption.weight(.medium))
+                }
+            }
+            .foregroundStyle(AppTheme.utilitySlate)
+        }
+        .accessibilityLabel("播放列表与历史")
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            ForEach(Self.podcastSpeedOptions, id: \.self) { rate in
+                Button {
+                    player.setPlaybackRate(rate)
+                } label: {
+                    HStack {
+                        Text(formattedSpeed(rate))
+                        if abs(player.playbackRate - rate) < 0.01 {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Text(formattedSpeed(player.playbackRate))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(AppTheme.utilitySlate, lineWidth: 1))
+        }
+        .fixedSize()
+        .accessibilityLabel("播放倍速")
     }
 
     private func formattedSpeed(_ rate: Float) -> String {
@@ -438,45 +459,7 @@ struct LiveSubtitleView: View {
 
     private func noOfficialTranscriptFallback(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 语音识别开关 + 识别状态徽标 + 语言选择 + 复制全文
             VStack(spacing: 10) {
-                speechToggle(for: item)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        healthStatusBadge
-
-                        Picker("语言", selection: $transcriber.selectedLanguage) {
-                            ForEach(SpeechLanguage.allCases) { lang in
-                                Text(lang.label).tag(lang)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .onChange(of: transcriber.selectedLanguage) { _, _ in
-                            transcriber.restartIfActive(url: item.url, isLive: false)
-                        }
-
-                        Button {
-                            copyFullSubtitles(player.copyAllSubtitlesToClipboard())
-                        } label: {
-                            Label(
-                                copiedFeedback ? "已复制" : "复制全文",
-                                systemImage: copiedFeedback ? "checkmark" : "doc.on.doc"
-                            )
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule().fill(copiedFeedback ? AppTheme.statusPositiveSoftBackground : AppTheme.utilitySoftBackground)
-                            )
-                            .foregroundStyle(copiedFeedback ? AppTheme.statusPositive : AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(transcriber.history.isEmpty && player.displayedCurrentLine.isEmpty)
-                    }
-                }
-
                 if let detail = transcriber.healthState.detailText {
                     HStack(spacing: 8) {
                         Text(detail)
@@ -563,7 +546,7 @@ struct LiveSubtitleView: View {
 
     private func liveRadioContent(for item: PlaybackItem) -> some View {
         VStack(spacing: 0) {
-            // 顶部电台标题 + 音频投送 + 播放控制
+            // 顶部电台标题 + 播放控制
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     HStack(spacing: 3) {
@@ -585,9 +568,6 @@ struct LiveSubtitleView: View {
 
                     Spacer()
 
-                    AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                        .frame(width: 24, height: 24)
-
                     Button {
                         player.togglePlayPause()
                     } label: {
@@ -599,42 +579,7 @@ struct LiveSubtitleView: View {
                     .accessibilityLabel(player.isPlaying ? "暂停" : "播放")
                 }
 
-                speechToggle(for: item)
-
-                // 快捷操作栏：识别状态徽标 + 语言 + 锁定句
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        healthStatusBadge
-
-                        Picker("语言", selection: $transcriber.selectedLanguage) {
-                            ForEach(SpeechLanguage.allCases) { lang in
-                                Text(lang.label).tag(lang)
-                            }
-                        }
-                        .labelsHidden()
-                        .pickerStyle(.menu)
-                        .onChange(of: transcriber.selectedLanguage) { _, _ in
-                            transcriber.restartIfActive(url: item.url, isLive: true)
-                        }
-
-                        Button {
-                            player.isSubtitleLocked.toggle()
-                        } label: {
-                            Label(
-                                player.isSubtitleLocked ? "已锁定" : "锁定句",
-                                systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open"
-                            )
-                            .font(.caption.weight(.medium))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 6)
-                            .background(
-                                Capsule().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground)
-                            )
-                            .foregroundStyle(AppTheme.utilitySlate)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
+                subtitleControlBar(for: item)
 
                 // 电台直播字幕同步延迟微调条（解决电台缓冲导致字幕比耳朵快的问题）
                 if transcriber.isActive {
@@ -680,10 +625,6 @@ struct LiveSubtitleView: View {
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 12)
-
-            Divider()
-
-            miniSubtitleToggle
 
             Divider()
 
@@ -756,7 +697,7 @@ struct LiveSubtitleView: View {
                     Text("暂无字幕记录")
                         .font(.footnote.weight(.medium))
                         .foregroundStyle(.secondary)
-                    Text("打开上方「语音识别」后，识别到的主持人发言将按时间保存在这里。")
+                    Text("点击上方「开启字幕识别」后，识别到的主持人发言将按时间保存在这里。")
                         .font(.caption2)
                         .foregroundStyle(.secondary.opacity(0.8))
                         .multilineTextAlignment(.center)
@@ -801,7 +742,7 @@ struct LiveSubtitleView: View {
                 HStack(spacing: 8) {
                     Image(systemName: "waveform.and.mic")
                         .foregroundStyle(.secondary)
-                    Text("打开上方「语音识别」，可在主持人发言时实时显示易读短句。")
+                    Text("点击上方「开启字幕识别」，可在主持人发言时实时显示易读短句。")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineSpacing(4)
@@ -947,60 +888,6 @@ struct LiveSubtitleView: View {
 
     // MARK: - 识别健康状态徽标
 
-    private var healthStatusBadge: some View {
-        HStack(spacing: 6) {
-            switch transcriber.healthState {
-            case .preparing:
-                ProgressView()
-                    .controlSize(.mini)
-            case .listening:
-                Circle()
-                    .fill(AppTheme.statusPositive)
-                    .frame(width: 8, height: 8)
-            case .paused, .idle, .silenceOrMusic:
-                Circle()
-                    .fill(AppTheme.textSecondary.opacity(0.6))
-                    .frame(width: 8, height: 8)
-            case .stalled:
-                Circle()
-                    .fill(AppTheme.warningAmber)
-                    .frame(width: 8, height: 8)
-            case .interrupted:
-                Circle()
-                    .fill(AppTheme.destructive)
-                    .frame(width: 8, height: 8)
-            }
-
-            Text(transcriber.healthState.badgeTitle)
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(badgeForegroundColor)
-                .lineLimit(1)
-        }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 5)
-        .background(Capsule().fill(badgeBackgroundColor))
-    }
-
-    private var badgeForegroundColor: Color {
-        switch transcriber.healthState {
-        case .listening: return AppTheme.statusPositive
-        case .preparing: return AppTheme.utilitySlate
-        case .stalled: return AppTheme.warningAmber
-        case .interrupted: return AppTheme.destructive
-        case .paused, .idle, .silenceOrMusic: return AppTheme.textSecondary
-        }
-    }
-
-    private var badgeBackgroundColor: Color {
-        switch transcriber.healthState {
-        case .listening: return AppTheme.statusPositiveSoftBackground
-        case .preparing: return AppTheme.utilitySoftBackground
-        case .stalled: return AppTheme.warningSoftBackground
-        case .interrupted: return AppTheme.destructiveSoftBackground
-        case .paused, .idle, .silenceOrMusic: return AppTheme.neutralChipBackground
-        }
-    }
-
     // MARK: - 播客实时转写历史记录列表（支持点击任意一句跳转回听）
 
     private func historyListView(items: [SubtitleHistoryItem], allowSeek: Bool) -> some View {
@@ -1015,6 +902,7 @@ struct LiveSubtitleView: View {
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
+                copyAllButton
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 10)
