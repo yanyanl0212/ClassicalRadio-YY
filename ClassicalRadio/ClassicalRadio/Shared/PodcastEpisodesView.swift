@@ -9,6 +9,9 @@ struct PodcastEpisodesView: View {
     let subscription: Subscription
 
     @EnvironmentObject private var player: AudioPlayerManager
+    #if os(iOS)
+    @ObservedObject private var favorites = FavoriteEpisodeStore.shared
+    #endif
 
     @State private var episodes: [Episode] = []
     @State private var isLoading = false
@@ -215,6 +218,19 @@ struct PodcastEpisodesView: View {
                     } label: {
                         Label("查看单集介绍", systemImage: "doc.text")
                     }
+
+                    #if os(iOS)
+                    let isSaved = favorites.isFavorited(subscriptionID: subscription.id, episodeID: episode.id)
+                    Button {
+                        favorites.toggleFavorite(
+                            subscriptionID: subscription.id,
+                            podcastName: subscription.name,
+                            episode: episode
+                        )
+                    } label: {
+                        Label(isSaved ? "取消收藏" : "收藏单集", systemImage: isSaved ? "heart.slash" : "heart")
+                    }
+                    #endif
                 }
             }
         }
@@ -526,12 +542,21 @@ struct PodcastQueueToolbarButton: View {
                 Image(systemName: "list.number")
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppTheme.utilitySlate)
+                #if os(iOS)
+                if hasItems {
+                    Text("\(player.podcastQueue.count)")
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(AppTheme.utilitySlate)
+                }
+                #else
                 Text(hasItems ? "播放列表 (\(player.podcastQueue.count))" : "播放列表")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.utilitySlate)
+                #endif
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
+            #if os(macOS)
             .background(
                 Capsule().fill(
                     hasItems
@@ -539,6 +564,7 @@ struct PodcastQueueToolbarButton: View {
                         : (isHovering ? AppTheme.utilitySoftBackground : Color.clear)
                 )
             )
+            #endif
         }
         .buttonStyle(.plain)
         .tint(AppTheme.utilitySlate)

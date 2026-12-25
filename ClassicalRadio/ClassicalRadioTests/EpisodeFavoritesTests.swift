@@ -1,0 +1,67 @@
+import XCTest
+
+@MainActor
+final class FavoriteEpisodeStoreTests: XCTestCase {
+    private let storageKey = "classical_radio_favorite_episodes_v1"
+    private let podcastID = UUID()
+
+    override func setUp() async throws {
+        UserDefaults.standard.removeObject(forKey: storageKey)
+    }
+
+    override func tearDown() async throws {
+        UserDefaults.standard.removeObject(forKey: storageKey)
+    }
+
+    func testFavoriteEpisodeStore_ToggleFavorite_SurvivesRestart() {
+        let store = FavoriteEpisodeStore()
+        store.toggleFavorite(subscriptionID: podcastID, podcastName: "声东击西", episode: makeEpisode("1"))
+        store.toggleFavorite(subscriptionID: podcastID, podcastName: "声东击西", episode: makeEpisode("2"))
+
+        let restarted = FavoriteEpisodeStore()
+
+        XCTAssertEqual(restarted.episodes, store.episodes)
+        XCTAssertEqual(restarted.episodes.map(\.episode.id), ["2", "1"])
+        XCTAssertEqual(restarted.episodes.first?.episode.audioURL, makeEpisode("2").audioURL)
+    }
+
+    func testFavoriteEpisodeStore_ToggleFavorite_TwiceRemoves() {
+        let store = FavoriteEpisodeStore()
+        store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
+        store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
+
+        XCTAssertTrue(FavoriteEpisodeStore().episodes.isEmpty)
+    }
+
+    /// Two podcasts can number their episodes the same way.
+    func testFavoriteEpisodeStore_IsFavorited_SeparatesPodcasts() {
+        let store = FavoriteEpisodeStore()
+        store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
+
+        XCTAssertTrue(store.isFavorited(subscriptionID: podcastID, episodeID: "1"))
+        XCTAssertFalse(store.isFavorited(subscriptionID: UUID(), episodeID: "1"))
+    }
+
+    func testFavoriteEpisodeStore_Delete() {
+        let store = FavoriteEpisodeStore()
+        for id in ["1", "2", "3"] {
+            store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode(id))
+        }
+
+        store.delete(at: [0, 2])
+
+        XCTAssertEqual(FavoriteEpisodeStore().episodes.map(\.episode.id), ["2"])
+    }
+
+    private func makeEpisode(_ id: String) -> Episode {
+        Episode(
+            id: id,
+            title: "第 \(id) 期",
+            audioURL: URL(string: "https://podcast.example/\(id).mp3")!,
+            pubDate: Date(timeIntervalSince1970: 1_700_000_000),
+            durationText: "45 分钟",
+            summary: nil,
+            artworkURL: nil
+        )
+    }
+}

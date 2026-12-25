@@ -4,10 +4,12 @@ struct ContentView: View {
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var favorites = FavoriteTrackStore.shared
+    @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
 
     @State private var selectedTab: SourceType = .radio
     @State private var activeAddType: SourceType?
     @State private var showingFavorites = false
+    @State private var showingFavoriteEpisodes = false
     @State private var showingPodcastQueue = false
     @State private var stationInfo: Subscription?
 
@@ -38,6 +40,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showingFavorites) {
             FavoritesView()
+        }
+        .sheet(isPresented: $showingFavoriteEpisodes) {
+            FavoriteEpisodesView()
         }
         .sheet(isPresented: $showingPodcastQueue) {
             PodcastQueueAndHistoryView()
@@ -104,25 +109,9 @@ struct ContentView: View {
             .navigationTitle("电台")
             .toolbar {
                 ToolbarItem(placement: .automatic) {
-                    Button {
+                    favoritesButton(count: favorites.tracks.count, label: "收藏曲目") {
                         showingFavorites = true
-                    } label: {
-                        HStack(spacing: 4) {
-                            Image(systemName: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
-                                .symbolRenderingMode(.monochrome)
-                            if !favorites.tracks.isEmpty {
-                                Text("\(favorites.tracks.count)")
-                                    .font(.caption.weight(.medium))
-                            }
-                        }
-                        .foregroundStyle(AppTheme.utilitySlate)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
                     }
-                    .buttonStyle(.plain)
-                    .tint(AppTheme.utilitySlate)
-                    .help("查看收藏曲目列表")
-                    .accessibilityLabel("收藏曲目")
                 }
                 ToolbarItem(placement: .automatic) {
                     SleepTimerMenuButton()
@@ -182,6 +171,11 @@ struct ContentView: View {
                     }
                 }
                 ToolbarItem(placement: .automatic) {
+                    favoritesButton(count: favoriteEpisodes.episodes.count, label: "收藏的单集") {
+                        showingFavoriteEpisodes = true
+                    }
+                }
+                ToolbarItem(placement: .automatic) {
                     SleepTimerMenuButton()
                 }
                 ToolbarItem(placement: .automatic) {
@@ -190,6 +184,25 @@ struct ContentView: View {
             }
         }
         .tint(AppTheme.podcastPrimary)
+    }
+
+    private func favoritesButton(count: Int, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                Image(systemName: count == 0 ? "heart.text.square" : "heart.text.square.fill")
+                    .symbolRenderingMode(.monochrome)
+                if count > 0 {
+                    Text("\(count)")
+                        .font(.caption.weight(.medium))
+                }
+            }
+            .foregroundStyle(AppTheme.utilitySlate)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+        }
+        .buttonStyle(.plain)
+        .tint(AppTheme.utilitySlate)
+        .accessibilityLabel(label)
     }
 
     private func addButton(title: String, type: SourceType) -> some View {

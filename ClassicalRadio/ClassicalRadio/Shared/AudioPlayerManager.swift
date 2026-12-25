@@ -364,6 +364,14 @@ final class AudioPlayerManager: ObservableObject {
         ))
     }
 
+    func playFavorite(_ favorite: FavoriteEpisode) {
+        startPlayback(item: .episode(
+            subscriptionID: favorite.subscriptionID,
+            podcastName: favorite.podcastName,
+            episode: favorite.episode
+        ))
+    }
+
     func removeFromHistory(at offsets: IndexSet) {
         for index in offsets.sorted(by: >) where podcastPlayHistory.indices.contains(index) {
             podcastPlayHistory.remove(at: index)

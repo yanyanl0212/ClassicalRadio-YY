@@ -8,6 +8,7 @@ struct MiniPlayerBar: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @ObservedObject private var favorites = FavoriteTrackStore.shared
+    @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
 
     @State private var isDraggingSlider = false
     @State private var sliderValue: Double = 0
@@ -163,7 +164,10 @@ struct MiniPlayerBar: View {
                 stationHeader(for: item)
                 nowPlayingCard(for: item)
             } else {
-                episodeHeader(for: item)
+                HStack(spacing: 8) {
+                    episodeHeader(for: item)
+                    episodeHeartButton(for: item)
+                }
             }
 
             if !item.isLive {
@@ -418,6 +422,20 @@ struct MiniPlayerBar: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isButton)
         .accessibilityHint("单集介绍")
+    }
+
+    @ViewBuilder
+    private func episodeHeartButton(for item: PlaybackItem) -> some View {
+        if case .episode(let subscriptionID, let podcastName, let episode) = item {
+            let isSaved = favoriteEpisodes.isFavorited(subscriptionID: subscriptionID, episodeID: episode.id)
+            heartButton(isSaved: isSaved, label: isSaved ? "取消收藏单集" : "收藏单集") {
+                favoriteEpisodes.toggleFavorite(
+                    subscriptionID: subscriptionID,
+                    podcastName: podcastName,
+                    episode: episode
+                )
+            }
+        }
     }
 
     private func episodeStatus(for item: PlaybackItem) -> String {
