@@ -61,6 +61,7 @@
 		A10000100000000000000069 /* TrackHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000069 /* TrackHistory.swift */; };
 		A20000100000000000000069 /* TrackHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000069 /* TrackHistory.swift */; };
 		A20000100000000000000070 /* TrackHistoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000070 /* TrackHistoryTests.swift */; };
+		A10000100000000000000071 /* PodcastHistoryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000071 /* PodcastHistoryList.swift */; platformFilter = ios; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -110,6 +111,7 @@
 		B10000100000000000000067 /* RadioRecorderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RadioRecorderTests.swift; sourceTree = "<group>"; };
 		B10000100000000000000069 /* TrackHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHistory.swift; sourceTree = "<group>"; };
 		B10000100000000000000070 /* TrackHistoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackHistoryTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000071 /* PodcastHistoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastHistoryList.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -199,6 +201,7 @@
 				B10000100000000000000059 /* DeleteConfirmation.swift */,
 				B10000100000000000000065 /* DownloadedEpisodesList.swift */,
 				B10000100000000000000066 /* RecordingsList.swift */,
+				B10000100000000000000071 /* PodcastHistoryList.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -349,6 +352,7 @@
 				A10000100000000000000064 /* RadioRecorder.swift in Sources */,
 				A10000100000000000000066 /* RecordingsList.swift in Sources */,
 				A10000100000000000000069 /* TrackHistory.swift in Sources */,
+				A10000100000000000000071 /* PodcastHistoryList.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -236,7 +236,7 @@ struct TrackHistoryList: View {
         }
     }
 
-    private static func dayTitle(_ day: Date) -> String {
+    static func dayTitle(_ day: Date) -> String {
         if Calendar.current.isDateInToday(day) {
             return "今天"
         }
