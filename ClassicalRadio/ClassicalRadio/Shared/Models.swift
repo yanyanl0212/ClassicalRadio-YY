@@ -315,6 +315,7 @@ struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
     var episode: Episode
     var playedAt: Date
     var completed: Bool
+    var lastPositionSeconds: Double?
 
     init(
         id: UUID = UUID(),
@@ -322,7 +323,8 @@ struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
         podcastName: String,
         episode: Episode,
         playedAt: Date = Date(),
-        completed: Bool = false
+        completed: Bool = false,
+        lastPositionSeconds: Double? = nil
     ) {
         self.id = id
         self.subscriptionID = subscriptionID
@@ -330,6 +332,7 @@ struct PodcastPlayHistoryEntry: Identifiable, Codable, Equatable {
         self.episode = episode
         self.playedAt = playedAt
         self.completed = completed
+        self.lastPositionSeconds = lastPositionSeconds
     }
 
     var uniqueEpisodeKey: String {

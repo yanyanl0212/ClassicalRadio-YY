@@ -48,9 +48,11 @@ final class AudioPlayerManager: ObservableObject {
     @Published private(set) var podcastQueue: [QueuedPodcastEpisode] = []
     /// 播客播放历史记录（按最近播放时间倒序，UserDefaults 持久化）
     @Published private(set) var podcastPlayHistory: [PodcastPlayHistoryEntry] = []
+    @Published private(set) var lastPlayedRadio: Subscription?
 
     private let podcastQueueStorageKey = "classical_radio_podcast_queue_v1"
     private let podcastHistoryStorageKey = "classical_radio_podcast_history_v1"
+    private let lastRadioStorageKey = "classical_radio_last_live_station_v1"
 
     let transcriber = LiveStreamTranscriber()
 
@@ -230,11 +232,40 @@ final class AudioPlayerManager: ObservableObject {
             errorMessage = "直播流地址无效"
             return
         }
+        lastPlayedRadio = subscription
+        saveLastRadio()
         startPlayback(item: .live(subscriptionID: subscription.id, name: subscription.name, url: url))
+    }
+
+    func resumeLastRadio() {
+        guard let station = lastPlayedRadio else { return }
+        playLive(subscription: station)
+    }
+
+    private var lastSavedHistoryProgressAt: Date = .distantPast
+
+    var lastPlayedPodcastEntry: PodcastPlayHistoryEntry? {
+        podcastPlayHistory.first
     }
 
     func playEpisode(_ episode: Episode, from subscription: Subscription) {
         startPlayback(item: .episode(subscriptionID: subscription.id, podcastName: subscription.name, episode: episode))
+    }
+
+    func resumePodcast(from entry: PodcastPlayHistoryEntry) {
+        let resumeTime = (!entry.completed && (entry.lastPositionSeconds ?? 0) > 1)
+            ? entry.lastPositionSeconds
+            : nil
+        startPlayback(item: .episode(subscriptionID: entry.subscriptionID, podcastName: entry.podcastName, episode: entry.episode))
+        if let resumeTime {
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(600))
+                guard case .episode(let subID, _, let ep) = self.currentItem,
+                      subID == entry.subscriptionID,
+                      ep.id == entry.episode.id else { return }
+                self.seek(to: resumeTime)
+            }
+        }
     }
 
     // MARK: - 播客播放列表（Up Next 队列）与播放历史
@@ -391,6 +422,7 @@ final class AudioPlayerManager: ObservableObject {
 
     private func recordEpisodeStarted(subscriptionID: UUID, podcastName: String, episode: Episode) {
         let key = "\(subscriptionID.uuidString)|\(episode.id)"
+        let existingPosition = podcastPlayHistory.first(where: { $0.uniqueEpisodeKey == key })?.lastPositionSeconds
         // 如果即将播放的单集正好在待播队列里，将其移出队列避免播完后重复再播同一集
         let oldCount = podcastQueue.count
         podcastQueue.removeAll { $0.uniqueEpisodeKey == key }
@@ -404,7 +436,8 @@ final class AudioPlayerManager: ObservableObject {
             podcastName: podcastName,
             episode: episode,
             playedAt: Date(),
-            completed: false
+            completed: false,
+            lastPositionSeconds: existingPosition
         )
         podcastPlayHistory.insert(entry, at: 0)
         if podcastPlayHistory.count > 100 {
@@ -413,10 +446,23 @@ final class AudioPlayerManager: ObservableObject {
         savePodcastHistory()
     }
 
+    private func saveCurrentPodcastProgress(force: Bool = false) {
+        guard case .episode(let subscriptionID, _, let episode) = currentItem else { return }
+        guard force || Date().timeIntervalSince(lastSavedHistoryProgressAt) >= 5 else { return }
+        let key = "\(subscriptionID.uuidString)|\(episode.id)"
+        guard let idx = podcastPlayHistory.firstIndex(where: { $0.uniqueEpisodeKey == key }) else { return }
+        let sec = max(0, currentTime)
+        guard sec.isFinite else { return }
+        podcastPlayHistory[idx].lastPositionSeconds = sec
+        lastSavedHistoryProgressAt = Date()
+        savePodcastHistory()
+    }
+
     private func markEpisodeCompletedInHistory(subscriptionID: UUID, episodeID: String) {
         let key = "\(subscriptionID.uuidString)|\(episodeID)"
         guard let idx = podcastPlayHistory.firstIndex(where: { $0.uniqueEpisodeKey == key }) else { return }
         podcastPlayHistory[idx].completed = true
+        podcastPlayHistory[idx].lastPositionSeconds = nil
         podcastPlayHistory[idx].playedAt = Date()
         savePodcastHistory()
     }
@@ -430,6 +476,16 @@ final class AudioPlayerManager: ObservableObject {
            let decodedHistory = try? JSONDecoder().decode([PodcastPlayHistoryEntry].self, from: historyData) {
             podcastPlayHistory = decodedHistory
         }
+        if let radioData = UserDefaults.standard.data(forKey: lastRadioStorageKey),
+           let decodedRadio = try? JSONDecoder().decode(Subscription.self, from: radioData) {
+            lastPlayedRadio = decodedRadio
+        }
+    }
+
+    private func saveLastRadio() {
+        guard let lastPlayedRadio,
+              let data = try? JSONEncoder().encode(lastPlayedRadio) else { return }
+        UserDefaults.standard.set(data, forKey: lastRadioStorageKey)
     }
 
     private func savePodcastQueue() {
@@ -443,6 +499,7 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     private func startPlayback(item: PlaybackItem) {
+        saveCurrentPodcastProgress(force: true)
         configureAudioSession()
         errorMessage = nil
         errorDetail = nil
@@ -553,6 +610,7 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     func pause() {
+        saveCurrentPodcastProgress(force: true)
         player?.pause()
         isPlaying = false
         isBuffering = false
@@ -694,6 +752,7 @@ final class AudioPlayerManager: ObservableObject {
                 if !self.isSeeking && time.seconds.isFinite {
                     self.currentTime = max(0, time.seconds)
                     self.syncActiveTranscriptCue(at: self.currentTime)
+                    self.saveCurrentPodcastProgress()
                 }
                 if let current = self.player?.currentItem {
                     self.updateDuration(from: current)
