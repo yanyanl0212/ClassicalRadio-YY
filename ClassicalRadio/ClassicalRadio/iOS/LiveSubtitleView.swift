@@ -226,7 +226,7 @@ struct LiveSubtitleView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    /// 电台与播客共用：字幕识别 / 语言 / 锁定句 / 字幕条；自带字幕的播客不需要识别
+    /// 电台与播客共用：字幕识别 / 语言 / 字幕条；自带字幕的播客不需要识别
     private func subtitleControlBar(for item: PlaybackItem) -> some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 6) {
@@ -257,14 +257,6 @@ struct LiveSubtitleView: View {
                     .onChange(of: transcriber.selectedLanguage) { _, _ in
                         transcriber.restartIfActive(url: item.url, isLive: item.isLive)
                     }
-                }
-
-                chip(
-                    player.isSubtitleLocked ? "已锁定" : "锁定句",
-                    systemImage: player.isSubtitleLocked ? "lock.fill" : "lock.open",
-                    isOn: player.isSubtitleLocked
-                ) {
-                    player.isSubtitleLocked.toggle()
                 }
 
                 chip("字幕条", systemImage: player.subtitlesEnabled ? "checkmark" : nil, isOn: player.subtitlesEnabled) {
@@ -307,6 +299,21 @@ struct LiveSubtitleView: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var lockButton: some View {
+        Button {
+            player.isSubtitleLocked.toggle()
+        } label: {
+            Image(systemName: player.isSubtitleLocked ? "lock.fill" : "lock.open")
+                .font(.system(size: 14))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(player.isSubtitleLocked ? AppTheme.utilityActiveBackground : AppTheme.utilitySoftBackground))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(player.isSubtitleLocked ? "解除锁定字幕" : "锁定当前句")
     }
 
     private var copyAllButton: some View {
@@ -465,6 +472,10 @@ struct LiveSubtitleView: View {
                     .transition(.opacity)
                 }
             }
+            .overlay(alignment: .topTrailing) {
+                lockButton
+                    .padding(12)
+            }
         }
     }
 
@@ -522,26 +533,30 @@ struct LiveSubtitleView: View {
             let currentText = player.displayedCurrentLine
             let previousText = player.displayedPreviousLine
             if !currentText.isEmpty || !previousText.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !previousText.isEmpty {
-                        Text(verbatim: previousText)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
-                            .lineLimit(2)
-                            .textSelection(.enabled)
-                    }
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !previousText.isEmpty {
+                            Text(verbatim: previousText)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
+                                .lineLimit(2)
+                                .textSelection(.enabled)
+                        }
 
-                    if !currentText.isEmpty {
-                        Text(verbatim: currentText)
-                            .font(.title3.weight(.semibold))
-                            .foregroundStyle(AppTheme.textPrimary)
-                            .lineSpacing(4)
-                            .textSelection(.enabled)
-                            .contentTransition(.opacity)
-                            .animation(.easeInOut(duration: 0.2), value: currentText)
+                        if !currentText.isEmpty {
+                            Text(verbatim: currentText)
+                                .font(.title3.weight(.semibold))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .lineSpacing(4)
+                                .textSelection(.enabled)
+                                .contentTransition(.opacity)
+                                .animation(.easeInOut(duration: 0.2), value: currentText)
+                        }
                     }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    lockButton
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 22)
                 .padding(.vertical, 14)
                 .background(AppTheme.utilityCardSoftTint)
@@ -780,25 +795,29 @@ struct LiveSubtitleView: View {
                         .fill(AppTheme.neutralChipBackground)
                 )
             } else if !activeSpeech.isEmpty {
-                VStack(alignment: .leading, spacing: 8) {
-                    if !previousSpeech.isEmpty && previousSpeech != activeSpeech {
-                        Text(verbatim: previousSpeech)
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
-                            .lineSpacing(5)
-                            .lineLimit(2)
-                            .textSelection(.enabled)
-                    }
+                HStack(alignment: .top, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        if !previousSpeech.isEmpty && previousSpeech != activeSpeech {
+                            Text(verbatim: previousSpeech)
+                                .font(.subheadline)
+                                .foregroundStyle(AppTheme.textSecondary.opacity(0.62))
+                                .lineSpacing(5)
+                                .lineLimit(2)
+                                .textSelection(.enabled)
+                        }
 
-                    Text(verbatim: activeSpeech)
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
-                        .lineSpacing(7)
-                        .textSelection(.enabled)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.25), value: activeSpeech)
+                        Text(verbatim: activeSpeech)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                            .lineSpacing(7)
+                            .textSelection(.enabled)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.25), value: activeSpeech)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    lockButton
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(14)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
