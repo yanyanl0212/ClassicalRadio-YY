@@ -24,6 +24,14 @@ struct PodcastEpisodesView: View {
     @State private var activeEpisodeNotes: EpisodeNotesPayload?
     @State private var showingQueueSheet = false
 
+    #if os(iOS)
+    private let playSymbol = "play.circle.fill"
+    private let playSymbolSize: CGFloat = 36
+    #else
+    private let playSymbol = "play.circle"
+    private let playSymbolSize: CGFloat = 24
+    #endif
+
     var body: some View {
         Group {
             if isLoading && episodes.isEmpty {
@@ -107,23 +115,21 @@ struct PodcastEpisodesView: View {
             CancelDownloadButton(progress: progress) {
                 downloads.cancelDownload(of: episode)
             }
-        } else {
-            let isDownloaded = downloads.isDownloaded(episode)
+        } else if !downloads.isDownloaded(episode) {
             Button {
                 downloads.download(
                     DownloadedEpisode(subscriptionID: subscription.id, podcastName: subscription.name, episode: episode)
                 )
             } label: {
-                Image(systemName: isDownloaded ? "arrow.down.circle.fill" : "arrow.down")
-                    .font(.system(size: isDownloaded ? 17 : 13, weight: .semibold))
+                Image(systemName: "arrow.down.to.line")
+                    .font(.system(size: 13, weight: .semibold))
                     .frame(width: 28, height: 28)
-                    .background(Circle().fill(isDownloaded ? AppTheme.podcastIconTileActive : AppTheme.utilitySoftBackground))
-                    .foregroundStyle(isDownloaded ? AppTheme.podcastPrimary : AppTheme.utilitySlate)
+                    .background(Circle().fill(AppTheme.utilitySoftBackground))
+                    .foregroundStyle(AppTheme.utilitySlate)
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
-            .disabled(isDownloaded)
-            .accessibilityLabel(isDownloaded ? "已下载" : "下载")
+            .accessibilityLabel("下载")
         }
     }
     #endif
@@ -157,6 +163,12 @@ struct PodcastEpisodesView: View {
                                 }
 
                                 #if os(iOS)
+                                if downloads.isDownloaded(episode) {
+                                    Text("已下载")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(AppTheme.podcastPrimary)
+                                }
+
                                 if !isCurrent,
                                    let position = player.resumePosition(subscriptionID: subscription.id, episodeID: episode.id) {
                                     Text("听到 \(AudioPlayerManager.formatTime(position))")
@@ -236,9 +248,9 @@ struct PodcastEpisodesView: View {
                         Button {
                             player.playEpisode(episode, from: subscription)
                         } label: {
-                            Image(systemName: isCurrent && player.isPlaying ? "pause.circle.fill" : "play.circle")
-                                .font(.system(size: 24, weight: .regular))
-                                .frame(width: 28, height: 28)
+                            Image(systemName: isCurrent && player.isPlaying ? "pause.circle.fill" : playSymbol)
+                                .font(.system(size: playSymbolSize, weight: .regular))
+                                .frame(width: playSymbolSize + 4, height: playSymbolSize + 4)
                                 .foregroundStyle(isCurrent ? AppTheme.podcastPrimary : AppTheme.utilitySlate)
                                 .contentShape(Circle())
                         }
