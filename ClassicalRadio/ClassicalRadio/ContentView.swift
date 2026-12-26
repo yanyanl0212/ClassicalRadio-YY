@@ -83,15 +83,11 @@ struct ContentView: View {
 
                 HStack(spacing: 0) {
                     Spacer()
-
-                    HStack(spacing: 8) {
-                        moreMenuButton
-                        addToolbarButton
-                    }
+                    moreMenuButton
                 }
             }
             .padding(.horizontal, 16)
-            .frame(height: 48)
+            .frame(height: 54)
 
             Rectangle()
                 .fill(AppTheme.borderSubtle.opacity(0.65))
@@ -103,21 +99,22 @@ struct ContentView: View {
 
     private var moreMenuButton: some View {
         let sleepLabel = player.sleepRemainingText.map { "睡眠定时（剩余 \($0)）" } ?? "睡眠定时"
-        let sleepIcon = player.isSleepTimerActive ? "alarm.fill" : "alarm"
+        let sleepIcon = player.isSleepTimerActive ? "moon.zzz.fill" : "moon.zzz"
 
         return Menu {
             if selectedTab == .radio {
                 Button {
                     showingFavorites = true
                 } label: {
-                    let countText = favorites.tracks.isEmpty ? "" : "（\(favorites.tracks.count)）"
+                    let countText = favorites.tracks.isEmpty ? "" : " (\(favorites.tracks.count))"
                     Label("收藏的曲目\(countText)", systemImage: favorites.tracks.isEmpty ? "heart.text.square" : "heart.text.square.fill")
                 }
             } else {
                 Button {
                     showingPodcastQueue = true
                 } label: {
-                    Label("待播与历史", systemImage: "list.bullet.rectangle.portrait")
+                    let countText = player.podcastQueue.isEmpty ? "" : " (\(player.podcastQueue.count))"
+                    Label("待播与历史\(countText)", systemImage: "list.bullet.rectangle.portrait")
                 }
             }
 
@@ -126,21 +123,21 @@ struct ContentView: View {
             } label: {
                 Label(sleepLabel, systemImage: sleepIcon)
             }
+
+            Divider()
+
+            Button {
+                activeAddType = selectedTab
+            } label: {
+                Label("添加订阅", systemImage: "plus")
+            }
         } label: {
             #if os(iOS)
             Image(systemName: "ellipsis")
                 .symbolRenderingMode(.monochrome)
-                .font(.system(size: 16, weight: .semibold))
+                .font(.system(size: 18, weight: .semibold))
                 .foregroundStyle(AppTheme.utilitySlate)
                 .frame(width: 36, height: 36)
-                .background(
-                    Circle()
-                        .fill(Color.white)
-                )
-                .overlay(
-                    Circle()
-                        .stroke(AppTheme.borderSubtle, lineWidth: 1)
-                )
                 .contentShape(Circle())
             #else
             Image(systemName: "ellipsis.circle")
@@ -300,7 +297,7 @@ private struct SourceTabSwitcher: View {
                     }
                 } label: {
                     Text(source.tabTitle)
-                        .font(.system(size: 13, weight: isSelected ? .semibold : .medium))
+                        .font(.system(size: 15.5, weight: isSelected ? .semibold : .medium))
                         .foregroundStyle(isSelected ? .white : AppTheme.utilitySlate)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(
@@ -314,8 +311,8 @@ private struct SourceTabSwitcher: View {
                 .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
-        .padding(2)
-        .frame(width: 114, height: 32)
+        .padding(3)
+        .frame(width: 172, height: 40)
         .background(
             Capsule(style: .continuous)
                 .fill(AppTheme.utilitySoftBackground)
@@ -371,7 +368,7 @@ struct SleepTimerMenuButton: View {
             showingPicker.toggle()
         } label: {
             HStack(spacing: 4) {
-                Image(systemName: isActive ? "alarm.fill" : "alarm")
+                Image(systemName: isActive ? "moon.zzz.fill" : "moon.zzz")
                     .symbolRenderingMode(.monochrome)
                     .foregroundStyle(AppTheme.utilitySlate)
                 if let remaining = player.sleepRemainingText {
@@ -417,7 +414,7 @@ struct SleepTimerPopoverContent: View {
     var body: some View {
         VStack(spacing: 12) {
             HStack {
-                Label("定时关闭", systemImage: "alarm")
+                Label("定时关闭", systemImage: "moon.zzz")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(AppTheme.textPrimary)
                 Spacer()

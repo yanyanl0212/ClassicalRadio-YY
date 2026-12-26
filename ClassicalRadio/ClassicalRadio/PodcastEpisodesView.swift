@@ -49,7 +49,7 @@ struct PodcastEpisodesView: View {
         .toolbar {
             ToolbarItem(placement: .automatic) {
                 let sleepLabel = player.sleepRemainingText.map { "睡眠定时（剩余 \($0)）" } ?? "睡眠定时"
-                let sleepIcon = player.isSleepTimerActive ? "alarm.fill" : "alarm"
+                let sleepIcon = player.isSleepTimerActive ? "moon.zzz.fill" : "moon.zzz"
 
                 Menu {
                     Button {
@@ -516,10 +516,6 @@ struct PodcastQueueAndHistoryView: View {
 
     @State private var selectedTab: SectionTab = .queue
     @State private var isHoveringClose = false
-    @State private var draggingQueueID: UUID?
-    @State private var dragTranslationY: CGFloat = 0
-    @State private var dragSwapOffsetY: CGFloat = 0
-    @State private var rowHeights: [UUID: CGFloat] = [:]
 
     var body: some View {
         #if os(macOS)
@@ -668,34 +664,14 @@ struct PodcastQueueAndHistoryView: View {
                 .padding(.horizontal, 28)
                 Spacer()
             } else {
+                #if os(iOS)
+                NativeQueueTableView(player: player)
+                #else
                 List {
                     ForEach(player.podcastQueue) { entry in
                         let index = player.podcastQueue.firstIndex(where: { $0.id == entry.id }) ?? 0
-                        let isDragging = draggingQueueID == entry.id
                         queueRow(entry, at: index)
-                            .background(
-                                GeometryReader { geo in
-                                    Color.clear
-                                        .onAppear {
-                                            rowHeights[entry.id] = geo.size.height
-                                        }
-                                        .onChange(of: geo.size.height) { _, newHeight in
-                                            rowHeights[entry.id] = newHeight
-                                        }
-                                }
-                            )
-                            .background(isDragging ? AppTheme.utilityCardSoftTint : Color.clear)
-                            .offset(y: isDragging ? (dragTranslationY - dragSwapOffsetY) : 0)
-                            .zIndex(isDragging ? 1 : 0)
-                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
-                                    player.removeFromQueue(entry)
-                                } label: {
-                                    Label("删除", systemImage: "trash")
-                                }
-                            }
                             .contextMenu {
-                                #if os(macOS)
                                 if index > 0 {
                                     Button {
                                         player.moveQueueItemUp(entry)
@@ -711,7 +687,6 @@ struct PodcastQueueAndHistoryView: View {
                                     }
                                 }
                                 Divider()
-                                #endif
                                 Button(role: .destructive) {
                                     player.removeFromQueue(entry)
                                 } label: {
@@ -719,21 +694,17 @@ struct PodcastQueueAndHistoryView: View {
                                 }
                             }
                     }
-                    #if os(macOS)
                     .onMove { source, destination in
                         player.moveQueueItems(from: source, to: destination)
                     }
-                    #endif
-                }
-                .coordinateSpace(name: "queueList")
-                .onDisappear {
-                    resetDragState()
                 }
                 .listStyle(.plain)
+                #endif
             }
         }
     }
 
+    #if os(macOS)
     private func queueRow(_ entry: QueuedPodcastEpisode, at index: Int) -> some View {
         HStack(spacing: 10) {
             Text(index == 0 ? "下一集" : "#\(index + 1)")
@@ -768,65 +739,10 @@ struct PodcastQueueAndHistoryView: View {
             }
             .buttonStyle(.plain)
             .help("立即播放该单集")
-
-            #if os(iOS)
-            Image(systemName: "line.3.horizontal")
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(draggingQueueID == entry.id ? AppTheme.utilitySlate : AppTheme.textSecondary.opacity(0.45))
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-                .highPriorityGesture(
-                    DragGesture(minimumDistance: 2, coordinateSpace: .named("queueList"))
-                        .onChanged { value in
-                            if draggingQueueID != entry.id {
-                                draggingQueueID = entry.id
-                                dragSwapOffsetY = 0
-                            }
-                            dragTranslationY = value.translation.height
-                            reorderWhileDragging(entryID: entry.id)
-                        }
-                        .onEnded { _ in
-                            withAnimation(.easeInOut(duration: 0.16)) {
-                                resetDragState()
-                            }
-                        }
-                )
-                .accessibilityLabel("拖动排序")
-            #endif
         }
         .padding(.vertical, 4)
     }
-
-    private func reorderWhileDragging(entryID: UUID) {
-        guard let currentIndex = player.podcastQueue.firstIndex(where: { $0.id == entryID }) else { return }
-        let deltaY = dragTranslationY - dragSwapOffsetY
-
-        if deltaY > 0, currentIndex < player.podcastQueue.count - 1 {
-            let nextID = player.podcastQueue[currentIndex + 1].id
-            let stepHeight = max(rowHeights[nextID] ?? 64, 48)
-            if deltaY > stepHeight * 0.5 {
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    player.moveQueueItems(from: IndexSet(integer: currentIndex), to: currentIndex + 2)
-                }
-                dragSwapOffsetY += stepHeight
-            }
-        } else if deltaY < 0, currentIndex > 0 {
-            let prevID = player.podcastQueue[currentIndex - 1].id
-            let stepHeight = max(rowHeights[prevID] ?? 64, 48)
-            if -deltaY > stepHeight * 0.5 {
-                withAnimation(.easeInOut(duration: 0.15)) {
-                    player.moveQueueItems(from: IndexSet(integer: currentIndex), to: currentIndex - 1)
-                }
-                dragSwapOffsetY -= stepHeight
-            }
-        }
-    }
-
-    private func resetDragState() {
-        draggingQueueID = nil
-        dragTranslationY = 0
-        dragSwapOffsetY = 0
-    }
+    #endif
 
     private var historyTabContent: some View {
         VStack(spacing: 0) {
@@ -868,11 +784,12 @@ struct PodcastQueueAndHistoryView: View {
                     ForEach(player.podcastPlayHistory) { entry in
                         historyRow(entry)
                             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                Button(role: .destructive) {
+                                Button {
                                     player.removeFromHistory(entry)
                                 } label: {
                                     Label("删除", systemImage: "trash")
                                 }
+                                .tint(.red)
                             }
                             .contextMenu {
                                 Button(role: .destructive) {
@@ -944,3 +861,179 @@ struct PodcastQueueAndHistoryView: View {
         .padding(.vertical, 4)
     }
 }
+
+#if os(iOS)
+/// 100% 苹果原生 UITableView 待播列表（零延迟系统 ≡ 拖拽把手 + 无左侧红圈 + 防误删左滑垃圾桶）
+private struct NativeQueueTableView: UIViewRepresentable {
+    @ObservedObject var player: AudioPlayerManager
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(player: player)
+    }
+
+    func makeUIView(context: Context) -> UITableView {
+        let tableView = UITableView(frame: .zero, style: .plain)
+        tableView.dataSource = context.coordinator
+        tableView.delegate = context.coordinator
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: Coordinator.cellID)
+        tableView.setEditing(true, animated: false)
+        tableView.allowsSelection = false
+        tableView.allowsSelectionDuringEditing = false
+        tableView.backgroundColor = .clear
+        tableView.separatorInset = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: 0)
+        tableView.rowHeight = UITableView.automaticDimension
+        tableView.estimatedRowHeight = 64
+        context.coordinator.lastIDs = player.podcastQueue.map(\.id)
+        return tableView
+    }
+
+    func updateUIView(_ tableView: UITableView, context: Context) {
+        context.coordinator.player = player
+        let newIDs = player.podcastQueue.map(\.id)
+        guard !context.coordinator.isInternalUpdate,
+              context.coordinator.lastIDs != newIDs else {
+            return
+        }
+        context.coordinator.lastIDs = newIDs
+        tableView.reloadData()
+    }
+
+    final class Coordinator: NSObject, UITableViewDataSource, UITableViewDelegate {
+        static let cellID = "QueueEntryCell"
+
+        var player: AudioPlayerManager
+        var lastIDs: [UUID] = []
+        var isInternalUpdate = false
+
+        init(player: AudioPlayerManager) {
+            self.player = player
+        }
+
+        func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+            player.podcastQueue.count
+        }
+
+        func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+            let cell = tableView.dequeueReusableCell(withIdentifier: Self.cellID, for: indexPath)
+            let entry = player.podcastQueue[indexPath.row]
+            let index = indexPath.row
+
+            cell.backgroundColor = .clear
+            cell.selectionStyle = .none
+            cell.contentConfiguration = UIHostingConfiguration {
+                Button {
+                    guard let current = self.player.podcastQueue.first(where: { $0.id == entry.id }) else { return }
+                    self.player.playQueuedEpisode(current)
+                } label: {
+                    HStack(spacing: 10) {
+                        Text(index == 0 ? "下一集" : "#\(index + 1)")
+                            .font(.caption2.weight(.semibold).monospacedDigit())
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                Capsule().fill(index == 0 ? AppTheme.utilityActiveBackground : AppTheme.neutralChipBackground)
+                            )
+                            .foregroundStyle(index == 0 ? AppTheme.utilitySlate : AppTheme.textSecondary)
+
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(verbatim: entry.episode.title)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(AppTheme.textPrimary)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+
+                            let meta = [entry.podcastName, entry.episode.durationText]
+                                .compactMap { $0 }
+                                .joined(separator: " · ")
+                            Text(verbatim: meta)
+                                .font(.caption2)
+                                .foregroundStyle(AppTheme.textSecondary)
+                                .lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.vertical, 4)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            .margins(.horizontal, 16)
+            .margins(.vertical, 4)
+
+            return cell
+        }
+
+        func tableView(_ tableView: UITableView, canEditRowAt indexPath: IndexPath) -> Bool {
+            true
+        }
+
+        func tableView(_ tableView: UITableView, editingStyleForRowAt indexPath: IndexPath) -> UITableViewCell.EditingStyle {
+            .none
+        }
+
+        func tableView(_ tableView: UITableView, shouldIndentWhileEditingRowAt indexPath: IndexPath) -> Bool {
+            false
+        }
+
+        func tableView(_ tableView: UITableView, canMoveRowAt indexPath: IndexPath) -> Bool {
+            true
+        }
+
+        func tableView(_ tableView: UITableView, moveRowAt sourceIndexPath: IndexPath, to destinationIndexPath: IndexPath) {
+            let src = sourceIndexPath.row
+            let dest = destinationIndexPath.row
+            guard src != dest else { return }
+
+            isInternalUpdate = true
+            let swiftUIToOffset = dest > src ? dest + 1 : dest
+            player.moveQueueItems(from: IndexSet(integer: src), to: swiftUIToOffset)
+            lastIDs = player.podcastQueue.map(\.id)
+            isInternalUpdate = false
+
+            DispatchQueue.main.async { [weak self] in
+                guard let self,
+                      tableView.numberOfRows(inSection: 0) == self.player.podcastQueue.count,
+                      let visible = tableView.indexPathsForVisibleRows,
+                      !visible.isEmpty else { return }
+                tableView.reloadRows(at: visible, with: .none)
+            }
+        }
+
+        // 已改为 UIHostingConfiguration 内 Button 触发播放，避免长按/左滑误触 didSelectRowAt 导致单集被移出队列
+
+        func tableView(
+            _ tableView: UITableView,
+            trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
+        ) -> UISwipeActionsConfiguration? {
+            // 使用 .normal + systemRed 而非 .destructive，确保左滑在任何 iOS 版本都先稳稳停住露出红色垃圾桶按钮，只有明确点击后才删除
+            let deleteAction = UIContextualAction(style: .normal, title: "删除") { [weak self] _, _, completion in
+                guard let self, indexPath.row < self.player.podcastQueue.count else {
+                    completion(false)
+                    return
+                }
+                let entry = self.player.podcastQueue[indexPath.row]
+                self.isInternalUpdate = true
+                self.player.removeFromQueue(entry)
+                self.lastIDs = self.player.podcastQueue.map(\.id)
+                tableView.deleteRows(at: [indexPath], with: .automatic)
+                self.isInternalUpdate = false
+
+                DispatchQueue.main.async { [weak self] in
+                    guard let self,
+                          tableView.numberOfRows(inSection: 0) == self.player.podcastQueue.count,
+                          let visible = tableView.indexPathsForVisibleRows,
+                          !visible.isEmpty else { return }
+                    tableView.reloadRows(at: visible, with: .none)
+                }
+                completion(true)
+            }
+            deleteAction.backgroundColor = .systemRed
+            deleteAction.image = UIImage(systemName: "trash")
+
+            let config = UISwipeActionsConfiguration(actions: [deleteAction])
+            config.performsFirstActionWithFullSwipe = false
+            return config
+        }
+    }
+}
+#endif

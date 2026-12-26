@@ -94,37 +94,37 @@ struct MiniPlayerBar: View {
         .accessibilityHidden(true)
     }
 
-    /// 类似 Apple Music / 播客 App 的固定 2~3 行分段字幕卡片（100% 宽度留给文字，点击全屏打开详情）
+    /// 迷你字幕条（电台 & 播客共用，「旧浅新深」样式，点击全屏打开详情）
     private var segmentedSubtitleCard: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
             let previous = player.displayedPreviousLine.trimmingCharacters(in: .whitespacesAndNewlines)
             let current = player.displayedCurrentLine.trimmingCharacters(in: .whitespacesAndNewlines)
 
             if !previous.isEmpty {
                 Text(verbatim: previous)
-                    .font(.caption)
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.8))
+                    .font(.system(size: 11, weight: .regular))
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.78))
                     .lineLimit(1)
             }
 
             if !current.isEmpty {
                 Text(verbatim: current)
-                    .font(.subheadline.weight(.medium))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(AppTheme.textPrimary)
-                    .lineLimit(3)
+                    .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .contentTransition(.opacity)
                     .animation(.easeInOut(duration: 0.25), value: current)
             } else if transcriber.isActive && !subtitleStatusText.isEmpty {
                 Text(subtitleStatusText)
-                    .font(.caption)
+                    .font(.system(size: 11.5, weight: .medium))
                     .foregroundStyle(transcriber.healthState.canRetry ? AppTheme.warningAmber : AppTheme.textSecondary)
                     .lineLimit(2)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 16)
-        .padding(.vertical, 10)
+        .padding(.vertical, 9)
         .background(AppTheme.utilityCardSoftTint)
         .contentShape(Rectangle())
         .onTapGesture {
@@ -216,28 +216,19 @@ struct MiniPlayerBar: View {
                     .accessibilityLabel(hasTrack ? (saved ? "已收藏当前曲目" : "收藏当前曲目") : "当前电台暂无曲目信息")
                 }
 
-                // 显示/隐藏底部小型实时字幕栏
-                let isSubtitleBarActive = shouldShowSubtitleCard(for: item)
+                // 字幕总开关：方框 CC 图标（电台同步启停实时识别；播客有官方字幕时仅显隐，无官方字幕时同步启停实时识别）
+                let isCCActive = isSubtitleMasterActive(for: item)
                 Button {
-                    player.subtitlesEnabled.toggle()
+                    handleCCButtonTap(for: item)
                 } label: {
-                    Image(systemName: isSubtitleBarActive ? "captions.bubble.fill" : "captions.bubble")
-                        .font(.system(size: 15.5))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                        .frame(width: 26, height: 26)
-                        .background(
-                            Circle().fill(
-                                isSubtitleBarActive
-                                    ? AppTheme.utilityActiveBackground
-                                    : (isHoveringSubtitleToggle ? AppTheme.utilitySoftBackground : Color.clear)
-                            )
-                        )
-                        .contentShape(Circle())
+                    CCBadgeIcon(isActive: isCCActive, isHovering: isHoveringSubtitleToggle)
+                        .frame(width: 28, height: 26)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .onHover { isHoveringSubtitleToggle = $0 }
-                .help(player.subtitlesEnabled ? "实时字幕：已开启（点击隐藏小型字幕栏）" : "实时字幕：已隐藏（点击显示小型字幕栏）")
-                .accessibilityLabel("实时字幕")
+                .help(isCCActive ? "关闭字幕" : "开启字幕")
+                .accessibilityLabel(isCCActive ? "关闭字幕" : "开启字幕")
 
                 // 播放 / 暂停（缓冲时显示 ProgressView）
                 Button {
@@ -273,6 +264,42 @@ struct MiniPlayerBar: View {
         }
     }
 
+    private func isSubtitleMasterActive(for item: PlaybackItem) -> Bool {
+        if item.isLive {
+            return player.subtitlesEnabled && transcriber.isActive
+        }
+        if player.hasTimedTranscript {
+            return player.subtitlesEnabled
+        }
+        return player.subtitlesEnabled && transcriber.isActive
+    }
+
+    private func handleCCButtonTap(for item: PlaybackItem) {
+        if item.isLive {
+            if !player.subtitlesEnabled || !transcriber.isActive {
+                player.subtitlesEnabled = true
+                if !transcriber.isActive {
+                    transcriber.toggle(for: item.url, isLive: true)
+                }
+            } else {
+                player.subtitlesEnabled = false
+                transcriber.stop()
+            }
+        } else {
+            if player.hasTimedTranscript {
+                player.subtitlesEnabled.toggle()
+            } else if !player.subtitlesEnabled || !transcriber.isActive {
+                player.subtitlesEnabled = true
+                if !transcriber.isActive {
+                    transcriber.toggle(for: item.url, isLive: false)
+                }
+            } else {
+                player.subtitlesEnabled = false
+                transcriber.stop()
+            }
+        }
+    }
+
     private var liveBadge: some View {
         HStack(spacing: 3) {
             Circle()
@@ -285,6 +312,36 @@ struct MiniPlayerBar: View {
         .padding(.vertical, 2)
         .background(Capsule().fill(AppTheme.liveBadge))
         .foregroundStyle(.white)
+    }
+}
+
+// MARK: - 统一圆角方框 CC 字幕图标（未开启：#64748B 线框；开启：#2B3A55 圆角实心底白字）
+
+struct CCBadgeIcon: View {
+    let isActive: Bool
+    var isHovering: Bool = false
+
+    var body: some View {
+        Text("CC")
+            .font(.system(size: 10.5, weight: .bold, design: .rounded))
+            .tracking(-0.3)
+            .foregroundStyle(isActive ? Color.white : AppTheme.textSecondary)
+            .frame(width: 24, height: 19)
+            .background {
+                if isActive {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(AppTheme.utilitySlate)
+                } else if isHovering {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(AppTheme.utilitySoftBackground)
+                }
+            }
+            .overlay {
+                if !isActive {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .stroke(AppTheme.textSecondary, lineWidth: 1.4)
+                }
+            }
     }
 }
 
