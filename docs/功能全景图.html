@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClassicalRadio 功能全景图</title>
+<style>
+  :root { --slate:#2B3A55; --soft:#F1F4F8; --line:#E2E8F0; --dim:#8A94A6; --blue:#3B82C4; --coral:#E86A5A; --amber:#B7791F; --green:#2F855A; }
+  * { box-sizing:border-box; }
+  body { font-family:"PingFang SC",system-ui,sans-serif; color:#1c2433; background:#f6f7f9; margin:0; padding:32px 40px 80px; line-height:1.6; }
+  .page { max-width:1160px; margin:0 auto; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:56px 0 8px; padding-left:12px; border-left:5px solid var(--slate); }
+  h3 { font-size:15px; margin:26px 0 10px; color:var(--slate); }
+  p, li { font-size:14px; }
+  ul { margin:6px 0; padding-left:20px; }
+  .lead { color:#556; margin:0 0 8px; }
+  .stamp { font-size:12px; color:var(--dim); margin:0 0 18px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0; }
+  .note p { margin:4px 0; }
+
+  /* status pills */
+  .s { display:inline-block; font-size:11.5px; font-weight:600; border-radius:99px; padding:0 8px; line-height:19px; white-space:nowrap; margin-right:4px; }
+  .y { background:#E6F4EC; color:var(--green); }
+  .n { background:#EEF0F4; color:#7A8496; }
+  .p { background:#FFF3D6; color:var(--amber); }
+
+  /* tables */
+  table { border-collapse:collapse; background:#fff; font-size:13px; width:100%; table-layout:fixed; }
+  td, th { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; overflow-wrap:anywhere; }
+  th { background:var(--soft); font-size:12.5px; }
+  th span { display:block; font-weight:400; color:#667; font-size:11.5px; }
+  tr.g td { background:var(--slate); color:#fff; font-weight:600; font-size:13px; padding:6px 10px; }
+  td.f { font-weight:600; }
+  td small, .sm { color:#667; font-size:12px; }
+  col.c1 { width:19%; } col.c2 { width:27%; } col.c3 { width:27%; } col.c4 { width:27%; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:12.5px; color:#556; margin:10px 0 12px; align-items:center; }
+
+  /* overall diagram */
+  .map { display:grid; grid-template-columns:230px 36px 1fr 36px 250px; align-items:stretch; margin:16px 0 6px; }
+  .mcol { display:flex; flex-direction:column; gap:10px; justify-content:center; }
+  .mh { font-size:12px; color:var(--dim); font-weight:600; margin:0 0 2px; text-align:center; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:10px; padding:9px 12px; font-size:13px; }
+  .box b { display:block; font-size:13.5px; }
+  .box span { color:#667; font-size:12px; }
+  .box.radio { border-left:4px solid var(--blue); }
+  .box.pod { border-left:4px solid var(--coral); }
+  .box.apple { border-left:4px solid #c9ced8; }
+  .core { background:var(--slate); border-radius:14px; padding:14px; color:#fff; display:flex; flex-direction:column; justify-content:center; }
+  .core h4 { margin:0 0 10px; font-size:14px; text-align:center; font-weight:600; }
+  .cgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .cgrid div { background:rgba(255,255,255,.1); border-radius:8px; padding:7px 10px; font-size:12.5px; }
+  .cgrid b { display:block; font-size:13px; }
+  .cgrid span { color:#c9d2e3; font-size:11.5px; }
+  .arr { display:flex; align-items:center; justify-content:center; color:var(--slate); font-size:20px; }
+  .ui { border-radius:10px; padding:10px 12px; font-size:13px; background:#fff; border:1px solid var(--line); }
+  .ui b { display:block; }
+  .ui span { color:#667; font-size:12px; }
+  .ui.new { border:2px solid var(--slate); }
+  .ui.old { border-style:dashed; }
+
+  /* flows */
+  .flow { display:flex; align-items:stretch; gap:0; margin:14px 0; }
+  .step { flex:1; background:#fff; border:1px solid var(--line); border-radius:12px; padding:11px 13px; min-width:0; }
+  .step h4 { margin:0 0 6px; font-size:14px; color:var(--slate); }
+  .step h4 i { font-style:normal; display:inline-block; width:20px; height:20px; line-height:20px; text-align:center; border-radius:50%; background:var(--slate); color:#fff; font-size:11px; margin-right:6px; }
+  .step ul { padding-left:16px; margin:0; }
+  .step li { font-size:12.5px; margin:2px 0; }
+  .step .how { font-size:11.5px; color:var(--dim); margin:6px 0 0; }
+  .fa { flex:none; width:30px; display:flex; align-items:center; justify-content:center; color:var(--slate); font-size:18px; }
+  .branch { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin:10px 0; }
+  .branch .step { flex:none; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; margin:10px 0; }
+  .three { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; margin:10px 0; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:12px 16px; }
+  .card h4 { margin:0 0 6px; font-size:14px; color:var(--slate); }
+  .card p { margin:4px 0; font-size:13px; }
+  .card li { font-size:13px; margin:3px 0; }
+  kbd { font-family:inherit; font-size:.92em; background:var(--soft); border:1px solid var(--line); border-radius:4px; padding:0 4px; white-space:nowrap; }
+
+  /* poster: the summary and the table only, for the picture in the README (open with #poster) */
+  .poster-only { display:none; }
+  body.poster { padding:28px 30px 26px; background:#fff; }
+  body.poster .page { max-width:none; }
+  body.poster .full { display:none; }
+  body.poster .poster-only { display:block; }
+  body.poster h1 { font-size:30px; }
+  body.poster .stamp { font-size:13.5px; margin-bottom:12px; }
+  body.poster .note { border:0; background:var(--soft); padding:14px 18px; margin:0 0 14px; }
+  body.poster .note p { font-size:16px; }
+  body.poster .legend { font-size:14px; margin:0 0 10px; }
+  body.poster table { font-size:15px; line-height:1.4; }
+  body.poster td, body.poster th { padding:4px 10px; }
+  body.poster th { font-size:15px; }
+  body.poster th span { font-size:13px; }
+  body.poster tr.g td { font-size:15px; padding:4px 10px; }
+  body.poster .s { font-size:13.5px; line-height:20px; padding:0 10px; }
+  body.poster td small { font-size:13.5px; }
+  /* In the picture a cell explains itself only where it is neither a plain yes nor a plain no. */
+  body.poster td:not(:has(.p)) small { display:none; }
+  body.poster col.c1 { width:31%; } body.poster col.c2 { width:22%; } body.poster col.c3 { width:11%; } body.poster col.c4 { width:36%; }
+  body.poster .foot { font-size:13.5px; color:#667; margin:12px 0 0; }
+
+  @media print {
+    body { background:#fff; padding:12px; }
+    h2 { margin-top:28px; break-after:avoid; }
+    tr, .step, .card, .note { break-inside:avoid; }
+    .core, tr.g td, .s, th, .step h4 i { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+</style>
+<script>
+  if (location.hash === "#poster") {
+    document.addEventListener("DOMContentLoaded", function () { document.body.classList.add("poster"); });
+  }
+</script>
+</head>
+<body>
+<div class="page">
+
+<h1>ClassicalRadio 功能全景图</h1>
+<p class="lead full">iPhone 版和两套 Mac 界面现在各有什么。按代码一格一格核对过。</p>
+<p class="stamp">对应版本 polish-v0.1.0</p>
+
+<!-- ========== 1 ========== -->
+<h2 class="full">一、一句话和一张总图</h2>
+<div class="note">
+  <p><b>一个给古典音乐听众的收音机加播客 App。</b>免费，没有广告，没有账号，没有自己的服务器。能在 iPhone（iOS 17 起）和 Mac（macOS 14 起）上用。</p>
+  <p>听电台时告诉你现在放的是哪首曲子，帮你去 Apple Music 找到它；主持人说话时出字幕。听播客时也有字幕，节目自己没带的就在设备上认出来。</p>
+</div>
+
+<div class="map full">
+  <div class="mcol">
+    <p class="mh">从哪里来</p>
+    <div class="box radio"><b>电台的直播</b><span>声音，和电台顺带发来的曲名</span></div>
+    <div class="box pod"><b>播客的订阅地址</b><span>单集列表、音频、封面、节目自带的字幕</span></div>
+    <div class="box apple"><b>Apple Music 的公开搜索</b><span>按曲名找曲子、拿专辑封面</span></div>
+    <div class="box apple"><b>系统自带的语音识别</b><span>把人说的话变成字</span></div>
+  </div>
+  <div class="arr">→</div>
+  <div class="core">
+    <h4>共用的核心（三套界面用的是同一份）</h4>
+    <div class="cgrid">
+      <div><b>播放</b><span>电台、单集、录音；进度、倍速、定时、播放列表</span></div>
+      <div><b>字幕</b><span>自带的直接用；没有的在设备上认，电台跟着播，播客提前认</span></div>
+      <div><b>曲目与封面</b><span>收曲名、过滤杂项、去 Apple Music 找、存封面</span></div>
+      <div><b>记下来的东西</b><span>订阅、收藏、听过的、听到哪儿</span></div>
+      <div><b>下载与录音</b><span>播客音频存下来；电台录成文件</span></div>
+      <div><b>备份与恢复</b><span>存成一个文件，换设备时找回</span></div>
+    </div>
+  </div>
+  <div class="arr">→</div>
+  <div class="mcol">
+    <p class="mh">给人看的</p>
+    <div class="ui"><b>iPhone 版</b><span>功能最全。没有安装包，要用 Xcode 自己装</span></div>
+    <div class="ui new"><b>Mac 第二套</b><span>可以下载的那个，叫 ClassicalRadio YM。一个普通窗口：侧边栏、列表、播放条、右边面板</span></div>
+    <div class="ui old"><b>Mac 第一套</b><span>放在桌面一角的小窗口。还留在仓库里，要自己构建才用得上</span></div>
+  </div>
+</div>
+
+<!-- ========== 2 ========== -->
+<h2 class="full">二、功能全景表</h2>
+<p class="lead full">结论：iPhone 版最全。Mac 第二套除了下载、识曲、把曲子加进 Apple Music 和「关于和反馈」，其余都有，另外多了菜单栏、快捷键和右键菜单。Mac 第一套有听和字幕，没有封面、置顶、介绍、收藏单集、录音和备份。</p>
+<div class="legend">
+  <span><span class="s y">有</span>能用</span>
+  <span><span class="s p">部分</span>有，但差一点，后面写了差在哪</span>
+  <span><span class="s n">没有</span>这一套里没有</span>
+</div>
+
+<table>
+<colgroup><col class="c1"><col class="c2"><col class="c3"><col class="c4"></colgroup>
+<tr><th>功能</th><th>iPhone</th><th>Mac 第二套<span>发布的 ClassicalRadio YM</span></th><th>Mac 第一套<span>小窗口，要自己构建</span></th></tr>
+
+<tr class="g"><td colspan="4">收听电台</td></tr>
+<tr><td class="f">点一下播放电台</td><td><span class="s y">有</span><small>首页「电台」点一行</small></td><td><span class="s y">有</span><small>侧边栏「电台」，点一行，或指上去点封面上的播放键</small></td><td><span class="s y">有</span><small>「电台」页签点一行</small></td></tr>
+<tr><td class="f">暂停、继续</td><td><span class="s y">有</span><small>小条、播放页、字幕页</small></td><td><span class="s y">有</span><small>底部播放条；空格键；菜单「控制」</small></td><td><span class="s y">有</span><small>底部播放条、字幕窗口</small></td></tr>
+<tr><td class="f">正在放的那个台有标记</td><td><span class="s y">有</span><small>蓝底 + 小喇叭</small></td><td><span class="s y">有</span><small>蓝底 + 小喇叭</small></td><td><span class="s y">有</span><small>蓝底 + 小喇叭</small></td></tr>
+<tr><td class="f">LIVE / 已暂停 小标</td><td><span class="s y">有</span><small>台名后面</small></td><td><span class="s y">有</span><small>播放条和面板的台名后面；暂停变灰字「已暂停」</small></td><td><span class="s p">部分</span><small>有红底 LIVE；暂停了也还是它，不变</small></td></tr>
+<tr><td class="f">上次在听 / 回到直播 / 接着听</td><td><span class="s y">有</span><small>小条上面一条，能收到屏幕左边；没在放时小条就是它</small></td><td><span class="s y">有</span><small>侧边栏最下面的卡片。点 × 收起，听了别的再出现</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">电台介绍</td><td><span class="s y">有</span><small>列表和播放页的 ⓘ：简介、字幕语言、有没有曲目信息、来源</small></td><td><span class="s y">有</span><small>指到一行出现 ⓘ，或右键；面板里台名旁也有。内容同手机</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">播不了时用一句大白话说原因</td><td><span class="s y">有</span><small>小条和播放页的第二行：网络不通、这个台现在连不上、所在地区听不了、地址失效了</small></td><td><span class="s y">有</span><small>播放条的第二行，同样的话</small></td><td><span class="s y">有</span><small>播放条上，同样的话</small></td></tr>
+
+<tr class="g"><td colspan="4">收听播客</td></tr>
+<tr><td class="f">单集列表</td><td><span class="s y">有</span><small>顶上大封面 + 共几集；下拉刷新</small></td><td><span class="s y">有</span><small>大封面、作者、共几集；表格：标题、日期、时长、进度。刷新在菜单「显示 → 刷新」（⌘R）</small></td><td><span class="s p">部分</span><small>有列表和刷新按钮，没有封面</small></td></tr>
+<tr><td class="f">播放单集，从上次停的地方接着</td><td><span class="s y">有</span></td><td><span class="s y">有</span></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">快退 / 快进 15 秒，拖进度条</td><td><span class="s y">有</span><small>播放页；字幕页也有快退快进</small></td><td><span class="s y">有</span><small>播放条中间；⇧⌘← 和 ⇧⌘→</small></td><td><span class="s y">有</span><small>播放条；字幕窗口里又一份</small></td></tr>
+<tr><td class="f">倍速</td><td><span class="s y">有</span><small>七档，0.5 到 2 倍。点一下在 0.8、1、1.25、1.5 之间换，长按列出全部</small></td><td><span class="s y">有</span><small>同样七档，播放条右边的菜单；菜单「控制」里也有</small></td><td><span class="s p">部分</span><small>只有五档，到 1.5 倍；要先打开字幕窗口</small></td></tr>
+<tr><td class="f">播放列表（排队听）</td><td><span class="s y">有</span><small>播放页「播放列表」：拖着排、上移下移、移除、清空</small></td><td><span class="s y">有</span><small>播放条右边的「播放列表」键，开在右边面板：拖着排、移除、清空</small></td><td><span class="s y">有</span><small>顶栏「播放列表」弹窗</small></td></tr>
+<tr><td class="f">添加到播放列表 / 插队到下一集</td><td><span class="s y">有</span><small>单集行上的加号；长按有「插队」</small></td><td><span class="s y">有</span><small>指到一行出现加号；右键有「插队」</small></td><td><span class="s y">有</span><small>行上的加号；右键有「插队」</small></td></tr>
+<tr><td class="f">下一集；播完自动接着放</td><td><span class="s y">有</span><small>播放页右边</small></td><td><span class="s y">有</span><small>播放条中间；菜单「控制」</small></td><td><span class="s y">有</span><small>字幕窗口里</small></td></tr>
+<tr><td class="f">每一集听到哪儿了</td><td><span class="s p">部分</span><small>写「听到 12:40」「下一集播放 / 队列 #2」；列表里不写「已听完」</small></td><td><span class="s y">有</span><small>「进度」一列：正在播放、听到几分、已听完、队列第几</small></td><td><span class="s p">部分</span><small>只写队列第几</small></td></tr>
+<tr><td class="f">单集介绍</td><td><span class="s y">有</span><small>播放页露出几行 +「展开」；列表里长按</small></td><td><span class="s y">有</span><small>面板里露出几行 +「展开」；列表里右键；每行先露一句</small></td><td><span class="s y">有</span><small>列表里一个按钮；字幕窗口里一个页签</small></td></tr>
+<tr><td class="f">节目介绍</td><td><span class="s y">有</span><small>列表的 ⓘ：简介、作者、语言、共几集、最近更新</small></td><td><span class="s y">有</span><small>ⓘ 气泡，内容同手机；单集页顶上也有按钮</small></td><td><span class="s n">没有</span></td></tr>
+
+<tr class="g"><td colspan="4">字幕</td></tr>
+<tr><td class="f">字幕开关</td><td><span class="s y">有</span><small>播放页左下「字幕」，只这一个开关</small></td><td><span class="s y">有</span><small>播放条右边的「字幕」键；菜单「显示」里也有。把右边面板关掉，字幕也跟着关</small></td><td><span class="s y">有</span><small>播放条上的图标，字幕窗口里还有一个</small></td></tr>
+<tr><td class="f">节目自带的字幕（播客）</td><td><span class="s y">有</span><small>带时间，跟着播放走</small></td><td><span class="s y">有</span><small>在右边的「字幕」面板里</small></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">电台：主持人说话时认出字幕</td><td><span class="s y">有</span></td><td><span class="s y">有</span></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">没带字幕的播客：提前认</td><td><span class="s y">有</span><small>还没播到的句子也先列出来</small></td><td><span class="s y">有</span><small>同手机</small></td><td><span class="s p">部分</span><small>只显示已经播到的句子，后面的不先列出来</small></td></tr>
+<tr><td class="f">小块字幕（不用打开全部字幕就能看）</td><td><span class="s y">有</span><small>小条上面一行；播放页中间两句</small></td><td><span class="s n">没有</span><small>字幕只在右边面板里看</small></td><td><span class="s y">有</span><small>播放条上面的小卡片，带「锁定句」</small></td></tr>
+<tr><td class="f">全部字幕</td><td><span class="s y">有</span><small>一列，带时间，现在这句最大最黑；自己跟着走</small></td><td><span class="s y">有</span><small>右边面板，样子同手机</small></td><td><span class="s p">部分</span><small>另一种样子：上面现在这句，下面历史；电台能选最新在前</small></td></tr>
+<tr><td class="f">翻字幕时停住，再回到现在这句</td><td><span class="s y">有</span><small>一翻就停，中间出虚线；停手 5 秒或点「回到现在这句」</small></td><td><span class="s y">有</span><small>一滚就停，中间出虚线；鼠标移开 5 秒或点「回到现在这句」</small></td><td><span class="s p">部分</span><small>有「回到当前」和「锁定句」，没有虚线</small></td></tr>
+<tr><td class="f">从某一句开始播（播客）</td><td><span class="s y">有</span><small>虚线上的播放键，或长按「从这里播放」</small></td><td><span class="s y">有</span><small>双击一句、虚线上的播放键，或右键「从这里播放」</small></td><td><span class="s y">有</span><small>点一句就跳过去</small></td></tr>
+<tr><td class="f">换字幕语言</td><td><span class="s y">有</span><small>字幕页左上「语言 · 自动生成」。五种，每个台、每个播客各记各的</small></td><td><span class="s y">有</span><small>面板左上「语言 · 自动生成」。同样五种，各记各的</small></td><td><span class="s p">部分</span><small>能换，但不记住，下次又是英语</small></td></tr>
+<tr><td class="f">电台字幕和声音对不上时调整</td><td><span class="s y">有</span><small>字幕页「⋯」：字幕太早 / 字幕太迟 / 自动</small></td><td><span class="s y">有</span><small>面板右上「⋯」：同样三个键，写着现在延后几秒</small></td><td><span class="s y">有</span><small>-0.5s / +0.5s / 自动</small></td></tr>
+<tr><td class="f">复制字幕</td><td><span class="s y">有</span><small>长按：复制这句、复制全部；电台「⋯」里也有</small></td><td><span class="s y">有</span><small>右键：复制这句、复制全部；电台「⋯」里也有</small></td><td><span class="s p">部分</span><small>有「复制全文」；字能用鼠标选中。没有「复制这句」</small></td></tr>
+<tr><td class="f">字幕出不来时说明原因，能重试</td><td><span class="s y">有</span><small>写在现在这句的位置，有「重试」；缺权限时有「打开系统设置」；没开听写时写明去哪里开</small></td><td><span class="s y">有</span><small>同样的话和「重试」；没开听写时有「去打开」，直接到系统设置那一页</small></td><td><span class="s y">有</span></td></tr>
+
+<tr class="g"><td colspan="4">曲目与封面</td></tr>
+<tr><td class="f">显示电台现在放的曲子</td><td><span class="s y">有</span><small>小条、播放页</small></td><td><span class="s y">有</span><small>播放条、面板</small></td><td><span class="s y">有</span><small>播放条、字幕窗口「曲目参考」</small></td></tr>
+<tr><td class="f">曲目卡片：全名、作曲家、复制曲名</td><td><span class="s y">有</span><small>播放页；开着字幕时收成一行，点开</small></td><td><span class="s y">有</span><small>「正在播放」面板</small></td><td><span class="s p">部分</span><small>有曲名和「复制曲名」，不拆出作曲家</small></td></tr>
+<tr><td class="f">先告诉你 Apple Music 里找没找到</td><td><span class="s y">有</span><small>找到了 / 找到的版本可能不同 / 没找到，再给「去看」或「去搜」</small></td><td><span class="s y">有</span><small>同样三种说法</small></td><td><span class="s p">部分</span><small>有「在 Apple Music 中打开」，点之前不说找没找到</small></td></tr>
+<tr><td class="f">封面：电台色块、播客封面</td><td><span class="s y">有</span><small>列表、小条、播放页、字幕页</small></td><td><span class="s y">有</span><small>列表、侧边栏卡片、播放条、面板</small></td><td><span class="s n">没有</span><small>是图标</small></td></tr>
+<tr><td class="f">认出曲子时换成专辑封面、转动的唱片</td><td><span class="s y">有</span><small>播放页；点一下停转</small></td><td><span class="s y">有</span><small>「正在播放」面板；点一下停转</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">曲目列表（这个台 / 全部听过）</td><td><span class="s y">有</span><small>播放页「曲目列表」；我的 → 听过的曲目。按天排</small></td><td><span class="s y">有</span><small>播放条的「曲目列表」键（面板）；侧边栏「听过的曲目」。按天排</small></td><td><span class="s p">部分</span><small>字幕窗口「曲目历史」，只有这次点开这个台以后的，换台就清</small></td></tr>
+<tr><td class="f">曲目列表里收藏、去 Apple Music、复制</td><td><span class="s y">有</span><small>每行两个按钮；长按复制；右上「复制列表」</small></td><td><span class="s y">有</span><small>指上去出现；右键；「复制列表」</small></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">识曲（电台没给曲名时听出来）</td><td><span class="s p">部分</span><small>播放页有「识曲」键，是灰的，点了只弹说明：还没开通</small></td><td><span class="s n">没有</span></td><td><span class="s n">没有</span></td></tr>
+
+<tr class="g"><td colspan="4">收藏与历史</td></tr>
+<tr><td class="f">收藏当前曲目</td><td><span class="s y">有</span><small>播放页曲名旁的红心；收藏后提示去哪看</small></td><td><span class="s y">有</span><small>播放条和面板各一个红心</small></td><td><span class="s y">有</span><small>播放条、字幕窗口</small></td></tr>
+<tr><td class="f">收藏曲目列表</td><td><span class="s y">有</span><small>我的 → 收藏曲目</small></td><td><span class="s y">有</span><small>侧边栏「收藏曲目」</small></td><td><span class="s y">有</span><small>顶栏「收藏曲目」弹窗</small></td></tr>
+<tr><td class="f">收藏的曲子：去 Apple Music、再找一次、复制、删除</td><td><span class="s y">有</span><small>行上的按钮；长按；左滑删。一收藏就自动去找</small></td><td><span class="s y">有</span><small>指上去出现「去看 / 去搜」和复制；其余在右键。一收藏就自动去找</small></td><td><span class="s y">有</span><small>叫「换词重搜」</small></td></tr>
+<tr><td class="f">把曲子加进 Apple Music 资料库或歌单</td><td><span class="s y">有</span><small>收藏曲目里「加入 Apple Music」，可选歌单。要 Apple Music 会员</small></td><td><span class="s n">没有</span><small>苹果只在手机上给这个能力</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">收藏单集</td><td><span class="s y">有</span><small>播放页标题旁红心；单集列表长按。我的 → 收藏单集</small></td><td><span class="s y">有</span><small>播放条和面板的红心；单集右键。侧边栏「收藏单集」</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">听过的播客</td><td><span class="s y">有</span><small>我的 → 听过的播客，按天；点一下接着听；左滑删</small></td><td><span class="s y">有</span><small>侧边栏「听过的播客」，按天；点一下接着听；右键删</small></td><td><span class="s p">部分</span><small>播放列表弹窗的第二页「播放历史」，不按天</small></td></tr>
+<tr><td class="f">清空听过的播客</td><td><span class="s y">有</span><small>播放页「播放列表」→「播放历史」→ 清空历史</small></td><td><span class="s y">有</span><small>「听过的播客」页右上「清空」，先问一句</small></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">删除、清空听过的曲目</td><td><span class="s y">有</span><small>左滑删一首；「清空」可以只清这个台或全部，先问一句</small></td><td><span class="s y">有</span><small>右键删一首；「听过的曲目」页右上「清空」，先问一句</small></td><td><span class="s n">没有</span><small>它的列表只留这一次的，换台就清</small></td></tr>
+<tr><td class="f">各项旁边写着有多少</td><td><span class="s y">有</span><small>「我的」每行右边</small></td><td><span class="s y">有</span><small>侧边栏每项右边</small></td><td><span class="s p">部分</span><small>只有收藏曲目、播放列表和几个页签上有</small></td></tr>
+
+<tr class="g"><td colspan="4">录音</td></tr>
+<tr><td class="f">录下电台</td><td><span class="s y">有</span><small>播放页右下「录音」，再点停。暂停或换台会自动停并保存。一段最长 3 小时</small></td><td><span class="s y">有</span><small>播放条的录音键，或菜单「控制 → 开始录音」。规则同手机</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">录音列表：播放、删除</td><td><span class="s y">有</span><small>我的 → 电台录音；左滑删。不会自动删</small></td><td><span class="s y">有</span><small>侧边栏「电台录音」；右键：在访达中显示、删除（先问一句）。不会自动删</small></td><td><span class="s n">没有</span></td></tr>
+
+<tr class="g"><td colspan="4">下载</td></tr>
+<tr><td class="f">下载单集，没网也能听</td><td><span class="s y">有</span><small>单集行上的下载键；下好了打勾，点勾删除（先问）</small></td><td><span class="s n">没有</span></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">管理下载的单集</td><td><span class="s y">有</span><small>我的 → 缓存播客：已用多少 / 上限 500 MB、正在下载、清空</small></td><td><span class="s n">没有</span></td><td><span class="s n">没有</span></td></tr>
+
+<tr class="g"><td colspan="4">定时</td></tr>
+<tr><td class="f">定时关闭</td><td><span class="s y">有</span><small>播放页的闹钟：1 到 120 分钟的滚轮，另有 15 / 30 / 45 / 60 快选；显示剩余时间</small></td><td><span class="s y">有</span><small>播放条的闹钟：1 到 120 分钟的滑杆，同样的快选；显示剩余时间。菜单「控制」里有四档快选</small></td><td><span class="s p">部分</span><small>顶栏的月亮：只有 15 / 30 / 60 三档</small></td></tr>
+
+<tr class="g"><td colspan="4">订阅管理</td></tr>
+<tr><td class="f">添加电台、添加播客</td><td><span class="s y">有</span><small>右上角 ＋。播客可以直接贴 Apple Podcasts 的链接</small></td><td><span class="s y">有</span><small>窗口顶栏「＋ 添加」；菜单「文件」；⌘N 添加电台</small></td><td><span class="s y">有</span><small>右下角浮着的按钮</small></td></tr>
+<tr><td class="f">添加时选「主持人说什么语言」</td><td><span class="s y">有</span></td><td><span class="s n">没有</span><small>加完后在字幕面板里换</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">置顶</td><td><span class="s y">有</span><small>每行的图钉</small></td><td><span class="s y">有</span><small>指上去出现图钉；右键；单集页顶上</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">删除订阅</td><td><span class="s y">有</span><small>长按；介绍页底部；单集页底部。先问一句</small></td><td><span class="s y">有</span><small>右键；介绍气泡里。先问一句</small></td><td><span class="s p">部分</span><small>右键就删，不问</small></td></tr>
+<tr><td class="f">复制电台地址 / 订阅地址</td><td><span class="s y">有</span><small>介绍页</small></td><td><span class="s y">有</span><small>介绍气泡；右键</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">列表第二行写什么</td><td><span class="s p">部分</span><small>写网址（比如 stream.wqxr.org）</small></td><td><span class="s y">有</span><small>电台写语言和一句简介，播客写作者</small></td><td><span class="s p">部分</span><small>写网址</small></td></tr>
+
+<tr class="g"><td colspan="4">备份与恢复</td></tr>
+<tr><td class="f">备份成一个文件</td><td><span class="s y">有</span><small>我的 → 关于和反馈 → 备份，然后存到「文件」或发出去</small></td><td><span class="s y">有</span><small>菜单「文件 → 备份…」，自己选存在哪。和手机的备份文件通用</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">从备份恢复</td><td><span class="s y">有</span><small>先告诉你备份里有什么，确认后只加进手机上没有的</small></td><td><span class="s y">有</span><small>菜单「文件 → 恢复…」。同样先说有什么，只加进电脑上没有的</small></td><td><span class="s n">没有</span></td></tr>
+<tr><td class="f">关于、写邮件反馈</td><td><span class="s y">有</span><small>我的 → 关于和反馈</small></td><td><span class="s n">没有</span></td><td><span class="s n">没有</span></td></tr>
+
+<tr class="g"><td colspan="4">锁屏与投送</td></tr>
+<tr><td class="f">系统的播放卡片上显示和控制</td><td><span class="s y">有</span><small>锁屏、控制中心：封面、曲名、播放暂停；播客另有快进快退、拖进度、下一集</small></td><td><span class="s y">有</span><small>同一套，对应 Mac 的控制中心和键盘上的播放键</small></td><td><span class="s y">有</span><small>同左</small></td></tr>
+<tr><td class="f">切到别的 App、锁屏后接着放</td><td><span class="s y">有</span></td><td><span class="s y">有</span></td><td><span class="s y">有</span></td></tr>
+<tr><td class="f">投送到音箱、耳机（AirPlay）</td><td><span class="s y">有</span><small>播放页右上角</small></td><td><span class="s y">有</span><small>播放条右边</small></td><td><span class="s y">有</span><small>播放条上</small></td></tr>
+
+<tr class="g"><td colspan="4">只有电脑才有的</td></tr>
+<tr><td class="f">屏幕顶上的菜单栏、快捷键</td><td><span class="s n">没有</span><small>手机不需要</small></td><td><span class="s y">有</span><small>「文件」添加、备份、恢复；「显示」换页（⌘1 到 ⌘7）、开关面板、刷新；「控制」播放暂停（空格）、快退快进、下一集、倍速、录音、定时</small></td><td><span class="s n">没有</span><small>只有 Esc 关弹窗</small></td></tr>
+<tr><td class="f">右键菜单</td><td><span class="s n">没有</span><small>手机用长按</small></td><td><span class="s y">有</span><small>电台、播客、单集、曲目、字幕、播放列表、收藏、录音都有</small></td><td><span class="s p">部分</span><small>订阅只有「删除」；单集有三项</small></td></tr>
+<tr><td class="f">窗口拉宽拉窄会跟着变</td><td><span class="s n">没有</span><small>手机不需要</small></td><td><span class="s y">有</span><small>窄了侧边栏收起、面板改成浮在列表上、播放条去掉文字。最小 640 × 440</small></td><td><span class="s n">没有</span><small>手机形状的小窗口，拉宽只是变长</small></td></tr>
+<tr><td class="f">点了电台或单集，右边自己打开「正在播放」</td><td><span class="s n">没有</span><small>手机是点小条进播放页</small></td><td><span class="s y">有</span><small>自动接着放的下一集不会动面板。点播放条左边的封面和名字，可以开关它</small></td><td><span class="s n">没有</span></td></tr>
+</table>
+<p class="foot poster-only">共 67 项、12 组。「部分」后面写了差在哪。每一项在哪里、怎么用，见 docs/功能全景图.html。</p>
+
+<div class="full">
+
+<!-- ========== 3 ========== -->
+<h2>三、iPhone 版的动线</h2>
+<p class="lead">一条主线：首页挑 → 底下小条 → 播放页 → 字幕页。每一层往下滑就回上一层。</p>
+
+<div class="flow">
+  <div class="step">
+    <h4><i>1</i>首页</h4>
+    <ul>
+      <li>顶上三个标签：<b>电台</b>、<b>播客</b>、<b>我的</b>，也能左右滑</li>
+      <li>电台：点一行就播</li>
+      <li>播客：点一行进单集列表</li>
+      <li>每行有图钉（置顶）和 ⓘ（介绍）</li>
+      <li>右上角 ＋ 添加</li>
+    </ul>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>2</i>小条</h4>
+    <ul>
+      <li>一直在屏幕最下面</li>
+      <li>封面、名字、曲名或节目名、播放键</li>
+      <li>字幕开着时，上面多一行现在这句</li>
+      <li>在电台和播客之间换过后，另一类的页面上多一条「上次在听」，可以收到左边</li>
+      <li>没在放时：「上次在听」+「接着听 / 回到直播」</li>
+    </ul>
+    <p class="how">点一下或往上滑 → 播放页。点字幕那一行 → 直接到字幕页。</p>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>3</i>播放页</h4>
+    <ul>
+      <li>大封面，认出曲子时是转动的唱片</li>
+      <li>电台：台名、LIVE、ⓘ、曲目卡片、红心</li>
+      <li>播客：标题、红心、介绍几行 +「展开」、进度条</li>
+      <li>中间一排：电台是 曲目列表｜播放｜定时；播客是 播放列表｜快退 播放 快进｜下一集</li>
+      <li>下面一排：字幕｜识曲 或 倍速｜录音 或 定时</li>
+      <li>右上角投送</li>
+    </ul>
+    <p class="how">点中间那两句字幕 → 字幕页。</p>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>4</i>字幕页</h4>
+    <ul>
+      <li>全部字幕，一列，带时间</li>
+      <li>自己跟着走；一翻就停，出虚线和播放键</li>
+      <li>左上角：语言（只有认出来的字幕才有）</li>
+      <li>右上角「⋯」（只有电台）：字幕调整、复制全部</li>
+      <li>长按一句：复制、从这里播放</li>
+      <li>底下：播放键，播客另有快退快进</li>
+    </ul>
+    <p class="how">关掉字幕，这一页自己收起。</p>
+  </div>
+</div>
+
+<h3>从播放页还能去的地方</h3>
+<div class="branch">
+  <div class="step"><h4>曲目列表（电台）</h4><ul><li>「这个台 / 全部听过」两档，按天</li><li>每行：去 Apple Music、红心；左滑删</li><li>右上：复制列表、清空、收藏曲目</li></ul></div>
+  <div class="step"><h4>播放列表与历史（播客）</h4><ul><li>播放列表：拖着排、移除、清空</li><li>播放历史：再听、加进列表、删除、清空</li></ul></div>
+  <div class="step"><h4>单集列表（从首页「播客」进）</h4><ul><li>每行：下载、加号、播放</li><li>长按：插队、介绍、收藏</li><li>下拉刷新；最下面「删除订阅」</li></ul></div>
+  <div class="step"><h4>介绍和定时</h4><ul><li>电台介绍、节目介绍、单集介绍：从下面升上来的一页</li><li>定时：按钮上面冒出的小窗</li></ul></div>
+</div>
+
+<h3>「我的」里有什么</h3>
+<div class="three">
+  <div class="card"><h4>收藏</h4><ul><li><b>收藏曲目</b>：找没找到、加入 Apple Music、去看、再找一次、复制</li><li><b>收藏单集</b>：点一下播放</li></ul></div>
+  <div class="card"><h4>听过</h4><ul><li><b>听过的曲目</b>：所有台，按天；可以删、可以清空</li><li><b>听过的播客</b>：按天，点一下接着听</li></ul></div>
+  <div class="card"><h4>存在手机上</h4><ul><li><b>缓存播客</b>：下载的单集，占了多少</li><li><b>电台录音</b>：点一下播放</li></ul><p class="sm">最下面单独一行<b>关于和反馈</b>：备份、恢复、写邮件。</p></div>
+</div>
+
+<!-- ========== 4 ========== -->
+<h2>四、Mac 版的动线</h2>
+<p class="lead">说的是第二套，也就是可以下载的 ClassicalRadio YM。一个窗口四块，都在眼前，不用一层层进出：左边选去哪，中间是列表，底下一直是播放条，右边的面板可开可关。</p>
+
+<div class="flow">
+  <div class="step">
+    <h4><i>1</i>侧边栏</h4>
+    <ul>
+      <li><b>资料库</b>：电台、播客</li>
+      <li><b>我的</b>：收藏曲目、收藏单集、听过的曲目、听过的播客、电台录音</li>
+      <li>每项右边是数量</li>
+      <li>最下面「上次在听」卡片，点 × 收起</li>
+    </ul>
+    <p class="how">窗口窄于 760 自己收起，点左上角的键拉出来。<kbd>⌘1</kbd> 到 <kbd>⌘7</kbd> 直接换页。</p>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>2</i>中间的列表</h4>
+    <ul>
+      <li>电台：点一行就播</li>
+      <li>播客：点一行进单集表格，左上角返回</li>
+      <li>指到一行才出现的键：播放、图钉、ⓘ、加号</li>
+      <li>右键有全部操作</li>
+      <li>顶栏：「＋ 添加」</li>
+      <li>「我的」五页是同一种行：封面、名字、来源、时间</li>
+    </ul>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>3</i>底部播放条</h4>
+    <ul>
+      <li>左：封面、「电台 / 播客 / 录音」小标、名字、LIVE、曲名、红心。点封面和名字，开关「正在播放」</li>
+      <li>中：播放键；播客另有快退、快进、下一集、进度条</li>
+      <li>右：倍速（播客）、定时、录音（电台）、投送、「字幕」键、「曲目列表 / 播放列表」键</li>
+    </ul>
+    <p class="how">没在放时只写一句「选择电台或播客单集开始收听」。</p>
+  </div>
+  <div class="fa">→</div>
+  <div class="step">
+    <h4><i>4</i>右边面板</h4>
+    <ul>
+      <li><b>正在播放</b>：大封面或唱片；电台是曲目卡片，播客是介绍几行 +「展开」。点了电台或单集，它自己打开</li>
+      <li><b>字幕</b>：全部字幕、语言、字幕调整</li>
+      <li><b>曲目列表</b>（电台）：这个台 / 全部听过</li>
+      <li><b>播放列表</b>（播客）：拖着排、移除、清空</li>
+    </ul>
+    <p class="how">三样一次看一样。窗口窄于 900 时浮在列表上面，点旁边收回。按 Esc 或右上角 × 关掉。没有东西在放时，面板不出现。</p>
+  </div>
+</div>
+
+<div class="branch">
+  <div class="step"><h4>字幕面板</h4><ul><li>一列，带时间，现在这句最大最黑</li><li>一滚就停，中间出虚线和播放键；鼠标移开 5 秒自己回去</li><li>双击一句从那里播；右键复制</li><li>关掉面板，字幕也关</li></ul></div>
+  <div class="step"><h4>菜单栏和快捷键</h4><ul><li><b>文件</b>：添加电台（<kbd>⌘N</kbd>）、添加播客、备份、恢复</li><li><b>显示</b>：七页、三种面板、刷新（<kbd>⌘R</kbd>）</li><li><b>控制</b>：播放暂停（空格）、快退快进（<kbd>⇧⌘←</kbd> <kbd>⇧⌘→</kbd>）、下一集、倍速、录音、定时</li></ul></div>
+  <div class="step"><h4>录音</h4><ul><li>听电台时点播放条的录音键，再点一下保存</li><li>录着的时候键是红的，旁边走秒</li><li>在侧边栏「电台录音」里播放；右键在访达中显示或删除</li></ul></div>
+  <div class="step"><h4>介绍和定时</h4><ul><li>电台介绍、节目介绍、定时：按钮旁边冒出的气泡</li><li>单集介绍、添加订阅：弹出的一页</li><li>删除电台、播客、录音前都先问一句</li></ul></div>
+</div>
+
+<div class="note">
+  <p><b>仓库里还有第一套 Mac 界面。</b>它是放在桌面一角的小窗口，和第二套读的是同一份数据，用的是同一个播放和字幕的核心。下载到的安装包是第二套；想用第一套，要自己用 Xcode 构建，并在工程设置里关掉一个开关。一次只能装出一套，不能在 App 里切换。</p>
+</div>
+
+<!-- ========== 5 ========== -->
+<h2>五、看不见但重要的</h2>
+
+<div class="two">
+  <div class="card">
+    <h4>曲名从哪来，过滤了什么</h4>
+    <p><b>曲名是电台自己随声音发来的</b>，App 不猜。电台不发，就写「暂时没有曲目信息」。</p>
+    <ul>
+      <li><b>直接丢掉的</b>：广告和占位的词，比如 advert、commercial、sponsor、on air、unknown。</li>
+      <li><b>电台内部的排播标签和新闻提要</b>（比如一串带日期的编号，或写着 NEWS、HEADLINES 的）：不显示、不记进列表，并把上一首的曲名撤掉，因为那首已经放完了。以前已经记下的这类条目，打开 App 时会清掉。</li>
+      <li><b>电台报自己的名字和网站</b>：不当成曲子，不记进「听过的曲目」。</li>
+      <li>同一首连着发来多次只记一次。每个台最多留 100 首，旧的先走。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>封面和 Apple Music</h4>
+    <p>每来一首新曲子，自动用曲名去 Apple Music 的公开搜索找一次。不用登录。先用完整的名字找，找不准再去掉乐章和副标题找。结果分三种：</p>
+    <ul>
+      <li><b>找到了</b>：封面换成这张专辑（电台是转动的唱片），按钮是「去 Apple Music 看」。封面可能是另一个版本的，旁边的 ⓘ 会说明。</li>
+      <li><b>找到的版本可能不同</b>：黄字提醒。有链接，封面照样换。收藏列表里不存这张封面。</li>
+      <li><b>没找到</b>：封面还是电台的色块，按钮变成「去 Apple Music 搜」，打开搜索页自己挑。</li>
+    </ul>
+    <p>没网时不下结论，下次再找。收藏一首曲子后，也会马上自动找一次。播客的封面用节目自己的图；电台没认出曲子时是一个写着台名的色块。</p>
+  </div>
+</div>
+
+<div class="card" style="margin:14px 0">
+  <h4>字幕从哪来</h4>
+  <table>
+    <colgroup><col style="width:20%"><col style="width:40%"><col style="width:40%"></colgroup>
+    <tr><th>情况</th><th>怎么来的</th><th>要知道的</th></tr>
+    <tr><td class="f">播客，节目自带字幕</td><td>直接用节目给的那份，带时间。</td><td>不做语音识别，所以没有「语言」可选。</td></tr>
+    <tr><td class="f">电台</td><td>一边播一边认。主持人说话才有字，放音乐时写「正在放音乐」。</td><td>App 听到电台的声音比你早几秒，所以字幕要延后一点才对得上。<b>一开始延后 10 秒</b>；没调过的台，第一次开字幕时 App 会自己量一次。还对不上，就点「字幕太早 / 字幕太迟」，每点一下挪半秒，范围 0 到 25 秒；或点「自动」再量一次。你调过的台各记各的。最多留最近 200 句，换台或关掉 App 就没了。</td></tr>
+    <tr><td class="f">播客，节目没带字幕</td><td>先把这一集的音频下载到设备，再<b>提前认</b>：先认开头 45 秒，然后每次往后认 10 分钟，快播到头了再认下一段。还没播到的句子也先列出来。</td><td>认好的字幕<b>存在设备上，一集一种语言一份</b>，下次打开不用重认。换了语言就按新语言另认一份。设备发烫时会等一等。这种语言在这台设备上不能提前认时，退回到一边播一边认。</td></tr>
+    <tr><td class="f">电台录音</td><td>一边播一边认。</td><td>不提前认。</td></tr>
+  </table>
+  <p><b>哪些语言：</b>英语（英式、美式）、中文、德语、法语，共五种。一次只认一种，没有翻译。每个台、每个播客记住自己的语言：你选的优先，其次是自带电台预设的、播客自己写明的，都没有就当英语。</p>
+  <p><b>在哪里认：</b>用的是系统自带的语音识别，Mac 上要先在「系统设置 → 键盘 → 听写」里打开听写。播客的提前认只在设备上做，而且只用设备里已经装好的语言，不会替你下载。电台字幕，设备支持这种语言就在设备上认，不支持时由苹果的语音识别服务来认，要联网。</p>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h4>设备上存了什么</h4>
+    <table>
+      <colgroup><col style="width:38%"><col style="width:62%"></colgroup>
+      <tr><th>东西</th><th>会不会自己没掉</th></tr>
+      <tr><td>订阅、置顶、每个台的字幕语言</td><td>不会</td></tr>
+      <tr><td>收藏曲目、收藏单集</td><td>不会</td></tr>
+      <tr><td>听过的曲目</td><td>每个台留 100 首</td></tr>
+      <tr><td>听过的播客、听到哪儿</td><td>留 100 集</td></tr>
+      <tr><td>播放列表、上次在听</td><td>不会</td></tr>
+      <tr><td>你调过的字幕延后秒数</td><td>不会</td></tr>
+      <tr><td>电台录音</td><td>不会，要自己删</td></tr>
+      <tr><td>下载的播客音频</td><td><b>会</b>。上限 500 MB，满了删最久没听的；设备空间紧张时系统也可能清掉</td></tr>
+      <tr><td>提前认好的播客字幕</td><td><b>会</b>。上限 20 MB，系统也可能清掉</td></tr>
+      <tr><td>封面图片</td><td><b>会</b>。30 天没用到的删掉</td></tr>
+      <tr><td>电台认出来的字幕</td><td>不存，关掉就没了</td></tr>
+    </table>
+    <p class="sm">Mac 上不能自己选单集下载，但开字幕时要用的那一集音频，同样会存进这 500 MB 里。</p>
+  </div>
+  <div class="card">
+    <h4>备份里有什么</h4>
+    <p><b>有：</b>订阅（连同置顶和字幕语言）、收藏曲目、收藏单集、听过的曲目、听过的播客和听到哪儿、播放列表。</p>
+    <p><b>没有：</b>下载的音频、录音、认好的字幕、封面、字幕延后的秒数。</p>
+    <p>恢复时<b>只加进没有的</b>，设备上已有的不动，不会覆盖。备份是一个普通文件，名字带日期。iPhone 和 Mac 第二套都能备份和恢复，文件通用。</p>
+    <h4 style="margin-top:14px">什么都不上传</h4>
+    <p>没有我们自己的服务器，没有账号，没有统计。你的东西只在这台设备上。App 只在这些时候联网：</p>
+    <ul>
+      <li>听电台、听没下载的播客：直接连电台和播客自己的地址。</li>
+      <li>读播客的单集列表、节目自带的字幕、封面。</li>
+      <li>贴 Apple Podcasts 链接添加播客时，向苹果问一次真正的订阅地址。</li>
+      <li>找曲子、拿专辑封面：Apple Music 的公开搜索。</li>
+      <li>把曲子加进 Apple Music 资料库（只有 iPhone）。</li>
+      <li>电台字幕在设备不支持那种语言时，声音交给苹果的语音识别服务。</li>
+    </ul>
+    <p>已下载的单集、录音、提前认字幕，都不用网。</p>
+  </div>
+</div>
+
+<!-- ========== 6 ========== -->
+<h2>六、还没做的，和已知的限制</h2>
+
+<div class="two">
+  <div class="card">
+    <h4>还没做的</h4>
+    <ul>
+      <li><b>Mac 版不能下载单集。</b>侧边栏没有「缓存播客」，单集行上没有下载键。</li>
+      <li><b>识曲没开通。</b>iPhone 的播放页有「识曲」键，是灰的，点了只弹一句说明。Mac 上没有这个键。</li>
+      <li><b>Mac 版没有「关于和反馈」</b>，不能在 App 里写邮件。</li>
+      <li><b>Mac 版添加电台时不能选语言</b>，加完后在字幕面板里换。</li>
+      <li><b>Mac 版不能把曲子加进 Apple Music 资料库</b>，苹果只在手机上给这个能力。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>安装上的限制</h4>
+    <ul>
+      <li><b>Mac 版的安装包没有经过苹果公证。</b>第一次打开会被系统拦住，要到「系统设置 → 隐私与安全性」里点「仍要打开」。</li>
+      <li><b>iPhone 版没有安装包。</b>要用一台装了 Xcode 的 Mac 和一个 Apple ID 自己装。</li>
+      <li><b>Mac 上想用字幕，要先打开听写。</b>不开也能正常听电台和播客。</li>
+    </ul>
+    <h4 style="margin-top:14px">还没在真机上试过的</h4>
+    <ul>
+      <li>播客字幕提前认：<b>中文</b>。</li>
+      <li>播客字幕提前认：<b>系统 26 以前</b>，或系统没装这门语言的识别模型时走的那条路。</li>
+    </ul>
+  </div>
+</div>
+
+<div class="two">
+  <div class="card">
+    <h4>用的时候要知道的</h4>
+    <ul>
+      <li><b>字幕一次只认一种语言</b>，没有翻译。</li>
+      <li><b>没带字幕的播客要等整集下载完才出字幕</b>，这期间显示下载到百分之几。下载的音频占那 500 MB。</li>
+      <li><b>录音只在播放时进行。</b>暂停或换台就停下并保存。一段最长 3 小时。</li>
+      <li><b>下载的单集可能被系统清掉</b>：它们放在系统可以回收的地方。列表每次打开会核对一遍，文件没了的不再显示。</li>
+      <li><b>备份里没有电台录音和下载的播客。</b></li>
+      <li><b>Mac 第二套里，字幕只在右边面板里看。</b>面板关掉或换成别的内容再关掉，字幕就停了。</li>
+      <li>iPhone 的电台、播客列表第二行写的是网址；Mac 第二套写的是语言和简介。</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4>Mac 第一套和另外两套不一样的地方</h4>
+    <ul>
+      <li>没有封面、置顶、电台和节目介绍、收藏单集、录音、备份、「上次在听」。</li>
+      <li>删除电台、播客不问，右键一点就删。</li>
+      <li>字幕语言换了不记住，下次又是英语。</li>
+      <li>倍速只有五档，定时只有 15 / 30 / 60 三档。</li>
+      <li>提前认好的播客字幕，只显示已经播到的句子。</li>
+      <li>「曲目历史」只留这一次的，换台就清空。</li>
+      <li>有一句提示写「可用上方 -2s / +2s 微调」，按钮其实是每次 0.5 秒。</li>
+      <li>单集列表空着时写「下拉刷新」，Mac 上没有下拉，要点刷新按钮。</li>
+    </ul>
+  </div>
+</div>
+
+</div>
+</div>
+</body>
+</html>
