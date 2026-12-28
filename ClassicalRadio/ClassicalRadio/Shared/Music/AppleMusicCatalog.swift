@@ -11,9 +11,9 @@ struct AppleMusicLookup: Equatable {
     var artworkURL: URL?
 
     /// The album to show as the cover of this track. A match that may be another recording
-    /// has none: its album would name an orchestra that is not the one playing.
+    /// has one too: the card says so beside it. A search page names no track, so it has none.
     var coverURL: URL? {
-        level == .exactTrack ? artworkURL : nil
+        level == .searchFallback ? nil : artworkURL
     }
 }
 

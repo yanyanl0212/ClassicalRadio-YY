@@ -111,7 +111,8 @@ struct PlayerTrackCard<Accessory: View>: View {
                 .accessibilityLabel(lookup.level == .searchFallback ? "去 Apple Music 搜" : "去 Apple Music 看")
 
                 // The cover on the page is the one of this match, so the same doubt applies to it.
-                if lookup.coverURL != nil {
+                // An approximate match already says so in the line itself.
+                if lookup.level == .exactTrack, lookup.coverURL != nil {
                     matchNoteButton
                 }
             }
