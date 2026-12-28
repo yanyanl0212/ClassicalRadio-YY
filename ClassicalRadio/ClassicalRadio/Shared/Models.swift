@@ -455,6 +455,14 @@ enum ResumeTarget: Equatable {
         }
     }
 
+    /// The same for a station or an episode however often it is heard again.
+    var key: String {
+        switch self {
+        case .radio(let station): return "radio|\(station.id.uuidString)"
+        case .podcast(let entry): return "podcast|\(entry.uniqueEpisodeKey)"
+        }
+    }
+
     static func latest(radio: Subscription?, radioPlayedAt: Date?, podcast: PodcastPlayHistoryEntry?) -> ResumeTarget? {
         guard let radio else { return podcast.map(ResumeTarget.podcast) }
         guard let podcast else { return .radio(radio) }

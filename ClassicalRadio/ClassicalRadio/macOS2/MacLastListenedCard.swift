@@ -6,6 +6,9 @@ struct MacLastListenedCard: View {
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
 
+    /// What the user put away. The card comes back when something else was heard last.
+    @AppStorage("mac_last_listened_put_away") private var putAwayKey = ""
+
     private var target: ResumeTarget? {
         let target = player.currentItem == nil ? player.lastListened : player.switchBackTarget
         // A station the user has since removed is not offered.
@@ -16,11 +19,23 @@ struct MacLastListenedCard: View {
     }
 
     var body: some View {
-        if let target {
+        if let target, target.key != putAwayKey {
             VStack(alignment: .leading, spacing: 6) {
-                Text("上次在听")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                HStack {
+                    Text("上次在听")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button {
+                        putAwayKey = target.key
+                    } label: {
+                        Image(systemName: "xmark")
+                            .imageScale(.small)
+                    }
+                    .buttonStyle(.borderless)
+                    .help("收起")
+                    .accessibilityLabel("收起")
+                }
 
                 HStack(spacing: 8) {
                     CoverView(cover: cover(of: target))

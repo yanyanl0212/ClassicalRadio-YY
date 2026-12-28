@@ -149,4 +149,22 @@ final class TrackTitlePartsTests: XCTestCase {
             XCTAssertEqual(got, testCase.want, testCase.name)
         }
     }
+
+    func testResumeTarget_Key_StaysTheSameWhenHeardAgain() {
+        let station = Subscription(name: "A", urlString: "https://radio.example/a", type: .radio)
+        let podcast = UUID()
+        func entry(_ episodeID: String, at seconds: TimeInterval) -> PodcastPlayHistoryEntry {
+            let episode = Episode(
+                id: episodeID, title: "E", audioURL: URL(string: "https://pod.example/1.mp3")!,
+                pubDate: nil, durationText: nil, summary: nil, artworkURL: nil
+            )
+            return PodcastPlayHistoryEntry(
+                subscriptionID: podcast, podcastName: "P", episode: episode, playedAt: Date(timeIntervalSince1970: seconds)
+            )
+        }
+
+        XCTAssertEqual(ResumeTarget.podcast(entry("1", at: 1)).key, ResumeTarget.podcast(entry("1", at: 2)).key)
+        XCTAssertNotEqual(ResumeTarget.podcast(entry("1", at: 1)).key, ResumeTarget.podcast(entry("2", at: 1)).key)
+        XCTAssertNotEqual(ResumeTarget.radio(station).key, ResumeTarget.podcast(entry("1", at: 1)).key)
+    }
 }
