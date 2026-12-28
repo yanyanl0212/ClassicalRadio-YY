@@ -5,6 +5,7 @@ import SwiftUI
 struct MacPlayerBar: View {
     /// A narrow window: the bar keeps every control and drops the words beside them.
     let isCompact: Bool
+    @Binding var panel: MacPanel?
 
     @EnvironmentObject private var player: AudioPlayerManager
 
@@ -15,7 +16,7 @@ struct MacPlayerBar: View {
                     .frame(width: isCompact ? 190 : 250, alignment: .leading)
                 MacTransport(item: item)
                     .frame(maxWidth: .infinity)
-                MacPlayerTools(item: item, isCompact: isCompact)
+                MacPlayerTools(item: item, isCompact: isCompact, panel: $panel)
             } else {
                 Image(systemName: "music.note")
                     .foregroundStyle(AppTheme.utilitySlate)

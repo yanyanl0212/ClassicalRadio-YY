@@ -41,7 +41,7 @@ struct MacFavoriteTracksPage: View {
             }
         } actions: { isHovered in
             if isHovered {
-                Button(track.effectiveMatchLevel == .searchFallback ? "去 Apple Music 搜" : "去 Apple Music 看") {
+                Button(track.effectiveMatchLevel.openActionTitle) {
                     openInAppleMusic(track)
                 }
                 .buttonStyle(.bordered)
@@ -61,7 +61,7 @@ struct MacFavoriteTracksPage: View {
             }
         }
         .contextMenu {
-            Button("去 Apple Music 看") {
+            Button(track.effectiveMatchLevel.openActionTitle) {
                 openInAppleMusic(track)
             }
             Button("再找一次") {
@@ -99,20 +99,17 @@ struct MacFavoriteTracksPage: View {
 struct MacAppleMusicStatus: View {
     let level: AppleMusicMatchLevel
 
-    var body: some View {
-        Group {
-            switch level {
-            case .exactTrack:
-                Text("Apple Music 里找到了")
-                    .foregroundStyle(AppTheme.statusPositive)
-            case .approximateVersion:
-                Text("找到的版本可能不同")
-                    .foregroundStyle(AppTheme.warningAmber)
-            case .searchFallback:
-                Text("Apple Music 里没找到")
-                    .foregroundStyle(.secondary)
-            }
+    private var color: Color {
+        switch level {
+        case .exactTrack: return AppTheme.statusPositive
+        case .approximateVersion: return AppTheme.warningAmber
+        case .searchFallback: return .secondary
         }
+    }
+
+    var body: some View {
+        Text(level.statusText)
+            .foregroundStyle(color)
         .font(.callout)
     }
 }

@@ -9,6 +9,8 @@ struct MacWindow: View {
     private static let sidebarMinWindowWidth: CGFloat = 760
     /// Below this the player bar has no room for the words on its buttons.
     private static let roomyBarMinWindowWidth: CGFloat = 860
+    /// Below this the panel has no room beside the page, and lies over it.
+    private static let panelBesideMinWindowWidth: CGFloat = 900
 
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
@@ -18,9 +20,17 @@ struct MacWindow: View {
     @State private var sidebar = NavigationSplitViewVisibility.all
     @State private var addType: SourceType?
     @State private var pendingDeletion: Subscription?
+    @State private var panel: MacPanel?
+
+    /// The panel is about what plays, and goes away with it.
+    private var shownPanel: MacPanel? {
+        player.currentItem == nil ? nil : panel
+    }
 
     var body: some View {
         GeometryReader { window in
+            let isPanelBeside = window.size.width >= Self.panelBesideMinWindowWidth
+
             VStack(spacing: 0) {
                 NavigationSplitView(columnVisibility: $sidebar) {
                     MacSidebar(page: $page)
@@ -47,9 +57,23 @@ struct MacWindow: View {
                             }
                     }
                 }
+                .inspector(isPresented: Binding(
+                    get: { isPanelBeside && shownPanel != nil },
+                    // The system writes false when a narrowing window pushes the column out.
+                    // That must not close the panel: it then lies over the page.
+                    set: { _ in }
+                )) {
+                    panelView
+                        .inspectorColumnWidth(min: 280, ideal: 330, max: 480)
+                }
+                .overlay(alignment: .trailing) {
+                    if !isPanelBeside && shownPanel != nil {
+                        panelOverPage
+                    }
+                }
 
                 Divider()
-                MacPlayerBar(isCompact: window.size.width < Self.roomyBarMinWindowWidth)
+                MacPlayerBar(isCompact: window.size.width < Self.roomyBarMinWindowWidth, panel: $panel)
             }
             .onChange(of: window.size.width < Self.sidebarMinWindowWidth, initial: true) { _, isNarrow in
                 sidebar = isNarrow ? .detailOnly : .all
@@ -70,6 +94,28 @@ struct MacWindow: View {
         .confirmsDeletion(of: $pendingDeletion) { subscription in
             store.delete(subscription)
             openPodcasts.removeAll { $0.id == subscription.id }
+        }
+    }
+
+    @ViewBuilder
+    private var panelView: some View {
+        if let shownPanel, let item = player.currentItem {
+            MacPanelView(panel: shownPanel, item: item) {
+                panel = nil
+            }
+        }
+    }
+
+    /// A click on the page beside the panel closes it.
+    private var panelOverPage: some View {
+        HStack(spacing: 0) {
+            Color.clear
+                .contentShape(Rectangle())
+                .onTapGesture { panel = nil }
+            Divider()
+            panelView
+                .frame(width: 320)
+                .background(.regularMaterial)
         }
     }
 

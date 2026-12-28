@@ -6,6 +6,7 @@ import SwiftUI
 struct MacPlayerTools: View {
     let item: PlaybackItem
     let isCompact: Bool
+    @Binding var panel: MacPanel?
 
     @EnvironmentObject private var player: AudioPlayerManager
 
@@ -17,7 +18,16 @@ struct MacPlayerTools: View {
             MacSleepTimerButton(showsRemainingTime: !isCompact)
             MacRoutePicker(player: player.activeAVPlayer)
                 .frame(width: 28, height: 28)
+            panelToggle(.list)
+            panelToggle(.nowPlaying)
         }
+    }
+
+    private func panelToggle(_ kind: MacPanel) -> some View {
+        MacBarButton(systemImage: kind.systemImage, label: kind.title(for: item)) {
+            panel = panel == kind ? nil : kind
+        }
+        .foregroundStyle(panel == kind ? AnyShapeStyle(.tint) : AnyShapeStyle(AppTheme.utilitySlate))
     }
 
     private var speedMenu: some View {
