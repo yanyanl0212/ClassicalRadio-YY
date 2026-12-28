@@ -86,6 +86,8 @@ struct MacTrackHistoryList: View {
                 Text(entry.timestamp, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
+                CoverView(cover: Cover(name: entry.stationName, imageURL: entry.artworkURL))
+                    .frame(width: 36, height: 36)
                 MacRowText(
                     title: track.title,
                     detail: [track.artist, shownStationID == nil ? entry.stationName : nil]

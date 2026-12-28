@@ -32,9 +32,8 @@ struct MacPlayerBar: View {
     private func nowPlaying(_ item: PlaybackItem) -> some View {
         HStack(spacing: 10) {
             if let cover = player.currentCover {
-                CoverTileView(tile: cover.tile)
+                CoverView(cover: cover)
                     .frame(width: 48, height: 48)
-                    .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
             }
 
             VStack(alignment: .leading, spacing: 1) {

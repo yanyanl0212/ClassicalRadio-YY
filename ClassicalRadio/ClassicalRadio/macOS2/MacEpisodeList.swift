@@ -6,6 +6,7 @@ struct MacEpisodeList: View {
     let podcast: Subscription
 
     @EnvironmentObject private var store: SubscriptionStore
+    @ObservedObject private var covers = PodcastCoverStore.shared
 
     @State private var episodes: [Episode] = []
     @State private var author: String?
@@ -78,9 +79,8 @@ struct MacEpisodeList: View {
 
     private var header: some View {
         HStack(spacing: 16) {
-            CoverTileView(tile: CoverTile(name: podcast.name))
+            CoverView(cover: Cover(name: podcast.name, imageURL: covers.url(for: podcast.id)))
                 .frame(width: 110, height: 110)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: podcast.name)

@@ -23,9 +23,8 @@ struct MacLastListenedCard: View {
                     .foregroundStyle(.secondary)
 
                 HStack(spacing: 8) {
-                    CoverTileView(tile: cover(of: target).tile)
+                    CoverView(cover: cover(of: target))
                         .frame(width: 32, height: 32)
-                        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
                     VStack(alignment: .leading, spacing: 1) {
                         Text(verbatim: title(of: target))
                             .font(.callout.weight(.medium))

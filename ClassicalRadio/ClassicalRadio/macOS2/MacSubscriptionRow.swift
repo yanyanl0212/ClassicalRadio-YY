@@ -10,6 +10,7 @@ struct MacSubscriptionRow: View {
 
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
+    @ObservedObject private var covers = PodcastCoverStore.shared
     @Environment(\.macAskToDelete) private var askToDelete
 
     @State private var isShowingInfo = false
@@ -26,9 +27,8 @@ struct MacSubscriptionRow: View {
     var body: some View {
         MacRow(highlight: isCurrent ? AppTheme.rowHighlight(for: subscription.type) : nil, action: onSelect) { isHovered in
             HStack(spacing: 12) {
-                CoverTileView(tile: CoverTile(name: subscription.name))
+                CoverView(cover: Cover(name: subscription.name, imageURL: covers.url(for: subscription.id)))
                     .frame(width: 40, height: 40)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                     .overlay {
                         if isRadio && isHovered {
                             playOverlay
@@ -96,7 +96,7 @@ struct MacSubscriptionRow: View {
     }
 
     private var playOverlay: some View {
-        RoundedRectangle(cornerRadius: 7, style: .continuous)
+        RoundedRectangle(cornerRadius: 6.4, style: .continuous)
             .fill(.black.opacity(0.5))
             .overlay {
                 Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")

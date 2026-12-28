@@ -30,9 +30,8 @@ struct MacFavoriteTracksPage: View {
 
         return MacRow { _ in
             HStack(spacing: 12) {
-                CoverTileView(tile: CoverTile(name: track.stationName))
+                CoverView(cover: Cover(name: track.stationName, imageURL: track.artworkURL))
                     .frame(width: 40, height: 40)
-                    .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
                 MacRowText(
                     title: parts.title,
                     detail: [parts.artist, track.stationName, track.formattedSavedDate]
