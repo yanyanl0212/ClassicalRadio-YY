@@ -72,6 +72,8 @@ struct FavoriteTrack: Identifiable, Codable, Equatable {
     var matchedArtistName: String?
     var matchedCollectionName: String?
     var appleMusicURLString: String?
+    /// The album of the matched track. Only an exact match has one.
+    var artworkURL: URL?
     var statusNote: String?
 
     init(
@@ -86,6 +88,7 @@ struct FavoriteTrack: Identifiable, Codable, Equatable {
         matchedArtistName: String? = nil,
         matchedCollectionName: String? = nil,
         appleMusicURLString: String? = nil,
+        artworkURL: URL? = nil,
         statusNote: String? = nil
     ) {
         self.id = id
@@ -99,6 +102,7 @@ struct FavoriteTrack: Identifiable, Codable, Equatable {
         self.matchedArtistName = matchedArtistName
         self.matchedCollectionName = matchedCollectionName
         self.appleMusicURLString = appleMusicURLString
+        self.artworkURL = artworkURL
         self.statusNote = statusNote
     }
 
@@ -161,6 +165,7 @@ final class FavoriteTrackStore: ObservableObject {
 
     private let storageKey = "classical_radio_favorite_tracks_v1"
     private var isMatchingPendingTracks = false
+    private var runningLookups: [String: Task<AppleMusicLookup, Never>] = [:]
 
     init() {
         load()
@@ -313,6 +318,7 @@ final class FavoriteTrackStore: ObservableObject {
             track.matchedArtistName = nil
             track.matchedCollectionName = nil
             track.appleMusicURLString = nil
+            track.artworkURL = nil
             track.statusNote = useBroadQueryOnly
                 ? "已用简化曲名「\(activeQuery)」重搜，未找到可靠单曲。"
                 : "Apple Music 里没有找到这首。"
@@ -427,6 +433,7 @@ final class FavoriteTrackStore: ObservableObject {
                     track.matchedArtistName = matchedSong.artistName
                     track.matchedCollectionName = matchedSong.albumTitle
                     track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.artworkURL = matchedSong.artwork?.url(width: 600, height: 600)
                     track.statusNote = "已加入歌单：\(target.name)"
                 }
                 return AppleMusicWriteResult(success: true, message: "已加入歌单「\(target.name)」。")
@@ -439,6 +446,7 @@ final class FavoriteTrackStore: ObservableObject {
                     track.matchedArtistName = matchedSong.artistName
                     track.matchedCollectionName = matchedSong.albumTitle
                     track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.artworkURL = matchedSong.artwork?.url(width: 600, height: 600)
                     track.statusNote = nil
                 }
                 return AppleMusicWriteResult(success: true, message: "已加入 Apple Music 资料库。")
@@ -481,7 +489,18 @@ final class FavoriteTrackStore: ObservableObject {
         if let known = lookups[trimmed] {
             return known
         }
+        // The player asks for every new track, and the track card may ask for the same one meanwhile.
+        if let running = runningLookups[trimmed] {
+            return await running.value
+        }
+        let task = Task { await search(trimmed) }
+        runningLookups[trimmed] = task
+        let lookup = await task.value
+        runningLookups[trimmed] = nil
+        return lookup
+    }
 
+    private func search(_ trimmed: String) async -> AppleMusicLookup {
         let parsed = TrackTitleCleaner.parse(trimmed)
         let queries = Array(
             NSOrderedSet(array: [parsed.exactSearchQuery, parsed.broadSearchQuery])
@@ -515,7 +534,8 @@ final class FavoriteTrackStore: ObservableObject {
                 url: url,
                 matchedTitle: [best.candidate.trackName, best.candidate.artistName]
                     .filter { !$0.isEmpty }
-                    .joined(separator: " — ")
+                    .joined(separator: " — "),
+                artworkURL: best.candidate.artworkURL
             )
         } else {
             // The short name finds more in Apple Music's own search than one with a movement number.
@@ -607,6 +627,7 @@ final class FavoriteTrackStore: ObservableObject {
             track.matchedArtistName = nil
             track.matchedCollectionName = nil
             track.appleMusicURLString = nil
+            track.artworkURL = nil
             track.statusNote = useBroadQueryOnly
                 ? "已用精简词「\(activeQuery)」重搜，未命中可靠单曲，将直接打开搜索页。"
                 : "未找到高置信度单曲，将直接打开 Apple Music 搜索页。"
@@ -633,6 +654,7 @@ final class FavoriteTrackStore: ObservableObject {
             track.matchedArtistName = best.candidate.artistName
             track.matchedCollectionName = best.candidate.collectionName
             track.appleMusicURLString = best.candidate.viewURL
+            track.artworkURL = best.level == .exactTrack ? best.candidate.artworkURL : nil
             track.statusNote = best.reason
             if track.cleanedQuery.isEmpty {
                 track.cleanedQuery = fallbackQuery
@@ -661,7 +683,8 @@ final class FavoriteTrackStore: ObservableObject {
                     trackName: $0.title,
                     artistName: $0.artistName,
                     collectionName: $0.albumTitle ?? "",
-                    viewURL: $0.url?.absoluteString
+                    viewURL: $0.url?.absoluteString,
+                    artworkURL: $0.artwork?.url(width: 600, height: 600)
                 )
             }
             guard let best = CandidateScorer.selectBest(from: candidates, query: parsed),
@@ -684,6 +707,7 @@ final class FavoriteTrackStore: ObservableObject {
                     track.matchedArtistName = matchedSong.artistName
                     track.matchedCollectionName = matchedSong.albumTitle
                     track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.artworkURL = matchedSong.artwork?.url(width: 600, height: 600)
                     track.statusNote = nil
                 }
             } else {
@@ -695,6 +719,7 @@ final class FavoriteTrackStore: ObservableObject {
                     track.matchedArtistName = matchedSong.artistName
                     track.matchedCollectionName = matchedSong.albumTitle
                     track.appleMusicURLString = matchedSong.url?.absoluteString
+                    track.artworkURL = matchedSong.artwork?.url(width: 600, height: 600)
                     track.statusNote = nil
                 }
             }

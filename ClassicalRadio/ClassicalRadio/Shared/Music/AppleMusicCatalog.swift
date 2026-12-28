@@ -7,6 +7,14 @@ struct AppleMusicLookup: Equatable {
     let url: URL?
     /// Track and artist as Apple Music names them. Nil when nothing matched.
     let matchedTitle: String?
+    /// The album of the matched track.
+    var artworkURL: URL?
+
+    /// The album to show as the cover of this track. A match that may be another recording
+    /// has none: its album would name an orchestra that is not the one playing.
+    var coverURL: URL? {
+        level == .exactTrack ? artworkURL : nil
+    }
 }
 
 /// The public song search of Apple Music. It needs no account.
@@ -33,12 +41,19 @@ enum AppleMusicCatalog {
                     trackName: trackName,
                     artistName: (item["artistName"] as? String) ?? "",
                     collectionName: (item["collectionName"] as? String) ?? "",
-                    viewURL: item["trackViewUrl"] as? String
+                    viewURL: item["trackViewUrl"] as? String,
+                    artworkURL: artworkURL(fromThumbnail: item["artworkUrl100"] as? String)
                 )
             }
         } catch {
             return nil
         }
+    }
+
+    /// The search only names a cover 100 pixels wide. The same address with another size in it gives a larger one.
+    static func artworkURL(fromThumbnail address: String?) -> URL? {
+        guard let address else { return nil }
+        return URL(string: address.replacingOccurrences(of: "100x100", with: "600x600"))
     }
 }
 
@@ -47,6 +62,7 @@ struct CatalogCandidate {
     let artistName: String
     let collectionName: String
     let viewURL: String?
+    var artworkURL: URL?
 }
 
 struct ScoredCandidate {

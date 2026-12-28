@@ -45,6 +45,15 @@ final class TrackHistoryStore: ObservableObject {
         save()
     }
 
+    /// Notes the album found for a track, which is known only some time after the track began.
+    func setArtwork(_ url: URL, title: String, stationID: UUID) {
+        guard let index = entries.firstIndex(where: {
+            $0.stationID == stationID && $0.title.caseInsensitiveCompare(title) == .orderedSame
+        }) else { return }
+        entries[index].artworkURL = url
+        save()
+    }
+
     /// Adds the tracks of a backup that are not here yet. Returns how many were added.
     @discardableResult
     func restore(_ backup: [TrackHistoryEntry]) -> Int {

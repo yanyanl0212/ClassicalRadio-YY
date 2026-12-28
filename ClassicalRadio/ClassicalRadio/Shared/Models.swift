@@ -216,19 +216,23 @@ struct TrackHistoryEntry: Identifiable, Codable, Equatable {
     let stationID: UUID
     let stationName: String
     let timestamp: Date
+    /// The album of the track, when Apple Music had this very recording.
+    var artworkURL: URL?
 
     init(
         id: UUID = UUID(),
         title: String,
         stationID: UUID,
         stationName: String,
-        timestamp: Date = Date()
+        timestamp: Date = Date(),
+        artworkURL: URL? = nil
     ) {
         self.id = id
         self.title = title
         self.stationID = stationID
         self.stationName = stationName
         self.timestamp = timestamp
+        self.artworkURL = artworkURL
     }
 
     var formattedTime: String {

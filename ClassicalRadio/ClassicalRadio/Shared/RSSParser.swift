@@ -133,7 +133,8 @@ final class RSSFeedService {
             episodes: episodes,
             language: parser.feedLanguage,
             summary: parser.feedSummary,
-            author: parser.feedAuthor
+            author: parser.feedAuthor,
+            artworkURL: parser.feedArtworkURL
         )
     }
 }
@@ -145,6 +146,8 @@ struct PodcastFeed {
     /// The podcast's own words about itself.
     let summary: String?
     let author: String?
+    /// The cover of the podcast as a whole. An episode may name its own.
+    let artworkURL: URL?
 
     var info: PodcastInfo {
         PodcastInfo(
@@ -193,6 +196,8 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     private var feedDescription = ""
     private var feedItunesSummary = ""
     private var feedItunesAuthor = ""
+    private var feedItunesImage: String?
+    private var feedImageURL = ""
     /// Open elements, innermost last. Tells a channel's own description from the one of its image.
     private var elementPath: [String] = []
 
@@ -206,6 +211,12 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
     var feedAuthor: String? {
         let text = Self.cleanText(feedItunesAuthor)
         return text.isEmpty ? nil : text
+    }
+
+    /// Podcast apps read the iTunes image, which is square. The plain RSS one may be a small banner.
+    var feedArtworkURL: URL? {
+        let address = feedItunesImage ?? feedImageURL.trimmingCharacters(in: .whitespacesAndNewlines)
+        return address.isEmpty ? nil : URL(string: address, relativeTo: baseURL)?.absoluteURL
     }
 
     private var inItem = false
@@ -270,7 +281,14 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
             return
         }
 
-        guard inItem else { return }
+        guard inItem else {
+            if name == "itunes:image", elementPath.dropLast().last == "channel",
+               let href = attributeDict["href"]?.trimmingCharacters(in: .whitespacesAndNewlines),
+               !href.isEmpty {
+                feedItunesImage = href
+            }
+            return
+        }
 
         if name == "enclosure" {
             if let urlStr = attributeDict["url"]?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -326,6 +344,9 @@ private final class PodcastXMLParser: NSObject, XMLParserDelegate {
                 if !text.isEmpty {
                     feedLanguage = (feedLanguage ?? "") + text
                 }
+            }
+            if elementPath.suffix(3) == ["channel", "image", "url"] {
+                feedImageURL += string
             }
             if elementPath.dropLast().last == "channel" {
                 switch currentElement {

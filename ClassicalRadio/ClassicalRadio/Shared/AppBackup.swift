@@ -47,7 +47,8 @@ struct AppBackup: Codable, Equatable {
                 title: $0.title,
                 stationID: ids[$0.stationID] ?? $0.stationID,
                 stationName: $0.stationName,
-                timestamp: $0.timestamp
+                timestamp: $0.timestamp,
+                artworkURL: $0.artworkURL
             )
         }
         backup.podcastQueue = podcastQueue.map {
