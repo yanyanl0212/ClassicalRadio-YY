@@ -21,6 +21,11 @@ struct MacTrackHistoryList: View {
         scope == .station ? stationID : nil
     }
 
+    /// The page has room for a column. In the panel the station goes after the performer.
+    private var hasStationColumn: Bool {
+        stationID == nil
+    }
+
     private var entries: [TrackHistoryEntry] {
         shownStationID.map(history.entries(for:)) ?? history.entries
     }
@@ -90,10 +95,17 @@ struct MacTrackHistoryList: View {
                     .frame(width: 36, height: 36)
                 MacRowText(
                     title: track.title,
-                    detail: [track.artist, shownStationID == nil ? entry.stationName : nil]
+                    detail: [track.artist, shownStationID == nil && !hasStationColumn ? entry.stationName : nil]
                         .compactMap { $0 }
                         .joined(separator: " · ")
                 )
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if hasStationColumn {
+                    Text(verbatim: entry.stationName)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .frame(width: 150, alignment: .leading)
+                }
             }
         } actions: { isHovered in
             if isHovered {
