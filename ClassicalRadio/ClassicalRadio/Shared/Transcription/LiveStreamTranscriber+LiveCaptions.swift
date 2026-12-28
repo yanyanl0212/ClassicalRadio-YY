@@ -55,6 +55,7 @@ extension LiveStreamTranscriber {
 
     func flushMaturedLiveCaptions() {
         guard isActive, currentIsLive, !isPausedForPlayback else { return }
+        calibrateFirstLiveDelayIfNeeded()
         let now = Date()
         let delay = max(0.0, liveDelaySeconds)
         var consumedCount = 0

@@ -26,9 +26,11 @@ final class LiveStreamTranscriber: ObservableObject {
     private static let liveDelayRange = 0.0...25.0
     static let liveDelayStep = 0.5
 
-    /// 仅电台直播：字幕比识别晚多少秒显示。默认 0：识别出来马上显示，字会比声音早。
-    /// 每个电台各记各的，因为播放器落后直播的秒数各台不同
+    /// Live radio only: how many seconds after recognition a caption shows. Recognition hears the station
+    /// before the player plays it, by a time that differs from station to station, so each keeps its own.
     @Published private(set) var liveDelaySeconds = 0.0
+    /// Set when captions start on a station whose delay the user never set, until the player can tell its own.
+    var awaitsFirstLiveDelay = false
 
     var liveDelayText: String {
         String(format: "%.1fs", liveDelaySeconds)
@@ -174,16 +176,37 @@ final class LiveStreamTranscriber: ObservableObject {
             resetForSeekOrRateChange()
             return true
         }
-        guard let buffer = livePlaybackBufferDelayProvider?() ?? nil, buffer.isFinite, buffer >= 1.0 else { return false }
-        setLiveDelay(min(22.0, max(2.0, buffer + 1.0)))
+        guard let delay = Self.liveDelay(forBuffer: livePlaybackBufferDelayProvider?() ?? nil) else { return false }
+        setLiveDelay(delay)
         flushMaturedLiveCaptions()
         return true
     }
 
-    private func setLiveDelay(_ seconds: Double) {
+    /// Does what the automatic button does, once, for a station whose delay the user never set.
+    /// The result is not saved: the next time the station is measured again.
+    func calibrateFirstLiveDelayIfNeeded() {
+        // Audio has arrived by then, so a station that turned out to serve HLS is known as one.
+        guard awaitsFirstLiveDelay, healthState.isListening, let url = currentURL else { return }
+        if isHLSStream(url) {
+            // The default is the lead its stream was started with.
+            awaitsFirstLiveDelay = false
+            return
+        }
+        guard let delay = Self.liveDelay(forBuffer: livePlaybackBufferDelayProvider?() ?? nil) else { return }
+        setLiveDelay(delay, isUsersChoice: false)
+    }
+
+    /// The delay for a station the player has buffered this far ahead. Nil when the player cannot tell yet.
+    nonisolated static func liveDelay(forBuffer buffer: Double?) -> Double? {
+        guard let buffer, buffer.isFinite, buffer >= 1.0 else { return nil }
+        return min(22.0, max(2.0, buffer + 1.0))
+    }
+
+    private func setLiveDelay(_ seconds: Double, isUsersChoice: Bool = true) {
         let stepped = (seconds / Self.liveDelayStep).rounded() * Self.liveDelayStep
         liveDelaySeconds = min(Self.liveDelayRange.upperBound, max(Self.liveDelayRange.lowerBound, stepped))
-        guard let url = currentURL else { return }
+        awaitsFirstLiveDelay = false
+        guard isUsersChoice, let url = currentURL else { return }
         var delays = UserDefaults.standard.dictionary(forKey: Self.liveDelaysKey) as? [String: Double] ?? [:]
         delays[url.absoluteString] = liveDelaySeconds
         UserDefaults.standard.set(delays, forKey: Self.liveDelaysKey)
@@ -249,7 +272,9 @@ final class LiveStreamTranscriber: ObservableObject {
         if isLive {
             liveStationSessionID = UUID()
             let delays = UserDefaults.standard.dictionary(forKey: Self.liveDelaysKey) as? [String: Double]
-            liveDelaySeconds = delays?[url.absoluteString] ?? 0
+            let saved = delays?[url.absoluteString]
+            liveDelaySeconds = saved ?? Self.defaultLiveDelaySeconds
+            awaitsFirstLiveDelay = saved == nil
         }
 
         isActive = true
@@ -312,6 +337,7 @@ final class LiveStreamTranscriber: ObservableObject {
     func stop(clearHistory: Bool = false) {
         isActive = false
         isPausedForPlayback = false
+        awaitsFirstLiveDelay = false
         liveStationSessionID = UUID()
         clearLiveDisplayQueue()
         teardownActiveRecognitionPipeline(keepActiveFlag: false)
