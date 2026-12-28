@@ -82,6 +82,16 @@
 		A10000100000000000000088 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000088 /* Captions.swift */; };
 		A20000100000000000000088 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000088 /* Captions.swift */; };
 		A20000100000000000000089 /* CaptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000089 /* CaptionsTests.swift */; };
+		A10000100000000000000091 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000091 /* Cover.swift */; };
+		A20000100000000000000091 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000091 /* Cover.swift */; };
+		A10000100000000000000092 /* CoverTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000092 /* CoverTile.swift */; };
+		A20000100000000000000092 /* CoverTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000092 /* CoverTile.swift */; };
+		A10000100000000000000093 /* CoverImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000093 /* CoverImageLoader.swift */; };
+		A20000100000000000000093 /* CoverImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000093 /* CoverImageLoader.swift */; };
+		A10000100000000000000094 /* PodcastCoverStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000094 /* PodcastCoverStore.swift */; };
+		A10000100000000000000095 /* CoverTileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000095 /* CoverTileView.swift */; };
+		A20000100000000000000096 /* CoverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000096 /* CoverTests.swift */; };
+		A20000100000000000000097 /* CoverImageLoaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000097 /* CoverImageLoaderTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -148,6 +158,13 @@
 		B10000100000000000000087 /* CaptionsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionsPage.swift; sourceTree = "<group>"; };
 		B10000100000000000000088 /* Captions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Captions.swift; sourceTree = "<group>"; };
 		B10000100000000000000089 /* CaptionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionsTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000091 /* Cover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cover.swift; sourceTree = "<group>"; };
+		B10000100000000000000092 /* CoverTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverTile.swift; sourceTree = "<group>"; };
+		B10000100000000000000093 /* CoverImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImageLoader.swift; sourceTree = "<group>"; };
+		B10000100000000000000094 /* PodcastCoverStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastCoverStore.swift; sourceTree = "<group>"; };
+		B10000100000000000000095 /* CoverTileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverTileView.swift; sourceTree = "<group>"; };
+		B10000100000000000000096 /* CoverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverTests.swift; sourceTree = "<group>"; };
+		B10000100000000000000097 /* CoverImageLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImageLoaderTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -220,6 +237,7 @@
 				B10000100000000000000073 /* AppBackup.swift */,
 				B10000100000000000000088 /* Captions.swift */,
 				B10000100000000000000077 /* Music */,
+				B10000100000000000000090 /* Covers */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -234,6 +252,18 @@
 				B10000100000000000000075 /* TrackTitle.swift */,
 			);
 			path = Music;
+			sourceTree = "<group>";
+		};
+		B10000100000000000000090 /* Covers */ = {
+			isa = PBXGroup;
+			children = (
+				B10000100000000000000091 /* Cover.swift */,
+				B10000100000000000000092 /* CoverTile.swift */,
+				B10000100000000000000093 /* CoverImageLoader.swift */,
+				B10000100000000000000094 /* PodcastCoverStore.swift */,
+				B10000100000000000000095 /* CoverTileView.swift */,
+			);
+			path = Covers;
 			sourceTree = "<group>";
 		};
 		B10000010000000000000031 /* iOS */ = {
@@ -289,6 +319,8 @@
 				B10000100000000000000070 /* TrackHistoryTests.swift */,
 				B10000100000000000000074 /* AppBackupTests.swift */,
 				B10000100000000000000089 /* CaptionsTests.swift */,
+				B10000100000000000000096 /* CoverTests.swift */,
+				B10000100000000000000097 /* CoverImageLoaderTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -427,6 +459,11 @@
 				A10000100000000000000086 /* CaptionList.swift in Sources */,
 				A10000100000000000000087 /* CaptionsPage.swift in Sources */,
 				A10000100000000000000088 /* Captions.swift in Sources */,
+				A10000100000000000000091 /* Cover.swift in Sources */,
+				A10000100000000000000092 /* CoverTile.swift in Sources */,
+				A10000100000000000000093 /* CoverImageLoader.swift in Sources */,
+				A10000100000000000000094 /* PodcastCoverStore.swift in Sources */,
+				A10000100000000000000095 /* CoverTileView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -461,6 +498,11 @@
 				A20000100000000000000089 /* CaptionsTests.swift in Sources */,
 				A20000100000000000000075 /* TrackTitle.swift in Sources */,
 				A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
+				A20000100000000000000091 /* Cover.swift in Sources */,
+				A20000100000000000000092 /* CoverTile.swift in Sources */,
+				A20000100000000000000093 /* CoverImageLoader.swift in Sources */,
+				A20000100000000000000096 /* CoverTests.swift in Sources */,
+				A20000100000000000000097 /* CoverImageLoaderTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
