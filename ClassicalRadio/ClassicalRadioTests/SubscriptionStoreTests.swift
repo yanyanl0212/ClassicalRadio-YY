@@ -250,6 +250,21 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(restarted.radioSubscriptions.map(\.name), original)
     }
 
+    func testSubscription_SummaryEdit() {
+        let cases: [(name: String, text: String, draft: String, want: String, submitted: Bool)] = [
+            ("When_Typed_Then_Kept", "古典音乐台", "古典音乐", "古典音乐台", false),
+            ("When_ReturnAddsLine_Then_Submitted", "古典音乐台\n", "古典音乐台", "古典音乐台", true),
+            ("When_ReturnInTheMiddle_Then_Submitted", "古典\n音乐台", "古典音乐台", "古典音乐台", true),
+            ("When_LinesPasted_Then_JoinedBySpaces", "BBC Radio 3\n  classical and jazz\n\n", "", "BBC Radio 3 classical and jazz", false),
+            ("When_LinesPastedIntoText_Then_NothingDropped", "台：one\r\ntwo", "台：", "台：one two", false),
+        ]
+        for testCase in cases {
+            let edit = Subscription.summaryEdit(testCase.text, from: testCase.draft)
+            XCTAssertEqual(edit.draft, testCase.want, testCase.name)
+            XCTAssertEqual(edit.isSubmitted, testCase.submitted, testCase.name)
+        }
+    }
+
     /// Tests run in their own process, so this never touches the app's data.
     private func clearDefaults() {
         for key in defaults.dictionaryRepresentation().keys

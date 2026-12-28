@@ -72,6 +72,21 @@ struct Subscription: Identifiable, Codable, Equatable, Hashable {
     var displayedSummary: String? {
         summary ?? StationCatalog.info(for: urlString)?.summary
     }
+
+    /// What the field of the introduction holds after a change. An introduction is one line: where Return adds
+    /// a line instead of submitting, it still submits, and the lines of pasted text are joined by spaces.
+    static func summaryEdit(_ text: String, from draft: String) -> (draft: String, isSubmitted: Bool) {
+        let lines = text.components(separatedBy: .newlines)
+        guard lines.count > 1 else { return (text, false) }
+        if lines.joined() == draft {
+            return (draft, true)
+        }
+        let joined = lines
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        return (joined, false)
+    }
 }
 
 struct Episode: Identifiable, Codable, Equatable, Hashable {

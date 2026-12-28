@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The introduction of a station or podcast. A click turns it into a field: Return saves, Esc leaves it as it was.
+/// The introduction of a station or podcast. A click turns it into a field: Return or leaving it saves,
+/// Esc leaves it as it was.
 struct SubscriptionSummaryField: View {
     let subscription: Subscription
     /// False for what is not in the user's list, where nothing can be saved.
@@ -16,12 +17,12 @@ struct SubscriptionSummaryField: View {
         if let draft {
             TextField("写一句介绍", text: Binding(
                 get: { draft },
-                // Where Return adds a line instead of submitting, it still saves.
                 set: { text in
-                    if text.contains("\n") {
-                        save(draft)
+                    let edit = Subscription.summaryEdit(text, from: draft)
+                    if edit.isSubmitted {
+                        save(edit.draft)
                     } else {
-                        self.draft = text
+                        self.draft = edit.draft
                     }
                 }
             ), axis: .vertical)
@@ -31,9 +32,11 @@ struct SubscriptionSummaryField: View {
             .onAppear { isFocused = true }
             .onChange(of: isFocused) { _, isFocused in
                 if !isFocused {
-                    self.draft = nil
+                    saveDraft()
                 }
             }
+            // A popover or sheet that closes takes the field away without moving the focus first.
+            .onDisappear(perform: saveDraft)
             #if os(macOS)
             .textFieldStyle(.roundedBorder)
             .onExitCommand { self.draft = nil }
@@ -54,6 +57,13 @@ struct SubscriptionSummaryField: View {
             .accessibilityHint("修改介绍")
         } else if let summary = subscription.displayedSummary {
             Text(verbatim: summary)
+        }
+    }
+
+    /// Nothing to save once Esc or a save has ended the editing.
+    private func saveDraft() {
+        if let draft {
+            save(draft)
         }
     }
 
