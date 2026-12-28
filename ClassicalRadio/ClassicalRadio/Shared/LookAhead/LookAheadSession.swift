@@ -5,6 +5,8 @@ import Foundation
 final class LookAheadSession {
     private(set) var transcript: LookAheadTranscript
     let duration: Double
+    /// True while the next stretch is held back because the device is hot.
+    private(set) var isWaitingToCool = false
     /// Called when lines were added.
     var onUpdate: (() -> Void)?
     /// Called when recognition keeps failing and captions need another source.
@@ -57,16 +59,19 @@ final class LookAheadSession {
 
     /// Starts recognising the next stretch if playback at `position` needs one.
     func schedule(at position: Double) {
-        // Recognition is a burst of heavy work, which a hot phone should not start.
-        let isHot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-        guard !isHot, Date() >= retryNotBefore,
+        isWaitingToCool = false
+        guard Date() >= retryNotBefore,
               let block = LookAheadPlanner.nextBlock(
                   position: position,
                   duration: duration,
                   covered: transcript.covered,
                   running: running
               ) else { return }
-        start(block)
+        // Recognition is a burst of heavy work, which a hot device should not start.
+        isWaitingToCool = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
+        if !isWaitingToCool {
+            start(block)
+        }
     }
 
     /// Stops recognising. What is on disk stays.

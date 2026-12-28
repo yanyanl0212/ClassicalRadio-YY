@@ -229,7 +229,7 @@ final class AudioPlayerManager: ObservableObject {
                 )
             }
         }
-        // Recognised ahead of playback: the history only goes up to where playback is.
+        // Recognised ahead of playback: every line there is, like a transcript, also those playback has not reached.
         if !currentItem.isLive, transcriber.lookAheadPlayhead != nil {
             return transcriber.lookAheadCues.map {
                 SubtitleHistoryItem(cue: $0, sourceLabel: LiveStreamTranscriber.lookAheadSourceLabel)

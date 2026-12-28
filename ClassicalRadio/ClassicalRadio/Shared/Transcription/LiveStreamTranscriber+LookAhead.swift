@@ -28,21 +28,23 @@ extension LiveStreamTranscriber {
             showLookAheadLines(upTo: playhead, in: cues)
         }
 
+        // A recognition that is running finishes during a pause, but no new one starts.
+        if !isPausedForPlayback {
+            session.schedule(at: position)
+        }
+
         let health: TranscriberHealthState
         if isPausedForPlayback {
             health = .paused
         } else if playhead.isRecognized {
             health = .listening(onDevice: true)
+        } else if session.isWaitingToCool {
+            health = .preparing("设备有点热，稍后接着识别")
         } else {
             health = .preparing("正在识别接下来的内容…")
         }
         if health != healthState {
             updateHealth(health)
-        }
-
-        // A recognition that is running finishes during a pause, but no new one starts.
-        if !isPausedForPlayback {
-            session.schedule(at: position)
         }
     }
 
