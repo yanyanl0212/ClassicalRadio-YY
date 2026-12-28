@@ -12,6 +12,9 @@ struct LookAheadStore {
     let directory: URL
     let limitBytes: Int
 
+    /// Raised when stored lines would come out differently now, so that files written before are dropped.
+    private static let version = 1
+
     private struct StoredTranscript: Codable {
         struct Cue: Codable {
             let start: Double
@@ -19,18 +22,20 @@ struct LookAheadStore {
             let text: String
         }
 
+        let version: Int
         let audioBytes: Int
         let covered: [[Double]]
         let cues: [Cue]
     }
 
-    /// Empty when nothing is stored, the file cannot be read, or the audio is not the file the lines were made from.
+    /// Empty when nothing is stored, the file cannot be read or is of another version, or the audio is not the file
+    /// the lines were made from.
     /// - Parameter audioBytes: The size of the audio file. A feed can serve different audio under the same address.
     func load(audioURL: URL, language: SpeechLanguage, audioBytes: Int) -> LookAheadTranscript {
         let file = fileURL(for: audioURL, language: language)
         guard let data = try? Data(contentsOf: file),
               let stored = try? JSONDecoder().decode(StoredTranscript.self, from: data),
-              stored.audioBytes == audioBytes else { return LookAheadTranscript() }
+              stored.version == Self.version, stored.audioBytes == audioBytes else { return LookAheadTranscript() }
         markUsed(file)
         return LookAheadTranscript(
             cues: stored.cues.map { TranscriptCue(startTime: $0.start, endTime: $0.end, text: $0.text) },
@@ -40,6 +45,7 @@ struct LookAheadStore {
 
     func save(_ transcript: LookAheadTranscript, audioURL: URL, language: SpeechLanguage, audioBytes: Int) {
         let stored = StoredTranscript(
+            version: Self.version,
             audioBytes: audioBytes,
             covered: transcript.covered.ranges.map { [$0.lowerBound, $0.upperBound] },
             cues: transcript.cues.map { .init(start: $0.startTime, end: $0.endTime, text: $0.text) }

@@ -48,6 +48,13 @@ final class LookAheadStoreTests: XCTestCase {
         XCTAssertEqual(store.load(audioURL: episode(1), language: .english, audioBytes: 501), empty, "When_AudioFileChanged")
 
         let file = try XCTUnwrap(FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil).first)
+        let stored = try String(contentsOf: file, encoding: .utf8)
+        XCTAssertTrue(stored.contains("\"version\":1"))
+        try Data(stored.replacingOccurrences(of: "\"version\":1", with: "\"version\":0").utf8).write(to: file)
+        XCTAssertEqual(store.load(audioURL: episode(1), language: .english, audioBytes: 500), empty, "When_OtherVersion")
+        try Data(stored.replacingOccurrences(of: "\"version\":1", with: "\"v\":1").utf8).write(to: file)
+        XCTAssertEqual(store.load(audioURL: episode(1), language: .english, audioBytes: 500), empty, "When_NoVersion")
+
         try Data("not json".utf8).write(to: file)
         XCTAssertEqual(store.load(audioURL: episode(1), language: .english, audioBytes: 500), empty, "When_FileIsCorrupt")
     }
