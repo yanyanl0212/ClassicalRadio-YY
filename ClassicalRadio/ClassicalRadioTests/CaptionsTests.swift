@@ -1,0 +1,224 @@
+import XCTest
+
+@MainActor
+final class CaptionsTests: XCTestCase {
+    private func cue(_ start: Double, _ text: String) -> TranscriptCue {
+        TranscriptCue(startTime: start, endTime: start + 4, text: text)
+    }
+
+    private func spoken(_ label: String, _ text: String, seekTime: Double? = nil) -> SubtitleHistoryItem {
+        SubtitleHistoryItem(timestampLabel: label, text: text, sourceLabel: "", seekTime: seekTime)
+    }
+
+    func testCaptionLine_LinesFromCues_Phases() {
+        let cues = [cue(0, "A"), cue(751, "B"), cue(760, "C")]
+        let cases: [(name: String, active: Int?, want: [CaptionLine.Phase])] = [
+            ("When_MiddleIsActive_Then_PastCurrentUpcoming", 1, [.past, .current, .upcoming]),
+            ("When_NothingSpokenYet_Then_AllUpcoming", nil, [.upcoming, .upcoming, .upcoming]),
+            ("When_LastIsActive_Then_NoneUpcoming", 2, [.past, .past, .current])
+        ]
+        for testCase in cases {
+            let lines = CaptionLine.lines(cues: cues, activeIndex: testCase.active)
+            XCTAssertEqual(lines.map(\.phase), testCase.want, testCase.name)
+        }
+    }
+
+    func testCaptionLine_LinesFromCues_KeepsTimeAndSeekTime() {
+        let lines = CaptionLine.lines(cues: [cue(751, "B")], activeIndex: 0)
+
+        XCTAssertEqual(lines.first?.time, "12:31")
+        XCTAssertEqual(lines.first?.seekTime, 751)
+        XCTAssertEqual(lines.first?.text, "B")
+    }
+
+    func testCaptionLine_LinesFromHistory_CurrentSentence() {
+        let history = [spoken("14:02:10", "Played by Martin Fröst."), spoken("14:03:05", "Coming up next")]
+        let cases: [(name: String, current: String, wantTexts: [String], wantPhases: [CaptionLine.Phase])] = [
+            (
+                "When_NoCurrent_Then_AllPast",
+                "",
+                ["Played by Martin Fröst.", "Coming up next"],
+                [.past, .past]
+            ),
+            (
+                "When_CurrentIsLastEntry_Then_ThatEntryIsCurrent",
+                "Coming up next",
+                ["Played by Martin Fröst.", "Coming up next"],
+                [.past, .current]
+            ),
+            (
+                "When_CurrentExtendsLastEntry_Then_ShowsLongerTextInPlace",
+                "Coming up next, a symphony by Haydn.",
+                ["Played by Martin Fröst.", "Coming up next, a symphony by Haydn."],
+                [.past, .current]
+            ),
+            (
+                "When_CurrentIsTailOfLastEntry_Then_KeepsLastEntry",
+                "up next",
+                ["Played by Martin Fröst.", "Coming up next"],
+                [.past, .current]
+            ),
+            (
+                "When_CurrentIsNew_Then_AddedAtTheEnd",
+                "You're listening to Radio 3.",
+                ["Played by Martin Fröst.", "Coming up next", "You're listening to Radio 3."],
+                [.past, .past, .current]
+            )
+        ]
+        for testCase in cases {
+            let lines = CaptionLine.lines(history: history, current: testCase.current, position: nil)
+            XCTAssertEqual(lines.map(\.text), testCase.wantTexts, testCase.name)
+            XCTAssertEqual(lines.map(\.phase), testCase.wantPhases, testCase.name)
+        }
+    }
+
+    func testCaptionLine_LinesFromHistory_WhenCurrentExtendsLastEntry_Then_KeepsItsIdentity() {
+        let history = [spoken("14:03:05", "Coming up next")]
+
+        let lines = CaptionLine.lines(history: history, current: "Coming up next, a symphony.", position: nil)
+
+        XCTAssertEqual(lines.map(\.id), history.map(\.id))
+        XCTAssertEqual(lines.first?.time, "14:03")
+    }
+
+    func testCaptionLine_LinesFromHistory_Times() {
+        var calendar = Calendar.current
+        calendar.timeZone = .current
+        let now = calendar.date(from: DateComponents(year: 2026, month: 12, day: 28, hour: 9, minute: 5, second: 40))!
+
+        let radio = CaptionLine.lines(
+            history: [spoken("14:02:10", "A")],
+            current: "B",
+            position: nil,
+            now: now
+        )
+        XCTAssertEqual(radio.map(\.time), ["14:02", "09:05"], "radio shows clock time without seconds")
+        XCTAssertEqual(radio.map(\.seekTime), [nil, nil], "live radio cannot jump")
+
+        let podcast = CaptionLine.lines(
+            history: [spoken("12:31", "A", seekTime: 751)],
+            current: "B",
+            position: 760,
+            now: now
+        )
+        XCTAssertEqual(podcast.map(\.time), ["12:31", "12:40"], "a podcast shows the position in the episode")
+        XCTAssertEqual(podcast.map(\.seekTime), [751, 760])
+    }
+
+    func testCaptionFollow_Target() {
+        let lines = CaptionLine.lines(cues: [cue(0, "A"), cue(5, "B"), cue(10, "C")], activeIndex: 1)
+        let spokenOnly = CaptionLine.lines(history: [spoken("14:02:10", "A"), spoken("14:02:20", "B")], current: "", position: nil)
+        let notStarted = CaptionLine.lines(cues: [cue(3, "A"), cue(5, "B")], activeIndex: nil)
+
+        var follow = CaptionFollow()
+        XCTAssertEqual(follow.target(in: lines), lines[1].id, "follows the current sentence")
+        XCTAssertEqual(follow.target(in: spokenOnly), spokenOnly[1].id, "without one, the last sentence spoken")
+        XCTAssertEqual(follow.target(in: notStarted), notStarted[0].id, "before the first sentence, the top")
+        XCTAssertNil(follow.target(in: []))
+
+        follow.userScrolled()
+        XCTAssertFalse(follow.isFollowing)
+        XCTAssertNil(follow.target(in: lines), "a scroll by hand stops the following")
+
+        follow.resume()
+        XCTAssertEqual(follow.target(in: lines), lines[1].id)
+    }
+
+    func testCaptionStatus_Make() {
+        struct Input {
+            var isLoadingTranscript = false
+            var hasTranscript = false
+            var hasCurrentLine = false
+            var health = TranscriberHealthState.listening(onDevice: true)
+            var needsSettings = false
+            var hasPendingCaptions = false
+        }
+        let cases: [(name: String, input: Input, want: CaptionStatus?)] = [
+            (
+                "When_TranscriptIsLoading_Then_SaysSo",
+                Input(isLoadingTranscript: true),
+                CaptionStatus(text: "正在加载字幕…")
+            ),
+            (
+                "When_SentenceIsShown_Then_Nothing",
+                Input(hasCurrentLine: true),
+                nil
+            ),
+            (
+                "When_TranscriptHasNotStarted_Then_Listening",
+                Input(hasTranscript: true, health: .idle),
+                CaptionStatus(text: "正在听", isListening: true)
+            ),
+            (
+                "When_MusicIsPlaying_Then_SaysSo",
+                Input(health: .silenceOrMusic),
+                CaptionStatus(text: "正在放音乐，主持人说话时会出现字幕")
+            ),
+            (
+                "When_Paused_Then_SaysSo",
+                Input(health: .paused),
+                CaptionStatus(text: "已暂停")
+            ),
+            (
+                "When_Preparing_Then_ShowsItsMessage",
+                Input(health: .preparing("正在连接电台音频流…")),
+                CaptionStatus(text: "正在连接电台音频流…")
+            ),
+            (
+                "When_CaptionsAreWaitingForTheirTime_Then_SaysTheyAreComing",
+                Input(hasPendingCaptions: true),
+                CaptionStatus(text: "字幕马上出来…")
+            ),
+            (
+                "When_ListeningWithNothingSaid_Then_Listening",
+                Input(),
+                CaptionStatus(text: "正在听", isListening: true)
+            ),
+            (
+                "When_RecognitionStopped_Then_OffersRetryEvenWithASentence",
+                Input(hasCurrentLine: true, health: .interrupted("断了")),
+                CaptionStatus(text: "断了", canRetry: true)
+            ),
+            (
+                "When_PermissionIsMissing_Then_OffersSettings",
+                Input(health: .interrupted("没有权限"), needsSettings: true),
+                CaptionStatus(text: "没有权限", canRetry: true, needsSettings: true)
+            ),
+            (
+                "When_TranscriptExists_Then_RecognitionErrorIsIgnored",
+                Input(hasTranscript: true, hasCurrentLine: true, health: .interrupted("断了")),
+                nil
+            )
+        ]
+        for testCase in cases {
+            let got = CaptionStatus.make(
+                isLoadingTranscript: testCase.input.isLoadingTranscript,
+                hasTranscript: testCase.input.hasTranscript,
+                hasCurrentLine: testCase.input.hasCurrentLine,
+                health: testCase.input.health,
+                needsSettings: testCase.input.needsSettings,
+                hasPendingCaptions: testCase.input.hasPendingCaptions
+            )
+            XCTAssertEqual(got, testCase.want, testCase.name)
+        }
+    }
+
+    func testCaptionSyncFix_DelayChange() {
+        XCTAssertEqual(CaptionSyncFix.tooEarly.delayChange, 0.5, "captions that come too early are shown later")
+        XCTAssertEqual(CaptionSyncFix.tooLate.delayChange, -0.5, "captions that come too late are shown sooner")
+    }
+
+    func testLiveStreamTranscriber_Apply_MovesTheDelayAndStopsAtTheLimit() {
+        let transcriber = LiveStreamTranscriber()
+        XCTAssertEqual(transcriber.liveDelaySeconds, 0)
+        XCTAssertFalse(transcriber.canApply(.tooLate), "the delay cannot go below zero")
+        XCTAssertTrue(transcriber.canApply(.tooEarly))
+
+        transcriber.apply(.tooEarly)
+        XCTAssertEqual(transcriber.liveDelaySeconds, 0.5)
+        XCTAssertTrue(transcriber.canApply(.tooLate))
+
+        transcriber.apply(.tooLate)
+        XCTAssertEqual(transcriber.liveDelaySeconds, 0)
+    }
+}

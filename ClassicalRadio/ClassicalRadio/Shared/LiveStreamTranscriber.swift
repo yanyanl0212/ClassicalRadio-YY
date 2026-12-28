@@ -206,7 +206,8 @@ final class LiveStreamTranscriber: ObservableObject {
     // 防串句版本号 & 节流/自然停顿切分
     private var sessionGeneration = UUID()
     private var pendingRawText = ""
-    private var activeSentenceAnchorTime: Double?
+    /// Playback time at which the sentence being shown began.
+    private(set) var activeSentenceAnchorTime: Double?
     private var lastDisplayUpdate = Date.distantPast
     private var throttleWorkItem: DispatchWorkItem?
     private var pauseCommitWorkItem: DispatchWorkItem?
