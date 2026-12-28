@@ -84,7 +84,8 @@ struct MacWindow: View {
         .frame(minWidth: 640, minHeight: 388)
         .environment(\.macAskToDelete) { pendingDeletion = $0 }
         .focusedSceneValue(\.macWindow, MacWindowActions(page: $page, panel: $panel, backup: $backupRequest) { addType = $0 })
-        // Esc, when the menu does not get the key first. With no panel the key is left to the system.
+        // Esc is not a key of the menu item: there it would close the panel behind an open popover.
+        // With no panel the key is left to the system.
         .onExitCommand(perform: shownPanel == nil ? nil : { panel = nil })
         .onChange(of: page) { _, _ in
             openPodcasts = []

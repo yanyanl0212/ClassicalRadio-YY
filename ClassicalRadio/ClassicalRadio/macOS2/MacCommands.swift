@@ -104,7 +104,6 @@ struct MacCommands: Commands {
             Button("关闭右侧面板") {
                 window?.panel.wrappedValue = nil
             }
-            .keyboardShortcut(.escape, modifiers: [])
             .disabled(window?.panel.wrappedValue == nil || player.currentItem == nil)
 
             Divider()
