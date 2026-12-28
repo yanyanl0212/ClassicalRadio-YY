@@ -160,6 +160,8 @@ struct MacWindow: View {
             MacTrackHistoryList(stationID: nil)
         case .podcastHistory:
             MacPodcastHistoryPage()
+        case .recordings:
+            MacRecordingsPage()
         }
     }
 }

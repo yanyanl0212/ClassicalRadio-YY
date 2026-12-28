@@ -10,6 +10,7 @@ struct MacSidebar: View {
     @ObservedObject private var favoriteTracks = FavoriteTrackStore.shared
     @ObservedObject private var favoriteEpisodes = FavoriteEpisodeStore.shared
     @ObservedObject private var trackHistory = TrackHistoryStore.shared
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     var body: some View {
         // A click on empty space would otherwise leave no page selected.
@@ -40,6 +41,7 @@ struct MacSidebar: View {
         case .favoriteEpisodes: favoriteEpisodes.episodes.count
         case .trackHistory: trackHistory.entries.count
         case .podcastHistory: player.podcastPlayHistory.count
+        case .recordings: recorder.recordings.count
         }
     }
 }

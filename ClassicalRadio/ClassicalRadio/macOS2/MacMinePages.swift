@@ -136,6 +136,92 @@ struct MacPodcastHistoryPage: View {
     }
 }
 
+/// The pieces of stations the listener recorded. A click plays one.
+struct MacRecordingsPage: View {
+    @EnvironmentObject private var player: AudioPlayerManager
+    @ObservedObject private var recorder = RadioRecorder.shared
+
+    @State private var pendingDeletion: Recording?
+
+    var body: some View {
+        if recorder.recordings.isEmpty {
+            ContentUnavailableView {
+                Label("还没有录音", systemImage: "waveform")
+            } description: {
+                Text("听电台时点播放栏的「录音」，再点一下就保存在这里。")
+            }
+        } else {
+            List {
+                Section {
+                    MacMineHeader()
+                    ForEach(recorder.recordings, content: row)
+                } footer: {
+                    Text("共 \(PodcastDownloadStore.sizeText(recorder.totalBytes))。录音不会自动删除，右键可以删掉。")
+                }
+            }
+            .alert(
+                "删除「\(pendingDeletion?.title ?? "")」？",
+                isPresented: Binding(
+                    get: { pendingDeletion != nil },
+                    set: { if !$0 { pendingDeletion = nil } }
+                ),
+                presenting: pendingDeletion
+            ) { recording in
+                Button("取消", role: .cancel) {}
+                Button("删除", role: .destructive) {
+                    player.deleteRecording(recording)
+                }
+            } message: { _ in
+                Text("录下的声音会一起删掉，找不回来。")
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(for recording: Recording) -> some View {
+        let isCurrent = player.currentItem?.isPlaying(recording) == true
+        let cover = Cover(name: recording.stationName)
+        let time = MacDay.date(recording.startedAt)
+
+        if let duration = recording.duration {
+            MacMineRow(
+                cover: cover,
+                title: recording.title,
+                detail: "\(AudioPlayerManager.formatTime(duration)) · \(recorder.sizeText(for: recording))",
+                tint: isCurrent ? AppTheme.radioPrimary : nil,
+                source: recording.stationName,
+                time: time,
+                action: {
+                    // Playing the current recording again would pause it.
+                    if !(isCurrent && player.isPlaying) {
+                        player.playRecording(recording)
+                    }
+                }
+            ) { _ in
+            }
+            .contextMenu {
+                Button("在访达中显示") {
+                    NSWorkspace.shared.activateFileViewerSelecting([recorder.fileURL(for: recording)])
+                }
+                Button("删除") {
+                    pendingDeletion = recording
+                }
+            }
+        } else {
+            // Still being written: it can neither be played nor deleted yet.
+            MacMineRow(
+                cover: cover,
+                title: recording.title,
+                detail: recorder.startedAt == recording.startedAt ? "正在录" : "正在保存",
+                detailTint: AppTheme.liveBadge,
+                source: recording.stationName,
+                time: time
+            ) { _ in
+            }
+        }
+    }
+}
+
 /// Lists that go by day: today, yesterday, then the date.
 enum MacDay {
     static func group<Item>(_ items: [Item], by date: (Item) -> Date) -> [(day: Date, items: [Item])] {

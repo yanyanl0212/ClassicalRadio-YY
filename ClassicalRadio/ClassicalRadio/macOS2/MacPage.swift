@@ -9,9 +9,10 @@ enum MacPage: Hashable {
     case favoriteEpisodes
     case trackHistory
     case podcastHistory
+    case recordings
 
     static let library: [MacPage] = [.stations, .podcasts]
-    static let mine: [MacPage] = [.favoriteTracks, .favoriteEpisodes, .trackHistory, .podcastHistory]
+    static let mine: [MacPage] = [.favoriteTracks, .favoriteEpisodes, .trackHistory, .podcastHistory, .recordings]
 
     var title: String {
         switch self {
@@ -21,6 +22,7 @@ enum MacPage: Hashable {
         case .favoriteEpisodes: "收藏单集"
         case .trackHistory: "听过的曲目"
         case .podcastHistory: "听过的播客"
+        case .recordings: "电台录音"
         }
     }
 
@@ -32,6 +34,7 @@ enum MacPage: Hashable {
         case .favoriteEpisodes: "heart"
         case .trackHistory: "clock.arrow.circlepath"
         case .podcastHistory: "play.circle"
+        case .recordings: "waveform"
         }
     }
 
