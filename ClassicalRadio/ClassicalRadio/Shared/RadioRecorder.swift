@@ -118,6 +118,20 @@ final class RadioRecorder: ObservableObject {
         }
     }
 
+    /// Starts to record the station, or ends the recording that runs.
+    func toggle(station: PlaybackItem) {
+        if startedAt != nil {
+            stop()
+        } else {
+            start(stationID: station.subscriptionID, stationName: station.title, url: station.url)
+        }
+    }
+
+    /// A recording starts only while the station plays, and can always be ended.
+    func canToggle(isPlaying: Bool) -> Bool {
+        startedAt != nil || isPlaying
+    }
+
     func stop() {
         guard let stream else { return }
         stream.stop { [weak self] in

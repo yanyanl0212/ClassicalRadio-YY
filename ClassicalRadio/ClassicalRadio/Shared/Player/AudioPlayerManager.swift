@@ -216,6 +216,13 @@ final class AudioPlayerManager: ObservableObject {
         startPlayback(item: .recording(recording, file: RadioRecorder.shared.fileURL(for: recording)))
     }
 
+    func deleteRecording(_ recording: Recording) {
+        if currentItem?.isPlaying(recording) == true {
+            stop()
+        }
+        RadioRecorder.shared.delete(recording)
+    }
+
     func startPlayback(item: PlaybackItem) {
         saveCurrentPodcastProgress(force: true)
         configureAudioSession()

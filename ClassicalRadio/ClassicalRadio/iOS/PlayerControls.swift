@@ -162,11 +162,7 @@ struct PlayerControls: View {
         let startedAt = recorder.startedAt
 
         return Button {
-            if startedAt != nil {
-                recorder.stop()
-            } else {
-                recorder.start(stationID: item.subscriptionID, stationName: item.title, url: item.url)
-            }
+            recorder.toggle(station: item)
         } label: {
             Group {
                 if let startedAt {
@@ -192,7 +188,7 @@ struct PlayerControls: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(startedAt == nil && !player.isPlaying)
+        .disabled(!recorder.canToggle(isPlaying: player.isPlaying))
         .accessibilityLabel(startedAt == nil ? "录音" : "停止录音")
     }
 

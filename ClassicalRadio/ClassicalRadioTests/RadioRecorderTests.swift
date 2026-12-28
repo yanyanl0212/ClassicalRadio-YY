@@ -75,6 +75,23 @@ final class RadioRecorderTests: XCTestCase {
         XCTAssertTrue(makeRecorder().recordings.isEmpty)
     }
 
+    func testRadioRecorder_Toggle_StartsThenStops() async {
+        let recorder = makeRecorder()
+        let item = PlaybackItem.live(subscriptionID: UUID(), name: "A", url: station)
+        XCTAssertFalse(recorder.canToggle(isPlaying: false))
+        XCTAssertTrue(recorder.canToggle(isPlaying: true))
+
+        recorder.toggle(station: item)
+        await wait(for: "recording") { recorder.recordings.count == 1 }
+
+        XCTAssertEqual(recorder.recordings.first?.stationName, "A")
+        XCTAssertTrue(recorder.canToggle(isPlaying: false))
+
+        recorder.toggle(station: item)
+
+        XCTAssertNil(recorder.startedAt)
+    }
+
     private func makeRecorder(maxDuration: TimeInterval = 60) -> RadioRecorder {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StationStub.self]

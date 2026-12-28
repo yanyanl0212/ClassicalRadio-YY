@@ -19,7 +19,7 @@ struct RecordingsList: View {
                         row(for: recording)
                     }
                     .onDelete { offsets in
-                        offsets.map { recorder.recordings[$0] }.forEach(delete)
+                        offsets.map { recorder.recordings[$0] }.forEach { player.deleteRecording($0) }
                     }
                 } footer: {
                     Text("共 \(PodcastDownloadStore.sizeText(recorder.totalBytes))。录音不会自动删除，左滑可以删掉。")
@@ -54,12 +54,5 @@ struct RecordingsList: View {
             .padding(.vertical, 8)
             .deleteDisabled(true)
         }
-    }
-
-    private func delete(_ recording: Recording) {
-        if player.currentItem?.isPlaying(recording) == true {
-            player.stop()
-        }
-        recorder.delete(recording)
     }
 }
