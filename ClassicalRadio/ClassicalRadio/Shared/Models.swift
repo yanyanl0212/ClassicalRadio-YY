@@ -326,10 +326,14 @@ struct TrackTitleParts: Equatable {
     /// Some stations send the labels of their playout system for jingles, trailers and
     /// voice links: a two-letter code and a year where the artist goes ("TR 2026"),
     /// or "VT" with the date of the recording. A news bulletin has NEWS or HEADLINES there,
-    /// and a programme schedule begins with its clock time ("18:00:Nachrichten").
+    /// and a programme schedule begins with its clock time ("18:00:Nachrichten"),
+    /// also when nothing else comes with it ("18:00 Nachrichten").
     static func isPlayoutLabel(_ rawTitle: String) -> Bool {
         if rawTitle.wholeMatch(of: voiceTrackLabel) != nil { return true }
-        guard let artist = TrackTitleParts(rawTitle).artist else { return false }
+        let parts = TrackTitleParts(rawTitle)
+        guard let artist = parts.artist else {
+            return parts.title.prefixMatch(of: scheduleEntry) != nil
+        }
         if artist.firstMatch(of: bulletinLabel) != nil { return true }
         if artist.prefixMatch(of: clockTimeLabel) != nil { return true }
         return artist.wholeMatch(of: codeAndYearLabel) != nil
@@ -339,6 +343,8 @@ struct TrackTitleParts: Equatable {
     private nonisolated(unsafe) static let voiceTrackLabel = /VT\s.*\d{4}-\d{2}-\d{2}.*/
     private nonisolated(unsafe) static let bulletinLabel = /\b(NEWS|HEADLINES)\b/.ignoresCase()
     private nonisolated(unsafe) static let clockTimeLabel = /\d{1,2}:\d{2}/
+    // A time alone can be the name of a piece ("4:33").
+    private nonisolated(unsafe) static let scheduleEntry = /\d{1,2}:\d{2}[\s:]+\S/
     private nonisolated(unsafe) static let codeAndYearLabel = /[A-Z]{2} (19|20)\d{2}/
 }
 

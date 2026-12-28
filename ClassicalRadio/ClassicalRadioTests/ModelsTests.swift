@@ -58,7 +58,12 @@ final class TrackTitlePartsTests: XCTestCase {
             ("Morning News - Bulletin", true),
             ("18:00:Nachrichten - Aktuelle Nachrichten rund um die Uhr.", true),
             ("9:05 Kontext - Die Kultursendung", true),
+            ("18:00 Nachrichten", true),
+            ("18:00:Nachrichten", true),
+            // A title that begins this way and comes without a performer is hidden too.
+            ("10:15 Saturday Night", true),
             ("John Cage - 4:33", false),
+            ("4:33", false),
             ("The Cure - 10:15 Saturday Night", false),
             ("Matthew Halsall - The Temple Within", false),
             ("2Cellos - Thunderstruck", false),
