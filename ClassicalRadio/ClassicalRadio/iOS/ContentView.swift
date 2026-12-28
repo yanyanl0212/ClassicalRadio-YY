@@ -241,7 +241,7 @@ struct ContentView: View {
             .buttonStyle(.plain)
 
             if detail == nil {
-                starButton(for: subscription)
+                pinButton(for: subscription)
             }
 
             Button {
@@ -274,23 +274,24 @@ struct ContentView: View {
         .accessibilityLabel("节目介绍：\(podcast.name)")
     }
 
-    private func starButton(for subscription: Subscription) -> some View {
-        let isStarred = subscription.starredAt != nil
+    /// Moves a station or podcast to the top of its list. Nothing else depends on it.
+    private func pinButton(for subscription: Subscription) -> some View {
+        let isPinned = subscription.starredAt != nil
 
         return Button {
             withAnimation {
                 store.toggleStar(subscription)
             }
         } label: {
-            Image(systemName: isStarred ? "star.fill" : "star")
-                .font(.system(size: 17))
-                .foregroundStyle(isStarred ? AppTheme.starYellow : AppTheme.textSecondary)
+            Image(systemName: isPinned ? "pin.fill" : "pin")
+                .font(.system(size: 16))
+                .foregroundStyle(isPinned ? AppTheme.utilitySlate : AppTheme.textSecondary)
                 .frame(width: 36, height: 44)
                 .contentShape(Rectangle())
         }
         // Inside a NavigationLink, this keeps the tap from opening the row.
         .buttonStyle(.borderless)
-        .accessibilityLabel(isStarred ? "取消星标：\(subscription.name)" : "加星标：\(subscription.name)")
+        .accessibilityLabel(isPinned ? "取消置顶：\(subscription.name)" : "置顶：\(subscription.name)")
     }
 
     // MARK: - 播客页
@@ -316,7 +317,7 @@ struct ContentView: View {
                                         isCurrent: isCurrent,
                                         isPlaying: player.isPlaying
                                     )
-                                    starButton(for: subscription)
+                                    pinButton(for: subscription)
                                     podcastInfoButton(for: subscription)
                                 }
                             }
