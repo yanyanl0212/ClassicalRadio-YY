@@ -57,7 +57,7 @@ struct PlayerControls: View {
 
                     Spacer()
 
-                    recordButton
+                    SleepTimerMenuButton(title: "定时")
                 } else {
                     queueButton
 
@@ -94,8 +94,13 @@ struct PlayerControls: View {
 
             Spacer()
 
-            SleepTimerMenuButton()
-                .frame(width: 60, height: 44)
+            if item.isLive {
+                recordButton
+                    .frame(width: 60, alignment: .trailing)
+            } else {
+                SleepTimerMenuButton()
+                    .frame(width: 60, height: 44)
+            }
         }
     }
 
@@ -154,35 +159,41 @@ struct PlayerControls: View {
     }
 
     private var recordButton: some View {
-        Button {
-            if recorder.startedAt != nil {
+        let startedAt = recorder.startedAt
+
+        return Button {
+            if startedAt != nil {
                 recorder.stop()
             } else {
                 recorder.start(stationID: item.subscriptionID, stationName: item.title, url: item.url)
             }
         } label: {
-            if let startedAt = recorder.startedAt {
-                VStack(spacing: 3) {
-                    Image(systemName: "stop.circle.fill")
-                        .font(.system(size: 22, weight: .medium))
-                        .frame(height: 24)
-                    Text(startedAt, style: .timer)
-                        .font(.system(size: 10, weight: .semibold).monospacedDigit())
-                        .multilineTextAlignment(.center)
+            Group {
+                if let startedAt {
+                    Label {
+                        Text(startedAt, style: .timer)
+                            .monospacedDigit()
+                    } icon: {
+                        Image(systemName: "stop.circle.fill")
+                    }
+                    .foregroundStyle(AppTheme.liveBadge)
+                } else {
+                    Label("录音", systemImage: "record.circle")
+                        .foregroundStyle(AppTheme.utilitySlate)
+                        .opacity(player.isPlaying ? 1 : 0.35)
                 }
-                .foregroundStyle(AppTheme.liveBadge)
-                .frame(width: 60, height: 50)
-                .contentShape(Rectangle())
-            } else {
-                controlLabel("录音") {
-                    Image(systemName: "record.circle")
-                }
-                .opacity(player.isPlaying ? 1 : 0.35)
             }
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 9)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(AppTheme.utilitySoftBackground))
+            .fixedSize()
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(recorder.startedAt == nil && !player.isPlaying)
-        .accessibilityLabel(recorder.startedAt == nil ? "录音" : "停止录音")
+        .disabled(startedAt == nil && !player.isPlaying)
+        .accessibilityLabel(startedAt == nil ? "录音" : "停止录音")
     }
 
     /// The only switch for captions. The block they show in opens the full page.

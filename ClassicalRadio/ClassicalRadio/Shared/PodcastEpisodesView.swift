@@ -64,18 +64,16 @@ struct PodcastEpisodesView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         #endif
+        #if os(macOS)
         .toolbar {
-            #if os(macOS)
             ToolbarItem(placement: .automatic) {
                 PodcastQueueToolbarButton {
                     showingQueueSheet = true
                 }
             }
-            #endif
             ToolbarItem(placement: .automatic) {
                 SleepTimerMenuButton()
             }
-            #if os(macOS)
             ToolbarItem(placement: .automatic) {
                 Button {
                     Task { await loadEpisodes() }
@@ -90,8 +88,8 @@ struct PodcastEpisodesView: View {
                 .help("刷新单集列表")
                 .accessibilityLabel("刷新单集")
             }
-            #endif
         }
+        #endif
         .refreshable {
             await loadEpisodes()
         }
