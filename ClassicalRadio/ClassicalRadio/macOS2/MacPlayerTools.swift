@@ -2,8 +2,8 @@
 import AVKit
 import SwiftUI
 
-/// The right end of the player bar: speed for what has a length, the sleep timer, recording for a station,
-/// and where the sound goes.
+/// The right end of the player bar: the volume, speed for what has a length, the sleep timer,
+/// recording for a station, and where the sound goes.
 struct MacPlayerTools: View {
     let item: PlaybackItem
     let isCompact: Bool
@@ -13,6 +13,7 @@ struct MacPlayerTools: View {
 
     var body: some View {
         HStack(spacing: 6) {
+            MacVolumeControl(showsSlider: !isCompact)
             if !item.isLive {
                 speedMenu
             }
@@ -61,6 +62,54 @@ struct MacPlayerTools: View {
         .fixedSize()
         .help("播放倍速")
         .accessibilityLabel("播放倍速")
+    }
+}
+
+/// The app's own volume: a speaker that mutes and a short slider.
+/// Without room for the slider, the speaker opens it in a popover.
+private struct MacVolumeControl: View {
+    let showsSlider: Bool
+
+    @EnvironmentObject private var player: AudioPlayerManager
+
+    @State private var isChoosing = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            Button {
+                if showsSlider {
+                    player.isMuted.toggle()
+                } else {
+                    isChoosing = true
+                }
+            } label: {
+                Group {
+                    if player.isMuted || player.volume == 0 {
+                        Image(systemName: "speaker.slash.fill")
+                    } else {
+                        Image(systemName: "speaker.wave.3.fill", variableValue: Double(player.volume))
+                    }
+                }
+                .font(MacMetrics.toolFont)
+                .frame(width: MacMetrics.toolButton, height: MacMetrics.toolButton)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help("音量")
+            .accessibilityLabel(showsSlider ? (player.isMuted ? "取消静音" : "静音") : "音量")
+            .popover(isPresented: $isChoosing, arrowEdge: .top) {
+                MacVolumeControl(showsSlider: true)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+            }
+
+            if showsSlider {
+                Slider(value: $player.volume, in: 0...1)
+                    .controlSize(.small)
+                    .frame(width: 72)
+                    .accessibilityLabel("音量")
+            }
+        }
     }
 }
 

@@ -20,6 +20,19 @@ final class AudioPlayerManager: ObservableObject {
     @Published var currentTime: Double = 0
     @Published private(set) var duration: Double = 0
     @Published private(set) var playbackRate: Float = 1.0
+    /// The app's own volume, from 0 to 1. The system volume is not touched.
+    @Published var volume = UserDefaults.standard.object(forKey: AudioPlayerManager.volumeStorageKey) as? Float ?? 1 {
+        didSet {
+            player?.volume = volume
+            UserDefaults.standard.set(volume, forKey: Self.volumeStorageKey)
+            if volume > 0 {
+                isMuted = false
+            }
+        }
+    }
+    @Published var isMuted = false {
+        didSet { player?.isMuted = isMuted }
+    }
     @Published var errorMessage: String?
     @Published var errorDetail: String?
 
@@ -68,6 +81,7 @@ final class AudioPlayerManager: ObservableObject {
     let podcastHistoryStorageKey = "classical_radio_podcast_history_v1"
     let lastRadioStorageKey = "classical_radio_last_live_station_v1"
     let lastRadioDateStorageKey = "classical_radio_last_live_at_v1"
+    private static let volumeStorageKey = "classical_radio_volume_v1"
 
     let transcriber = LiveStreamTranscriber()
 
@@ -304,6 +318,8 @@ final class AudioPlayerManager: ObservableObject {
         newPlayer.automaticallyWaitsToMinimizeStalling = true
         // External playback is AirPlay video: the receiver opens a video player for plain audio.
         newPlayer.allowsExternalPlayback = false
+        newPlayer.volume = volume
+        newPlayer.isMuted = isMuted
         player = newPlayer
         activeAVPlayer = newPlayer
 
