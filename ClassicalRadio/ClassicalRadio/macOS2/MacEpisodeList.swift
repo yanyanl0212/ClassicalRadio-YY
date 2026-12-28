@@ -1,19 +1,40 @@
 #if os(macOS)
 import SwiftUI
 
+/// What the feeds of the podcasts held when they were read last. It lasts as long as the window,
+/// so a podcast gone back to shows its episodes at once.
+@MainActor
+final class MacLoadedFeeds {
+    struct Feed {
+        let episodes: [Episode]
+        let author: String?
+    }
+
+    var feeds: [UUID: Feed] = [:]
+}
+
 /// The episodes of one podcast: its cover and name over a row for each episode.
 struct MacEpisodeList: View {
     let podcast: Subscription
+    let loaded: MacLoadedFeeds
 
     @EnvironmentObject private var store: SubscriptionStore
     @ObservedObject private var covers = PodcastCoverStore.shared
 
-    @State private var episodes: [Episode] = []
+    @State private var episodes: [Episode]
     @State private var author: String?
     @State private var isLoading = false
     @State private var errorMessage: String?
     @State private var shownNotes: EpisodeNotesPayload?
     @State private var isShowingInfo = false
+
+    init(podcast: Subscription, loaded: MacLoadedFeeds) {
+        self.podcast = podcast
+        self.loaded = loaded
+        let feed = loaded.feeds[podcast.id]
+        _episodes = State(initialValue: feed?.episodes ?? [])
+        _author = State(initialValue: feed?.author)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -49,12 +70,10 @@ struct MacEpisodeList: View {
                 }
             }
         }
-        // The feed is fetched each time the podcast is chosen. The menu fetches it again while it stays.
         .focusedSceneValue(\.macRefresh, isLoading ? nil : { Task { await load() } })
+        // Episodes shown from the last time are brought up to date without a word about it.
         .task {
-            if episodes.isEmpty {
-                await load()
-            }
+            await load(quietly: !episodes.isEmpty)
         }
         .sheet(item: $shownNotes) { notes in
             EpisodeNotesSheetView(payload: notes)
@@ -109,13 +128,21 @@ struct MacEpisodeList: View {
         .padding(.vertical, 8)
     }
 
-    private func load() async {
-        isLoading = true
-        errorMessage = nil
+    private func load(quietly: Bool = false) async {
+        if !quietly {
+            isLoading = true
+            errorMessage = nil
+        }
+        defer {
+            if !quietly {
+                isLoading = false
+            }
+        }
         do {
             let feed = try await RSSFeedService.shared.fetchFeed(from: podcast.urlString)
             episodes = feed.episodes
             author = feed.author
+            loaded.feeds[podcast.id] = .init(episodes: feed.episodes, author: feed.author)
             feed.info.save(for: podcast.urlString)
             PodcastCoverStore.shared.set(feed.artworkURL, for: podcast.id)
             if let language = feed.language.flatMap(SpeechLanguage.init(languageTag:)) {
@@ -123,9 +150,10 @@ struct MacEpisodeList: View {
             }
         } catch {
             print("[ClassicalRadio][Feed] \(error)")
-            errorMessage = "没能取到单集，检查一下网络再试"
+            if !quietly {
+                errorMessage = "没能取到单集，检查一下网络再试"
+            }
         }
-        isLoading = false
     }
 }
 #endif

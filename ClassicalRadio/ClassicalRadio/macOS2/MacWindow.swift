@@ -14,6 +14,7 @@ struct MacWindow: View {
     /// Nil once the user closed it. Not remembered: the next launch shows it again.
     @State private var panel: MacPanel? = .nowPlaying
     @State private var backupRequest: MacBackupRequest?
+    @State private var loadedFeeds = MacLoadedFeeds()
 
     /// The panel is about what plays, and goes away with it.
     private var shownPanel: MacPanel? {
@@ -123,7 +124,7 @@ struct MacWindow: View {
         case .stations:
             MacSubscriptionList(type: .radio, onSelect: player.playLive(subscription:))
         case .podcasts:
-            MacPodcastsPage(showsNames: showsPodcastNames)
+            MacPodcastsPage(showsNames: showsPodcastNames, loaded: loadedFeeds)
         case .favoriteTracks:
             MacFavoriteTracksPage()
         case .favoriteEpisodes:

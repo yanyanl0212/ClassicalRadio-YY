@@ -5,6 +5,7 @@ import SwiftUI
 struct MacPodcastsPage: View {
     /// False in a narrow window: the podcasts keep only their covers.
     let showsNames: Bool
+    let loaded: MacLoadedFeeds
 
     @EnvironmentObject private var store: SubscriptionStore
 
@@ -16,28 +17,22 @@ struct MacPodcastsPage: View {
     }
 
     var body: some View {
-        if podcasts.isEmpty {
-            MacSubscriptionList(type: .podcast) { _ in }
-        } else {
-            let shown = podcasts.first { $0.id.uuidString == shownID }
-
+        // With none chosen, or the chosen one deleted, the first one shows.
+        if let shown = podcasts.first(where: { $0.id.uuidString == shownID }) ?? podcasts.first {
             HStack(spacing: 0) {
-                MacSubscriptionList(type: .podcast, layout: showsNames ? .names : .covers, selectedID: shown?.id) {
+                MacSubscriptionList(type: .podcast, layout: showsNames ? .names : .covers, selectedID: shown.id) {
                     shownID = $0.id.uuidString
                 }
                 .frame(width: showsNames ? MacMetrics.podcastNamesWidth : MacMetrics.podcastCoversWidth)
 
                 Divider()
 
-                if let shown {
-                    MacEpisodeList(podcast: shown)
-                        // Another podcast starts over: its own episodes, fetched again.
-                        .id(shown.id)
-                } else {
-                    ContentUnavailableView("选一个播客看它的单集", systemImage: SourceType.podcast.systemImage)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
+                MacEpisodeList(podcast: shown, loaded: loaded)
+                    // Another podcast starts over, with its own episodes.
+                    .id(shown.id)
             }
+        } else {
+            MacSubscriptionList(type: .podcast) { _ in }
         }
     }
 }
