@@ -149,11 +149,11 @@ struct MacEpisodeColumns<Title: View>: View {
             title
                 .frame(maxWidth: .infinity, alignment: .leading)
             date
-                .frame(width: 96, alignment: .leading)
+                .frame(width: 116, alignment: .leading)
             length
                 .frame(width: 64, alignment: .leading)
             progress
-                .frame(width: 84, alignment: .leading)
+                .frame(width: 78, alignment: .leading)
         }
         .lineLimit(1)
     }
