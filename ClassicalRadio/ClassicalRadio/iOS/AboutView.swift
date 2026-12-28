@@ -55,7 +55,7 @@ struct AboutView: View {
                 restore(backup)
             }
         } message: { backup in
-            Text(Self.summary(of: backup) + "\n\n手机上已有的会留着，只加进没有的。")
+            Text(backup.summary + "\n\n" + AppBackup.keepsWhatIsHere)
         }
         .alert(item: $notice) { notice in
             Alert(title: Text(notice.title), message: Text(notice.message), dismissButton: .default(Text("好")))
@@ -130,14 +130,7 @@ struct AboutView: View {
     }
 
     private func export() {
-        var backup = AppBackup()
-        backup.subscriptions = store.subscriptions
-        backup.favoriteTracks = FavoriteTrackStore.shared.tracks
-        backup.favoriteEpisodes = FavoriteEpisodeStore.shared.episodes
-        backup.trackHistory = TrackHistoryStore.shared.entries
-        backup.podcastQueue = player.podcastQueue
-        backup.podcastHistory = player.podcastPlayHistory
-
+        let backup = AppBackup(store: store, player: player)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(backup.fileName)
         do {
             try backup.encoded().write(to: url, options: .atomic)
@@ -149,36 +142,14 @@ struct AboutView: View {
 
     private func read(_ result: Result<URL, Error>) {
         do {
-            let url = try result.get()
-            // A file from the Files app is outside the app's own folder.
-            let isScoped = url.startAccessingSecurityScopedResource()
-            defer {
-                if isScoped {
-                    url.stopAccessingSecurityScopedResource()
-                }
-            }
-            pendingBackup = try AppBackup(data: Data(contentsOf: url))
+            pendingBackup = try AppBackup(fileAt: result.get())
         } catch {
             notice = Notice(title: "读不了这个文件", message: "请选「备份」存下来的那个文件。")
         }
     }
 
     private func restore(_ backup: AppBackup) {
-        let (added, ids) = store.restore(backup.subscriptions)
-        let remapped = backup.remapped(ids)
-        let counts: [(Int, String)] = [
-            (added.filter { $0.type == .radio }.count, "个电台"),
-            (added.filter { $0.type == .podcast }.count, "个播客"),
-            (FavoriteTrackStore.shared.restore(remapped.favoriteTracks), "首收藏曲目"),
-            (FavoriteEpisodeStore.shared.restore(remapped.favoriteEpisodes), "集收藏"),
-            (TrackHistoryStore.shared.restore(remapped.trackHistory), "首听过的曲目"),
-            (player.restore(queue: remapped.podcastQueue, history: remapped.podcastHistory), "集听过的播客")
-        ]
-        let parts = counts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }
-        notice = Notice(
-            title: "已恢复",
-            message: parts.isEmpty ? "备份里的东西手机上都有了。" : "新增 " + parts.joined(separator: "、")
-        )
+        notice = Notice(title: "已恢复", message: backup.restore(into: store, player: player))
     }
 
     private func writeMail() {
@@ -206,19 +177,6 @@ struct AboutView: View {
         var info = utsname()
         uname(&info)
         return withUnsafeBytes(of: &info.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
-    }
-
-    private static func summary(of backup: AppBackup) -> String {
-        let counts: [(Int, String)] = [
-            (backup.subscriptions.filter { $0.type == .radio }.count, "个电台"),
-            (backup.subscriptions.filter { $0.type == .podcast }.count, "个播客"),
-            (backup.favoriteTracks.count, "首收藏曲目"),
-            (backup.favoriteEpisodes.count, "集收藏"),
-            (backup.trackHistory.count, "首听过的曲目"),
-            (backup.podcastHistory.count, "集听过的播客")
-        ]
-        let date = backup.exportedAt.formatted(.dateTime.month().day())
-        return "\(date)的备份\n" + counts.filter { $0.0 > 0 }.map { "\($0.0) \($0.1)" }.joined(separator: "、")
     }
 }
 
