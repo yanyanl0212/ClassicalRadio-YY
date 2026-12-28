@@ -38,7 +38,7 @@ struct MacPlayerTools: View {
                 showsTitle: !isCompact,
                 isOn: Binding(
                     get: { panel == .list },
-                    set: { panel = $0 ? .list : nil }
+                    set: { panel = $0 ? .list : .nowPlaying }
                 )
             )
         }

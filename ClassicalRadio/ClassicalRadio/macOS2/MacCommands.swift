@@ -87,16 +87,16 @@ struct MacCommands: Commands {
             Divider()
 
             Group {
-                panelToggle(.nowPlaying)
+                Toggle(panelTitle(.nowPlaying), isOn: panelBinding(.nowPlaying, whenOff: nil))
                 Toggle(panelTitle(.captions), isOn: Binding(
-                    get: { window?.panel.wrappedValue == .captions },
+                    get: { player.currentItem != nil && window?.panel.wrappedValue == .captions },
                     set: { _ in
                         if let window {
                             MacPanel.captionsButtonPressed(panel: window.panel, player: player)
                         }
                     }
                 ))
-                panelToggle(.list)
+                Toggle(panelTitle(.list), isOn: panelBinding(.list, whenOff: .nowPlaying))
             }
             // The panel is about what plays.
             .disabled(window == nil || player.currentItem == nil)
@@ -181,11 +181,11 @@ struct MacCommands: Commands {
         }
     }
 
-    private func panelToggle(_ kind: MacPanel) -> some View {
-        Toggle(panelTitle(kind), isOn: Binding(
+    private func panelBinding(_ kind: MacPanel, whenOff: MacPanel?) -> Binding<Bool> {
+        Binding(
             get: { player.currentItem != nil && window?.panel.wrappedValue == kind },
-            set: { window?.panel.wrappedValue = $0 ? kind : nil }
-        ))
+            set: { window?.panel.wrappedValue = $0 ? kind : whenOff }
+        )
     }
 
     /// With nothing playing the list is named as for a podcast.

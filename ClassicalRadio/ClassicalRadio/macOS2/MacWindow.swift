@@ -20,7 +20,8 @@ struct MacWindow: View {
     @State private var sidebar = NavigationSplitViewVisibility.all
     @State private var addType: SourceType?
     @State private var pendingDeletion: Subscription?
-    @State private var panel: MacPanel?
+    /// Nil once the user closed it. Not remembered: the next launch shows it again.
+    @State private var panel: MacPanel? = .nowPlaying
     @State private var backupRequest: MacBackupRequest?
 
     /// The panel is about what plays, and goes away with it.
@@ -100,9 +101,9 @@ struct MacWindow: View {
                 panel = .nowPlaying
             }
         }
-        // With no panel nothing would show that captions still run.
+        // Captions go on behind the list. Anywhere else nothing would show that they still run.
         .onChange(of: panel) { _, new in
-            if new == nil && player.captionsAreOn {
+            if new != .captions && new != .list && player.captionsAreOn {
                 player.toggleCaptions()
             }
         }
@@ -114,7 +115,7 @@ struct MacWindow: View {
         // Captions end with the station or episode they belong to, and their panel with them.
         .onChange(of: player.captionsAreOn) { _, isOn in
             if !isOn && panel == .captions {
-                panel = nil
+                panel = .nowPlaying
             }
         }
         .sheet(item: $addType) { type in

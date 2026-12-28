@@ -30,12 +30,12 @@ enum MacPanel {
 
     /// What the 字幕 button does. It turns captions on and shows them. While another panel covers them
     /// they go on, so what was recognised is there on the way back, and the button only shows them.
-    /// It turns them off while they are in sight.
+    /// It turns them off while they are in sight, and the panel goes back to what plays.
     @MainActor
     static func captionsButtonPressed(panel: Binding<MacPanel?>, player: AudioPlayerManager) {
         if player.captionsAreOn && panel.wrappedValue == .captions {
             player.toggleCaptions()
-            panel.wrappedValue = nil
+            panel.wrappedValue = .nowPlaying
             return
         }
         if !player.captionsAreOn {
