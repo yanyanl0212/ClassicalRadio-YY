@@ -82,6 +82,13 @@ struct PlayerView: View {
                 .frame(width: 24, height: 24)
                 .frame(width: 44, height: 44)
         }
+        .overlay {
+            if let item = player.currentItem {
+                Text(item.kindName)
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(AppTheme.textSecondary)
+            }
+        }
         .padding(.horizontal, -10)
         .padding(.top, 14)
     }

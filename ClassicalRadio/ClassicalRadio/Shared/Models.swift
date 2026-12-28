@@ -119,6 +119,15 @@ enum PlaybackItem: Equatable {
     case episode(subscriptionID: UUID, podcastName: String, episode: Episode)
     case recording(Recording, file: URL)
 
+    /// What the listener calls this kind of thing.
+    var kindName: String {
+        switch self {
+        case .live: "电台"
+        case .episode: "播客"
+        case .recording: "录音"
+        }
+    }
+
     var title: String {
         switch self {
         case .live(_, let name, _):
