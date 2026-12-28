@@ -14,32 +14,37 @@ struct MacFavoriteEpisodesPage: View {
                 Text("播放时点标题右边的红心，或在单集列表里右键某一期，就能收藏。")
             }
         } else {
-            List(favorites.episodes) { favorite in
-                let isCurrent = player.currentItem?.isEpisode(favorite.episode.id, of: favorite.subscriptionID) == true
+            List {
+                MacMineHeader()
+                ForEach(favorites.episodes, content: row)
+            }
+        }
+    }
 
-                MacRow(action: {
-                    // Playing the current episode again would pause it.
-                    if !(isCurrent && player.isPlaying) {
-                        player.playFavorite(favorite)
-                    }
-                }) { _ in
-                    MacRowText(
-                        title: favorite.episode.title,
-                        detail: [favorite.podcastName, favorite.episode.metadataLine]
-                            .filter { !$0.isEmpty }
-                            .joined(separator: " · "),
-                        tint: isCurrent ? AppTheme.podcastPrimary : nil
-                    )
-                } actions: { _ in
-                    MacHeartButton(isSaved: true, label: "取消收藏") {
-                        remove(favorite)
-                    }
+    private func row(for favorite: FavoriteEpisode) -> some View {
+        let isCurrent = player.currentItem?.isEpisode(favorite.episode.id, of: favorite.subscriptionID) == true
+
+        return MacMineRow(
+            cover: MacDay.cover(of: favorite.episode, podcastName: favorite.podcastName, podcastID: favorite.subscriptionID),
+            title: favorite.episode.title,
+            detail: favorite.episode.metadataLine,
+            tint: isCurrent ? AppTheme.podcastPrimary : nil,
+            source: favorite.podcastName,
+            time: MacDay.date(favorite.savedAt),
+            action: {
+                // Playing the current episode again would pause it.
+                if !(isCurrent && player.isPlaying) {
+                    player.playFavorite(favorite)
                 }
-                .contextMenu {
-                    Button("取消收藏") {
-                        remove(favorite)
-                    }
-                }
+            }
+        ) { _ in
+            MacHeartButton(isSaved: true, label: "取消收藏") {
+                remove(favorite)
+            }
+        }
+        .contextMenu {
+            Button("取消收藏") {
+                remove(favorite)
             }
         }
     }
@@ -57,6 +62,8 @@ struct MacFavoriteEpisodesPage: View {
 struct MacPodcastHistoryPage: View {
     @EnvironmentObject private var player: AudioPlayerManager
 
+    @State private var isConfirmingClear = false
+
     var body: some View {
         if player.podcastPlayHistory.isEmpty {
             ContentUnavailableView {
@@ -65,14 +72,37 @@ struct MacPodcastHistoryPage: View {
                 Text("听过的单集会记在这里，点一下接着听。")
             }
         } else {
-            List {
-                ForEach(MacDay.group(player.podcastPlayHistory, by: \.playedAt), id: \.day) { day in
-                    Section(MacDay.title(day.day)) {
-                        ForEach(day.items) { entry in
-                            row(for: entry)
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button("清空") {
+                        isConfirmingClear = true
+                    }
+                }
+                .controlSize(.small)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 8)
+
+                Divider()
+
+                List {
+                    MacMineHeader()
+                    ForEach(MacDay.group(player.podcastPlayHistory, by: \.playedAt), id: \.day) { day in
+                        Section(MacDay.title(day.day)) {
+                            ForEach(day.items) { entry in
+                                row(for: entry)
+                            }
                         }
                     }
                 }
+            }
+            .alert("清空听过的播客？", isPresented: $isConfirmingClear) {
+                Button("取消", role: .cancel) {}
+                Button("清空", role: .destructive) {
+                    player.clearPodcastHistory()
+                }
+            } message: {
+                Text("每一集听到哪里也会一起忘掉。收藏的单集会保留。")
             }
         }
     }
@@ -80,30 +110,23 @@ struct MacPodcastHistoryPage: View {
     private func row(for entry: PodcastPlayHistoryEntry) -> some View {
         let isCurrent = player.currentItem?.isEpisode(entry.episode.id, of: entry.subscriptionID) == true
 
-        return MacRow(action: {
-            // Playing the current episode again would pause it.
-            if !(isCurrent && player.isPlaying) {
-                player.playFromHistory(entry)
-            }
-        }) { _ in
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: entry.episode.title)
-                    .fontWeight(.medium)
-                    .foregroundStyle(isCurrent ? AppTheme.podcastPrimary : AppTheme.textPrimary)
-                HStack(spacing: 4) {
-                    Text(verbatim: entry.podcastName)
-                    if entry.completed {
-                        Text("· 听完了")
-                    } else if let position = entry.resumePosition {
-                        Text("· 听到 \(AudioPlayerManager.formatTime(position))")
-                            .foregroundStyle(AppTheme.podcastPrimary)
-                    }
+        let position = entry.completed ? nil : entry.resumePosition
+
+        return MacMineRow(
+            cover: MacDay.cover(of: entry.episode, podcastName: entry.podcastName, podcastID: entry.subscriptionID),
+            title: entry.episode.title,
+            detail: entry.completed ? "听完了" : position.map { "听到 \(AudioPlayerManager.formatTime($0))" } ?? "",
+            tint: isCurrent ? AppTheme.podcastPrimary : nil,
+            detailTint: position == nil ? nil : AppTheme.podcastPrimary,
+            source: entry.podcastName,
+            time: MacDay.time(entry.playedAt),
+            action: {
+                // Playing the current episode again would pause it.
+                if !(isCurrent && player.isPlaying) {
+                    player.playFromHistory(entry)
                 }
-                .font(.callout)
-                .foregroundStyle(.secondary)
             }
-            .lineLimit(1)
-        } actions: { _ in
+        ) { _ in
         }
         .contextMenu {
             Button("删除") {
@@ -128,7 +151,24 @@ enum MacDay {
         if Calendar.current.isDateInYesterday(day) {
             return "昨天"
         }
-        return day.formatted(.dateTime.month().day())
+        return date(day)
+    }
+
+    static func date(_ date: Date) -> String {
+        date.formatted(.dateTime.month().day())
+    }
+
+    static func time(_ date: Date) -> String {
+        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+    }
+
+    @MainActor
+    static func cover(of episode: Episode, podcastName: String, podcastID: UUID) -> Cover {
+        .podcast(
+            name: podcastName,
+            episodeImage: episode.artworkURL,
+            podcastImage: PodcastCoverStore.shared.url(for: podcastID)
+        )
     }
 }
 #endif

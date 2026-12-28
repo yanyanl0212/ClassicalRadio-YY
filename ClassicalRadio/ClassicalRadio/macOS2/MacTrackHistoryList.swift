@@ -16,13 +16,14 @@ struct MacTrackHistoryList: View {
 
     @State private var scope = Scope.station
     @State private var isListCopied = false
+    @State private var isConfirmingClear = false
 
     private var shownStationID: UUID? {
         scope == .station ? stationID : nil
     }
 
-    /// The page has room for a column. In the panel the station goes after the performer.
-    private var hasStationColumn: Bool {
+    /// The page has room for a column of stations, and is where the list is cleared. The panel is narrow.
+    private var isPage: Bool {
         stationID == nil
     }
 
@@ -51,6 +52,12 @@ struct MacTrackHistoryList: View {
                     }
                 }
                 .disabled(entries.isEmpty)
+                if isPage {
+                    Button("清空") {
+                        isConfirmingClear = true
+                    }
+                    .disabled(entries.isEmpty)
+                }
             }
             .controlSize(.small)
             .padding(.horizontal, 12)
@@ -66,6 +73,9 @@ struct MacTrackHistoryList: View {
                 }
             } else {
                 List {
+                    if isPage {
+                        MacMineHeader()
+                    }
                     ForEach(MacDay.group(entries, by: \.timestamp), id: \.day) { day in
                         Section(MacDay.title(day.day)) {
                             ForEach(day.items, content: row)
@@ -73,6 +83,14 @@ struct MacTrackHistoryList: View {
                     }
                 }
             }
+        }
+        .alert("清空听过的曲目？", isPresented: $isConfirmingClear) {
+            Button("取消", role: .cancel) {}
+            Button("清空", role: .destructive) {
+                history.clear()
+            }
+        } message: {
+            Text("收藏的曲目会保留。")
         }
     }
 
@@ -86,46 +104,29 @@ struct MacTrackHistoryList: View {
         let track = TrackTitleParts(entry.title)
         let isSaved = favorites.isFavorited(rawTitle: entry.title, stationName: entry.stationName)
 
-        return MacRow { _ in
-            HStack(spacing: 10) {
-                Text(entry.timestamp, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
-                CoverView(cover: Cover(name: entry.stationName, imageURL: entry.artworkURL))
-                    .frame(width: 36, height: 36)
-                MacRowText(
-                    title: track.title,
-                    detail: [track.artist, shownStationID == nil && !hasStationColumn ? entry.stationName : nil]
-                        .compactMap { $0 }
-                        .joined(separator: " · ")
-                )
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if hasStationColumn {
-                    Text(verbatim: entry.stationName)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .frame(width: 150, alignment: .leading)
+        return MacMineRow(
+            cover: Cover(name: entry.stationName, imageURL: entry.artworkURL),
+            title: track.title,
+            // The panel has no column for the station, so it goes after the performer there.
+            detail: [track.artist, shownStationID == nil && !isPage ? entry.stationName : nil]
+                .compactMap { $0 }
+                .joined(separator: " · "),
+            source: isPage ? entry.stationName : nil,
+            time: MacDay.time(entry.timestamp)
+        ) { isHovered in
+            if isHovered {
+                Button {
+                    openInAppleMusic(entry)
+                } label: {
+                    Image(systemName: "arrow.up.right")
+                }
+                .help("在 Apple Music 中打开")
+            }
+            if isHovered || isSaved {
+                MacHeartButton(isSaved: isSaved, label: isSaved ? "取消收藏曲目" : "收藏曲目") {
+                    favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
                 }
             }
-        } actions: { isHovered in
-            HStack(spacing: 8) {
-                if isHovered {
-                    Button {
-                        openInAppleMusic(entry)
-                    } label: {
-                        Image(systemName: "arrow.up.right")
-                    }
-                    .help("在 Apple Music 中打开")
-                }
-                if isHovered || isSaved {
-                    MacHeartButton(isSaved: isSaved, label: isSaved ? "取消收藏曲目" : "收藏曲目") {
-                        favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
-                    }
-                }
-            }
-            // Room kept for both, so the station column stays in line whichever show.
-            .frame(width: 52, alignment: .trailing)
         }
         .contextMenu {
             Button(isSaved ? "取消收藏曲目" : "收藏曲目") {
@@ -136,6 +137,10 @@ struct MacTrackHistoryList: View {
             }
             Button("复制曲名") {
                 MacPasteboard.copy(entry.title)
+            }
+            Divider()
+            Button("删除") {
+                history.remove(entry)
             }
         }
     }

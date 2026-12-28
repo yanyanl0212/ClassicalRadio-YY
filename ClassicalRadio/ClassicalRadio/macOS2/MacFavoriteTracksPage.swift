@@ -6,6 +6,9 @@ struct MacFavoriteTracksPage: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var favorites = FavoriteTrackStore.shared
 
+    /// Room for the longest thing said about Apple Music.
+    private static let actionsWidth: CGFloat = 132
+
     var body: some View {
         Group {
             if favorites.tracks.isEmpty {
@@ -15,7 +18,10 @@ struct MacFavoriteTracksPage: View {
                     Text("听电台时点曲目旁边的红心，就收藏到这里。")
                 }
             } else {
-                List(favorites.tracks, rowContent: row)
+                List {
+                    MacMineHeader(actionsWidth: Self.actionsWidth)
+                    ForEach(favorites.tracks, content: row)
+                }
             }
         }
         .task {
@@ -28,24 +34,21 @@ struct MacFavoriteTracksPage: View {
         let isSearching = favorites.processingTrackIDs.contains(track.id)
             || (track.status == .pending && track.matchLevel == nil)
 
-        return MacRow { _ in
-            HStack(spacing: 12) {
-                CoverView(cover: Cover(name: track.stationName, imageURL: track.artworkURL))
-                    .frame(width: 40, height: 40)
-                MacRowText(
-                    title: parts.title,
-                    detail: [parts.artist, track.stationName, track.formattedSavedDate]
-                        .compactMap { $0 }
-                        .joined(separator: " · ")
-                )
-            }
-        } actions: { isHovered in
+        return MacMineRow(
+            cover: Cover(name: track.stationName, imageURL: track.artworkURL),
+            title: parts.title,
+            detail: parts.artist ?? "",
+            source: track.stationName,
+            time: MacDay.date(track.savedAt),
+            actionsWidth: Self.actionsWidth
+        ) { isHovered in
             if isHovered {
-                Button(track.effectiveMatchLevel.openActionTitle) {
+                Button {
                     openInAppleMusic(track)
+                } label: {
+                    Image(systemName: "arrow.up.right")
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
+                .help(track.effectiveMatchLevel.openActionTitle)
                 Button {
                     copy(track)
                 } label: {
