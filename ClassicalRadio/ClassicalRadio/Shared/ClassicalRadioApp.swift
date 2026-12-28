@@ -10,6 +10,13 @@ struct ClassicalRadioApp: App {
     @StateObject private var store = SubscriptionStore()
     @StateObject private var player = AudioPlayerManager.shared
 
+    #if os(macOS) && MAC_UI_2
+    init() {
+        // A second window in a tab would have its own panel, over the one player.
+        NSWindow.allowsAutomaticWindowTabbing = false
+    }
+    #endif
+
     var body: some Scene {
         // Two Mac UIs share this app. The MAC_UI_2 build condition picks the one in `macOS2/`.
         #if os(macOS) && MAC_UI_2

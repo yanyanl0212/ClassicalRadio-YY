@@ -99,9 +99,14 @@ struct MacWindow: View {
                 panel = .nowPlaying
             }
         }
-        // Closing the captions panel turns captions off: nothing would show that they still run.
-        .onChange(of: panel) { old, new in
-            if old == .captions && new == nil && player.captionsAreOn {
+        // With no panel nothing would show that captions still run.
+        .onChange(of: panel) { _, new in
+            if new == nil && player.captionsAreOn {
+                player.toggleCaptions()
+            }
+        }
+        .onDisappear {
+            if player.captionsAreOn {
                 player.toggleCaptions()
             }
         }
