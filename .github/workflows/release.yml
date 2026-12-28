@@ -13,6 +13,8 @@ permissions:
 jobs:
   mac:
     runs-on: macos-latest
+    env:
+      APP_NAME: ClassicalRadio YM
     steps:
       - uses: actions/checkout@v4
 
@@ -30,35 +32,37 @@ jobs:
             CODE_SIGNING_ALLOWED=NO test
 
       # Signed ad hoc: no Apple account is involved, and the sandbox still applies.
+      # The name and the identifier are this branch's own, so the app installs beside the one built from main.
       - name: Build
         working-directory: ClassicalRadio
         run: |
+          /usr/libexec/PlistBuddy -c "Set :CFBundleDisplayName '$APP_NAME'" -c "Set :CFBundleName '$APP_NAME'" ClassicalRadio/Info.plist
           xcodebuild -project ClassicalRadio.xcodeproj -scheme ClassicalRadio \
             -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            PRODUCT_BUNDLE_IDENTIFIER=com.classicalradio.ym \
             MARKETING_VERSION="${GITHUB_REF_NAME#polish-v}" \
             CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
             build
 
       - name: Zip
         run: |
-          ditto -c -k --keepParent \
-            ClassicalRadio/build/Build/Products/Release/ClassicalRadio.app \
-            "ClassicalRadio-mac-${GITHUB_REF_NAME#polish-}.zip"
+          mv ClassicalRadio/build/Build/Products/Release/ClassicalRadio.app "$APP_NAME.app"
+          ditto -c -k --keepParent "$APP_NAME.app" "ClassicalRadio-YM-mac-${GITHUB_REF_NAME#polish-}.zip"
 
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          name: ClassicalRadio ${{ github.ref_name }}
-          files: ClassicalRadio-mac-*.zip
+          name: ClassicalRadio YM ${{ github.ref_name }}
+          files: ClassicalRadio-YM-mac-*.zip
           body: |
             ## 下载
 
-            下面的 `ClassicalRadio-mac-….zip`，适用于 macOS 14 及以上，苹果芯片和 Intel 的 Mac 都能用。
+            下面的 `ClassicalRadio-YM-mac-….zip`，适用于 macOS 14 及以上，苹果芯片和 Intel 的 Mac 都能用。
 
             ## 安装
 
-            1. 双击下载好的 zip，得到 ClassicalRadio。
+            1. 双击下载好的 zip，得到 ClassicalRadio YM。
             2. 把它拖进「应用程序」。
 
             ## 第一次打开
@@ -66,7 +70,7 @@ jobs:
             这个 App 没有经过苹果的公证，第一次打开会被系统拦住，放行一次就可以：
 
             1. 双击打开，看到「无法打开」的提示后点「完成」。
-            2. 打开「系统设置 → 隐私与安全性」，往下找到「已阻止 ClassicalRadio」，点「仍要打开」。
+            2. 打开「系统设置 → 隐私与安全性」，往下找到「已阻止 ClassicalRadio YM」，点「仍要打开」。
 
             之后正常双击打开。
 
