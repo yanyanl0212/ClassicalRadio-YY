@@ -352,6 +352,9 @@ struct ContentView: View {
                     }
                     .listStyle(.insetGrouped)
                     .contentMargins(.top, 8, for: .scrollContent)
+                    .task(id: items.map(\.id)) {
+                        await PodcastCoverStore.shared.fetchMissing(for: items)
+                    }
                 }
             }
         }
@@ -497,17 +500,13 @@ private struct SubscriptionRow: View {
     let isCurrent: Bool
     let isPlaying: Bool
 
+    @ObservedObject private var covers = PodcastCoverStore.shared
+
     var body: some View {
         HStack(spacing: 14) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(iconBackground)
-                    .frame(width: 42, height: 42)
-
-                Image(systemName: subscription.type.systemImage)
-                    .font(.system(size: 18, weight: .medium))
-                    .foregroundStyle(iconColor)
-            }
+            // A station keeps its tile here: with the album of each track, the list would never rest.
+            CoverView(cover: Cover(name: subscription.name, imageURL: covers.url(for: subscription.id)))
+                .frame(width: CoverView.smallSide, height: CoverView.smallSide)
 
             VStack(alignment: .leading, spacing: 3) {
                 // 使用系统字体，保证中文 + 空格 + ASCII 连字符 '-' 的间距与基线整齐统一
@@ -532,12 +531,6 @@ private struct SubscriptionRow: View {
         }
         .padding(.vertical, 4)
         .contentShape(Rectangle())
-    }
-
-    private var iconBackground: Color {
-        isCurrent
-            ? AppTheme.iconTileActive(for: subscription.type)
-            : AppTheme.iconTileIdle(for: subscription.type)
     }
 
     private var iconColor: Color {

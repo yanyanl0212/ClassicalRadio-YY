@@ -181,6 +181,9 @@ struct TrackHistoryList: View {
         let isMissing = favorites.appleMusicLookup(for: entry.title)?.level == .searchFallback
 
         return HStack(spacing: 10) {
+            CoverView(cover: Cover(name: entry.stationName, imageURL: entry.artworkURL))
+                .frame(width: CoverView.smallSide, height: CoverView.smallSide)
+
             Text(Self.timeFormatter.string(from: entry.timestamp))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(AppTheme.textSecondary)

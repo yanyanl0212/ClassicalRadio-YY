@@ -20,10 +20,10 @@ struct PlayerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            if let item = player.currentItem {
+            if let item = player.currentItem, let cover = player.currentCover {
                 topBar(for: item)
 
-                CoverView()
+                CoverView(cover: cover)
                     .frame(minWidth: 110, maxWidth: 260, minHeight: 110, maxHeight: 260)
                     // The cover gives way, so the text and buttons keep their size on a small screen.
                     .layoutPriority(1)

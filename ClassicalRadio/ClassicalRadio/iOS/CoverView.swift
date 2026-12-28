@@ -1,19 +1,41 @@
 import SwiftUI
 
-/// The square picture of what is playing. A placeholder until covers are loaded.
+/// The square cover of a station, podcast, episode or track. It takes the size it is given.
 struct CoverView: View {
+    /// The side in lists, the mini bar and the captions page.
+    static let smallSide: CGFloat = 42
+
+    let cover: Cover
+
+    @State private var loaded: (url: URL, image: CGImage)?
+
+    /// A picture in memory shows at once. One loaded for another address is never shown.
+    private var image: CGImage? {
+        guard let url = cover.imageURL else { return nil }
+        return loaded?.url == url ? loaded?.image : CoverImageLoader.shared.cached(url)
+    }
+
     var body: some View {
         GeometryReader { geometry in
             let side = min(geometry.size.width, geometry.size.height)
-            RoundedRectangle(cornerRadius: side * 0.16, style: .continuous)
-                .fill(AppTheme.utilityActiveBackground)
-                .overlay {
-                    Image(systemName: "music.note")
-                        .font(.system(size: side * 0.4, weight: .medium))
-                        .foregroundStyle(AppTheme.utilitySlate.opacity(0.55))
+            ZStack {
+                CoverTileView(tile: cover.tile)
+                if let image {
+                    Image(decorative: image, scale: 1)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: side, height: side)
+                        .transition(.opacity)
                 }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: side * 0.16, style: .continuous))
         }
         .aspectRatio(1, contentMode: .fit)
+        .animation(.easeInOut(duration: 0.35), value: image)
+        .task(id: cover.imageURL) {
+            guard let url = cover.imageURL, let image = await CoverImageLoader.shared.image(for: url) else { return }
+            loaded = (url, image)
+        }
         .accessibilityHidden(true)
     }
 }

@@ -154,6 +154,9 @@ struct FavoriteTracksList: View {
 
         return VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .top, spacing: 8) {
+                CoverView(cover: Cover(name: track.stationName, imageURL: track.artworkURL))
+                    .frame(width: CoverView.smallSide, height: CoverView.smallSide)
+
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .top, spacing: 4) {
                         Text(verbatim: track.rawTitle)

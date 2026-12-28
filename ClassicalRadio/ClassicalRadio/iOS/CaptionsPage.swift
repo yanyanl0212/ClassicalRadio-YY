@@ -57,8 +57,10 @@ struct CaptionsPage: View {
             .buttonStyle(.plain)
             .accessibilityLabel("回到播放页")
 
-            CoverView()
-                .frame(width: 36, height: 36)
+            if let cover = player.currentCover {
+                CoverView(cover: cover)
+                    .frame(width: CoverView.smallSide, height: CoverView.smallSide)
+            }
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: item.title)

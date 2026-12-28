@@ -69,8 +69,10 @@ struct MiniPlayerBar: View {
                 .frame(width: 34, height: 4)
 
             HStack(spacing: 12) {
-                CoverView()
-                    .frame(width: 42, height: 42)
+                if let cover = player.currentCover {
+                    CoverView(cover: cover)
+                        .frame(width: CoverView.smallSide, height: CoverView.smallSide)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(verbatim: item.title)

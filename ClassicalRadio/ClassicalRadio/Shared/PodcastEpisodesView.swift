@@ -14,6 +14,7 @@ struct PodcastEpisodesView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var favorites = FavoriteEpisodeStore.shared
     @ObservedObject private var downloads = PodcastDownloadStore.shared
+    @ObservedObject private var covers = PodcastCoverStore.shared
     @State private var pendingDeletion: Subscription?
     #endif
 
@@ -136,6 +137,24 @@ struct PodcastEpisodesView: View {
 
     private var episodeList: some View {
         List {
+            #if os(iOS)
+            // Every episode would show this same cover, so it shows once, here.
+            HStack(spacing: 14) {
+                CoverView(cover: Cover(name: subscription.name, imageURL: covers.url(for: subscription.id)))
+                    .frame(width: 110, height: 110)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(verbatim: subscription.name)
+                        .font(.title3.weight(.bold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    Text("共 \(episodes.count) 集")
+                        .font(.caption)
+                        .foregroundStyle(AppTheme.textSecondary)
+                }
+            }
+            .padding(.vertical, 6)
+            .listRowSeparator(.hidden)
+            #endif
+
             ForEach(episodes) { episode in
                 let isCurrent = player.currentItem?.subscriptionID == subscription.id &&
                     player.currentItem?.episodeID == episode.id
@@ -332,6 +351,7 @@ struct PodcastEpisodesView: View {
             let feed = try await RSSFeedService.shared.fetchFeed(from: subscription.urlString)
             episodes = feed.episodes
             feed.info.save(for: subscription.urlString)
+            PodcastCoverStore.shared.set(feed.artworkURL, for: subscription.id)
             if let language = feed.language.flatMap(SpeechLanguage.init(languageTag:)) {
                 store.setFeedLanguage(language, for: subscription.id)
             }

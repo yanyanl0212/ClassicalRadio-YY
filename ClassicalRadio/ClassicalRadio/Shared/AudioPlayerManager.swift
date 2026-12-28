@@ -31,6 +31,8 @@ final class AudioPlayerManager: ObservableObject {
     var liveSubtitle: String? { currentTrackTitle }
     /// 独立的电台曲目历史数组（仅由 ICY / timedMetadata 回调写入，严禁写入语音字幕）
     @Published private(set) var trackHistory: [TrackHistoryEntry] = []
+    /// The picture of what is playing: the same one in the mini bar, on the player page and on the lock screen.
+    @Published private(set) var currentCover: Cover?
 
     // 字幕控制与播客时间轴字幕
     @Published var subtitlesEnabled = true
@@ -605,6 +607,7 @@ final class AudioPlayerManager: ObservableObject {
         duration = 0
         currentTrackTitle = nil
         trackHistory = []
+        updateCover()
         transcriptCues = []
         activeCueIndex = nil
         transcriptLoadNote = nil
@@ -719,6 +722,7 @@ final class AudioPlayerManager: ObservableObject {
         duration = 0
         currentTrackTitle = nil
         trackHistory = []
+        updateCover()
         transcriptCues = []
         activeCueIndex = nil
         transcriptLoadNote = nil
@@ -1122,6 +1126,7 @@ final class AudioPlayerManager: ObservableObject {
 
         // 新曲目一到，立刻替换当前曲目并写入独立的曲目历史（对相邻重复曲目做去重）
         currentTrackTitle = cleaned
+        updateCover()
 
         // Between tracks, some stations send their own name and website.
         if TrackTitleParts(cleaned).artist != expectedItem.title {
@@ -1130,6 +1135,7 @@ final class AudioPlayerManager: ObservableObject {
                 stationID: expectedItem.subscriptionID,
                 stationName: expectedItem.title
             )
+            lookUpCover(ofTrack: cleaned, stationID: expectedItem.subscriptionID)
         }
 
         if let last = trackHistory.first,
@@ -1342,15 +1348,53 @@ final class AudioPlayerManager: ObservableObject {
         center.nextTrackCommand.isEnabled = !podcastQueue.isEmpty
     }
 
-    /// The app's own picture for the lock screen and Control Center. Stations and podcasts have no cover of their own yet.
-    private static let appArtwork: MPMediaItemArtwork? = {
+    // MARK: - Cover
+
+    private var nowPlayingArtwork: MPMediaItemArtwork?
+    private var artworkLoading: Task<Void, Never>?
+
+    /// Asks Apple Music once for each new track. The answer is kept under the track's name,
+    /// so one that comes after the track has changed does not show.
+    private func lookUpCover(ofTrack title: String, stationID: UUID) {
+        Task {
+            guard let url = await FavoriteTrackStore.shared.lookUpInAppleMusic(rawTitle: title)?.coverURL else { return }
+            TrackHistoryStore.shared.setArtwork(url, title: title, stationID: stationID)
+            updateCover()
+        }
+    }
+
+    private func updateCover() {
+        let cover = currentItem.map { item in
+            Cover.playing(
+                item,
+                track: currentTrackTitle.flatMap(FavoriteTrackStore.shared.appleMusicLookup(for:)),
+                podcastImage: PodcastCoverStore.shared.url(for: item.subscriptionID)
+            )
+        }
+        guard cover != currentCover else { return }
+        currentCover = cover
+
+        // The lock screen gets the tile at once and the picture when it has loaded, as the mini bar does.
+        artworkLoading?.cancel()
+        nowPlayingArtwork = cover.flatMap { CoverTileView.image(of: $0.tile) }.map(Self.artwork)
+        updateNowPlayingInfo()
+        guard let url = cover?.imageURL else { return }
+        artworkLoading = Task {
+            guard let image = await CoverImageLoader.shared.image(for: url), !Task.isCancelled else { return }
+            nowPlayingArtwork = Self.artwork(image)
+            updateNowPlayingInfo()
+        }
+    }
+
+    /// Not on the main actor: the system asks for the picture on a thread of its own.
+    private nonisolated static func artwork(_ image: CGImage) -> MPMediaItemArtwork {
         #if os(iOS)
-        guard let image = UIImage(named: "AppCover") else { return nil }
+        let image = UIImage(cgImage: image)
         #else
-        guard let image = NSImage(named: "AppCover") else { return nil }
+        let image = NSImage(cgImage: image, size: NSSize(width: image.width, height: image.height))
         #endif
         return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
-    }()
+    }
 
     private func updateNowPlayingInfo() {
         guard let currentItem else {
@@ -1365,8 +1409,8 @@ final class AudioPlayerManager: ObservableObject {
             MPNowPlayingInfoPropertyPlaybackRate: activeRate,
             MPNowPlayingInfoPropertyIsLiveStream: currentItem.isLive
         ]
-        if let artwork = Self.appArtwork {
-            info[MPMediaItemPropertyArtwork] = artwork
+        if let nowPlayingArtwork {
+            info[MPMediaItemPropertyArtwork] = nowPlayingArtwork
         }
 
         if !currentItem.isLive {
