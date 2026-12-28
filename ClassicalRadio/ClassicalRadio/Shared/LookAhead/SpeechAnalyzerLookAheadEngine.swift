@@ -85,7 +85,10 @@ struct SpeechAnalyzerLookAheadEngine: LookAheadEngine {
             collected.cancel()
             throw error
         }
-        await onPiece(LookAheadPiece(range: range, words: try await collected.value))
+        let words = try await collected.value
+        // A cancelled analysis can end without an error, with the words of only a part of the range.
+        try Task.checkCancellation()
+        await onPiece(LookAheadPiece(range: range, words: words))
     }
 
     private static func makeTranscriber(locale: Locale) -> SpeechTranscriber {
