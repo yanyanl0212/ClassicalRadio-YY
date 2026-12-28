@@ -58,6 +58,35 @@ final class TrackHistoryTests: XCTestCase {
         XCTAssertEqual(store.entries(for: stationB).map(\.title), ["Other"])
     }
 
+    func testTrackHistoryStore_Remove_ForgetsThatTrackAfterRestart() {
+        let store = TrackHistoryStore(fileURL: fileURL)
+        store.add(title: "Bach - Air", stationID: stationA, stationName: "A")
+        store.add(title: "Satie - Gymnopédie", stationID: stationA, stationName: "A")
+
+        store.remove(store.entries[0])
+
+        XCTAssertEqual(store.entries.map(\.title), ["Bach - Air"])
+        XCTAssertEqual(TrackHistoryStore(fileURL: fileURL).entries.map(\.title), ["Bach - Air"])
+    }
+
+    func testTrackHistoryStore_Clear() {
+        let cases: [(name: String, station: UUID?, want: [String])] = [
+            ("When_NoStation_Then_Everything", nil, []),
+            ("When_AStation_Then_OnlyItsTracks", stationA, ["Satie - Gymnopédie"])
+        ]
+        for testCase in cases {
+            try? FileManager.default.removeItem(at: fileURL)
+            let store = TrackHistoryStore(fileURL: fileURL)
+            store.add(title: "Bach - Air", stationID: stationA, stationName: "A")
+            store.add(title: "Satie - Gymnopédie", stationID: stationB, stationName: "B")
+
+            store.clear(stationID: testCase.station)
+
+            XCTAssertEqual(store.entries.map(\.title), testCase.want, testCase.name)
+            XCTAssertEqual(TrackHistoryStore(fileURL: fileURL).entries.map(\.title), testCase.want, testCase.name)
+        }
+    }
+
     func testTrackHistoryStore_Entries_LeavesOutPlayoutLabelsStoredEarlier() throws {
         let stored = [
             TrackHistoryEntry(title: "TR 2026 - Trailer", stationID: stationA, stationName: "A", timestamp: Date()),

@@ -66,6 +66,7 @@ struct TrackHistoryList: View {
     @State private var isListCopied = false
     @State private var openingAppleMusicID: UUID?
     @State private var isShowingFavorites = false
+    @State private var isConfirmingClear = false
 
     private var shownStationID: UUID? {
         scope == .station ? stationID : nil
@@ -105,6 +106,9 @@ struct TrackHistoryList: View {
                             ForEach(day.entries) { entry in
                                 row(entry)
                             }
+                            .onDelete { offsets in
+                                offsets.map { day.entries[$0] }.forEach(history.remove)
+                            }
                         }
                     }
                 }
@@ -126,6 +130,12 @@ struct TrackHistoryList: View {
                 .foregroundStyle(isListCopied ? AppTheme.statusPositive : AppTheme.utilitySlate)
                 .disabled(entries.isEmpty)
 
+                Button("清空", role: .destructive) {
+                    isConfirmingClear = true
+                }
+                .font(.footnote.weight(.semibold))
+                .disabled(entries.isEmpty)
+
                 Button {
                     isShowingFavorites = true
                 } label: {
@@ -145,6 +155,14 @@ struct TrackHistoryList: View {
         }
         .sheet(isPresented: $isShowingFavorites) {
             FavoriteTracksView()
+        }
+        .alert(shownStationID == nil ? "清空听过的曲目？" : "清空这个台听过的曲目？", isPresented: $isConfirmingClear) {
+            Button("取消", role: .cancel) {}
+            Button("清空", role: .destructive) {
+                history.clear(stationID: shownStationID)
+            }
+        } message: {
+            Text("收藏的曲目会保留。")
         }
     }
 

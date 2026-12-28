@@ -58,6 +58,17 @@ final class TrackHistoryStore: ObservableObject {
         save()
     }
 
+    func remove(_ entry: TrackHistoryEntry) {
+        stored.removeAll { $0.id == entry.id }
+        save()
+    }
+
+    /// Forgets the tracks of one station, or of all of them.
+    func clear(stationID: UUID? = nil) {
+        stored.removeAll { stationID == nil || $0.stationID == stationID }
+        save()
+    }
+
     /// Adds the tracks of a backup that are not here yet. Returns how many were added.
     @discardableResult
     func restore(_ backup: [TrackHistoryEntry]) -> Int {
