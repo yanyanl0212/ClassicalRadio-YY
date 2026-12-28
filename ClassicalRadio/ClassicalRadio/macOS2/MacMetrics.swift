@@ -25,7 +25,8 @@ enum MacMetrics {
     /// Not narrower than the three buttons of the window above it.
     static let sidebarIconsWidth: CGFloat = 84
     static let podcastNamesWidth: CGFloat = 200
-    static let podcastCoversWidth: CGFloat = 72
+    /// The 40 of a cover and the margins the list keeps on both sides of a row.
+    static let podcastCoversWidth: CGFloat = 80
 
     /// The panel on the right takes its share of the window, between what it needs and what reads well.
     static func panelWidth(windowWidth: CGFloat) -> CGFloat {

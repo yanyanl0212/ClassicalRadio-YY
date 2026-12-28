@@ -88,15 +88,20 @@ struct MacEpisodeList: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: podcast.name)
                     .font(.headline)
-                Text(verbatim: [
-                    author,
-                    episodes.isEmpty ? nil : "共 \(episodes.count) 集",
-                    isLoading && !episodes.isEmpty ? "正在刷新…" : nil,
-                ]
-                    .compactMap { $0 }
-                    .joined(separator: " · "))
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
+                // The author gives way to the count.
+                HStack(spacing: 0) {
+                    Text(verbatim: author ?? "")
+                    Text(verbatim: episodes.isEmpty ? "" : [
+                        author == nil ? nil : "",
+                        "共 \(episodes.count) 集",
+                        isLoading ? "正在刷新…" : nil,
+                    ]
+                        .compactMap { $0 }
+                        .joined(separator: " · "))
+                        .fixedSize()
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)

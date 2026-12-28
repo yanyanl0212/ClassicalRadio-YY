@@ -63,16 +63,26 @@ struct MacRowText: View {
     }
 }
 
+/// What is left of the gray line of a row too narrow for all of it.
+enum MacRowNarrowing {
+    /// The details go one by one from the end, then the status: a track keeps its performer.
+    case keepsFirstDetail
+    /// The details go one by one from the start: an episode keeps how far it was heard.
+    case keepsStatus
+}
+
 /// The row every list of tracks and episodes shares: cover, the title over one gray line, and at its end
 /// the buttons that wait for the pointer. Their room is always kept, so nothing moves when they show.
 struct MacListRow<Actions: View>: View {
     var cover: Cover?
     let title: String
     var tint: Color?
-    /// In a fixed order: what is about the item itself, where it comes from, when. Gives way when the row is narrow.
+    /// In a fixed order: what is about the item itself, where it comes from, when.
     var details: [Text] = []
-    /// The end of the gray line. It is never cut short.
+    /// The end of the gray line. It is left out before it is cut short.
     var status: Text?
+    /// A narrow row leaves parts out whole instead of cutting each of them short.
+    var narrowing = MacRowNarrowing.keepsFirstDetail
     /// The colour of the row of what is playing.
     var highlight: Color?
     var action: (() -> Void)?
@@ -89,15 +99,19 @@ struct MacListRow<Actions: View>: View {
                     Text(verbatim: title)
                         .fontWeight(.medium)
                         .foregroundStyle(tint ?? AppTheme.textPrimary)
-                    HStack(spacing: 0) {
-                        if let line = Self.joined(details) {
-                            line
-                            if status != nil {
-                                Text(verbatim: " · ")
+                    ViewThatFits(in: .horizontal) {
+                        ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                            HStack(spacing: 0) {
+                                if let details = Self.joined(line.details) {
+                                    details
+                                    if line.status != nil {
+                                        Text(verbatim: " · ")
+                                    }
+                                }
+                                line.status?
+                                    .fixedSize()
                             }
                         }
-                        status?
-                            .fixedSize()
                     }
                     .font(.callout)
                     .monospacedDigit()
@@ -111,6 +125,21 @@ struct MacListRow<Actions: View>: View {
             }
             .frame(width: MacMetrics.rowActions, alignment: .trailing)
         }
+    }
+
+    /// The gray line at each width, the fullest first. Only the last one can be cut short.
+    private var lines: [(details: [Text], status: Text?)] {
+        var lines = stride(from: details.count, to: 0, by: -1).map { count in
+            (details: Array(narrowing == .keepsStatus ? details.suffix(count) : details.prefix(count)), status: status)
+        }
+        if status != nil {
+            if narrowing == .keepsStatus || details.isEmpty {
+                lines.append((details: [], status: status))
+            } else {
+                lines.append((details: Array(details.prefix(1)), status: nil))
+            }
+        }
+        return lines
     }
 
     private static func joined(_ texts: [Text]) -> Text? {

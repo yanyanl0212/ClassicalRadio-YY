@@ -26,6 +26,7 @@ struct MacEpisodeRow: View {
             tint: isCurrent ? AppTheme.podcastPrimary : nil,
             details: [.detail(episode.pubDate.map(MacDay.dateWithYear)), .detail(episode.durationText)].compactMap { $0 },
             status: progress,
+            narrowing: .keepsStatus,
             highlight: isCurrent ? AppTheme.podcastRowHighlight : nil,
             action: play
         ) { isHovered in
