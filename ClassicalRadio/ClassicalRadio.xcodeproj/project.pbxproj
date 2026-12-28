@@ -98,6 +98,28 @@
 		A10000100000000000000099 /* VinylRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000099 /* VinylRecord.swift */; platformFilter = ios; };
 		A100001000000000000000A1 /* LiveTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A1 /* LiveTag.swift */; platformFilter = ios; };
 		A100001000000000000000A2 /* PlayerTrackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A2 /* PlayerTrackCard.swift */; platformFilter = ios; };
+		A100001000000000000000B1 /* SpeechLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B1 /* SpeechLanguage.swift */; };
+		A200001000000000000000B1 /* SpeechLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B1 /* SpeechLanguage.swift */; };
+		A100001000000000000000B2 /* TranscriberHealthState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B2 /* TranscriberHealthState.swift */; };
+		A200001000000000000000B2 /* TranscriberHealthState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B2 /* TranscriberHealthState.swift */; };
+		A100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift */; };
+		A200001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift */; };
+		A100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift */; };
+		A200001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift */; };
+		A100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift */; };
+		A200001000000000000000B5 /* SyncedPodcastAudioFeeder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift */; };
+		A100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift */; };
+		A200001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift */; };
+		A100001000000000000000B7 /* AudioStreamSessionDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B7 /* AudioStreamSessionDelegate.swift */; };
+		A200001000000000000000B7 /* AudioStreamSessionDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B7 /* AudioStreamSessionDelegate.swift */; };
+		A100001000000000000000B8 /* StreamAudioDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B8 /* StreamAudioDecoder.swift */; };
+		A200001000000000000000B8 /* StreamAudioDecoder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B8 /* StreamAudioDecoder.swift */; };
+		A100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */; };
+		A200001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */; };
+		A100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */; };
+		A200001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */; };
+		A100001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */; };
+		A200001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -176,6 +198,17 @@
 		B10000100000000000000099 /* VinylRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylRecord.swift; sourceTree = "<group>"; };
 		B100001000000000000000A1 /* LiveTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTag.swift; sourceTree = "<group>"; };
 		B100001000000000000000A2 /* PlayerTrackCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerTrackCard.swift; sourceTree = "<group>"; };
+		B100001000000000000000B1 /* SpeechLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechLanguage.swift; sourceTree = "<group>"; };
+		B100001000000000000000B2 /* TranscriberHealthState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TranscriberHealthState.swift; sourceTree = "<group>"; };
+		B100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Recognition.swift"; sourceTree = "<group>"; };
+		B100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Podcast.swift"; sourceTree = "<group>"; };
+		B100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncedPodcastAudioFeeder.swift; sourceTree = "<group>"; };
+		B100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LiveStream.swift"; sourceTree = "<group>"; };
+		B100001000000000000000B7 /* AudioStreamSessionDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioStreamSessionDelegate.swift; sourceTree = "<group>"; };
+		B100001000000000000000B8 /* StreamAudioDecoder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamAudioDecoder.swift; sourceTree = "<group>"; };
+		B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LiveCaptions.swift"; sourceTree = "<group>"; };
+		B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Sentences.swift"; sourceTree = "<group>"; };
+		B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Text.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -237,7 +270,7 @@
 				B10000010000000000000005 /* AudioPlayerManager.swift */,
 				B10000010000000000000007 /* AddSubscriptionView.swift */,
 				B10000010000000000000008 /* PodcastEpisodesView.swift */,
-				B10000010000000000000014 /* LiveStreamTranscriber.swift */,
+				B100001000000000000000B0 /* Transcription */,
 				B10000010000000000000015 /* TranscriptParser.swift */,
 				B10000100000000000000040 /* HLSAudioStream.swift */,
 				B10000100000000000000050 /* StationCatalog.swift */,
@@ -339,6 +372,25 @@
 				B10000100000000000000097 /* CoverImageLoaderTests.swift */,
 			);
 			path = ClassicalRadioTests;
+			sourceTree = "<group>";
+		};
+		B100001000000000000000B0 /* Transcription */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000014 /* LiveStreamTranscriber.swift */,
+				B100001000000000000000B1 /* SpeechLanguage.swift */,
+				B100001000000000000000B2 /* TranscriberHealthState.swift */,
+				B100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift */,
+				B100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift */,
+				B100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift */,
+				B100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift */,
+				B100001000000000000000B7 /* AudioStreamSessionDelegate.swift */,
+				B100001000000000000000B8 /* StreamAudioDecoder.swift */,
+				B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */,
+				B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */,
+				B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */,
+			);
+			path = Transcription;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -485,6 +537,17 @@
 				A10000100000000000000099 /* VinylRecord.swift in Sources */,
 				A100001000000000000000A1 /* LiveTag.swift in Sources */,
 				A100001000000000000000A2 /* PlayerTrackCard.swift in Sources */,
+				A100001000000000000000B1 /* SpeechLanguage.swift in Sources */,
+				A100001000000000000000B2 /* TranscriberHealthState.swift in Sources */,
+				A100001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift in Sources */,
+				A100001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift in Sources */,
+				A100001000000000000000B5 /* SyncedPodcastAudioFeeder.swift in Sources */,
+				A100001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift in Sources */,
+				A100001000000000000000B7 /* AudioStreamSessionDelegate.swift in Sources */,
+				A100001000000000000000B8 /* StreamAudioDecoder.swift in Sources */,
+				A100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */,
+				A100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */,
+				A100001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -525,6 +588,17 @@
 				A20000100000000000000096 /* CoverTests.swift in Sources */,
 				A20000100000000000000097 /* CoverImageLoaderTests.swift in Sources */,
 				A20000100000000000000098 /* RecordSpin.swift in Sources */,
+				A200001000000000000000B1 /* SpeechLanguage.swift in Sources */,
+				A200001000000000000000B2 /* TranscriberHealthState.swift in Sources */,
+				A200001000000000000000B3 /* LiveStreamTranscriber+Recognition.swift in Sources */,
+				A200001000000000000000B4 /* LiveStreamTranscriber+Podcast.swift in Sources */,
+				A200001000000000000000B5 /* SyncedPodcastAudioFeeder.swift in Sources */,
+				A200001000000000000000B6 /* LiveStreamTranscriber+LiveStream.swift in Sources */,
+				A200001000000000000000B7 /* AudioStreamSessionDelegate.swift in Sources */,
+				A200001000000000000000B8 /* StreamAudioDecoder.swift in Sources */,
+				A200001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */,
+				A200001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */,
+				A200001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
