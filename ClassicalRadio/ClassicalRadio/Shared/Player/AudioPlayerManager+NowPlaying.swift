@@ -144,4 +144,23 @@ extension AudioPlayerManager {
 
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
     }
+
+    /// The track a station is playing. Nil between tracks, when some stations send their own name and website.
+    var shownTrackTitle: String? {
+        guard let item = currentItem, item.isLive,
+              let rawTitle = currentTrackTitle, TrackTitleParts(rawTitle).artist != item.title else { return nil }
+        return rawTitle
+    }
+
+    /// One line under the name: the track on radio, the show for an episode.
+    var nowPlayingLine: String {
+        guard let item = currentItem else { return "" }
+        if isBuffering {
+            return "正在缓冲…"
+        }
+        guard item.isLive else { return item.subtitle }
+        guard let rawTitle = shownTrackTitle else { return "暂时没有曲目信息" }
+        let track = TrackTitleParts(rawTitle)
+        return [track.title, track.artist].compactMap { $0 }.joined(separator: " · ")
+    }
 }

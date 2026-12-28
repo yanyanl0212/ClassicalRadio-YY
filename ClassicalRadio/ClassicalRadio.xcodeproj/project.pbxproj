@@ -81,7 +81,6 @@
 		A10000100000000000000078 /* PodcastInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000078 /* PodcastInfoView.swift */; platformFilter = ios; };
 		A10000100000000000000079 /* MusicRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000079 /* MusicRecognizer.swift */; };
 		A10000100000000000000080 /* CoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000080 /* CoverView.swift */; platformFilter = ios; };
-		A10000100000000000000081 /* PlayerState.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000081 /* PlayerState.swift */; platformFilter = ios; };
 		A10000100000000000000082 /* PlayerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000082 /* PlayerControls.swift */; platformFilter = ios; };
 		A10000100000000000000083 /* PlayerNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000083 /* PlayerNowPlaying.swift */; platformFilter = ios; };
 		A10000100000000000000084 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000084 /* PlayerView.swift */; platformFilter = ios; };
@@ -229,7 +228,6 @@
 		B10000100000000000000078 /* PodcastInfoView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastInfoView.swift; sourceTree = "<group>"; };
 		B10000100000000000000079 /* MusicRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MusicRecognizer.swift; sourceTree = "<group>"; };
 		B10000100000000000000080 /* CoverView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverView.swift; sourceTree = "<group>"; };
-		B10000100000000000000081 /* PlayerState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerState.swift; sourceTree = "<group>"; };
 		B10000100000000000000082 /* PlayerControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControls.swift; sourceTree = "<group>"; };
 		B10000100000000000000083 /* PlayerNowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerNowPlaying.swift; sourceTree = "<group>"; };
 		B10000100000000000000084 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
@@ -401,7 +399,6 @@
 				B10000100000000000000072 /* AboutView.swift */,
 				B10000100000000000000078 /* PodcastInfoView.swift */,
 				B10000100000000000000080 /* CoverView.swift */,
-				B10000100000000000000081 /* PlayerState.swift */,
 				B10000100000000000000082 /* PlayerControls.swift */,
 				B10000100000000000000083 /* PlayerNowPlaying.swift */,
 				B10000100000000000000084 /* PlayerView.swift */,
@@ -645,7 +642,6 @@
 				A10000100000000000000078 /* PodcastInfoView.swift in Sources */,
 				A10000100000000000000079 /* MusicRecognizer.swift in Sources */,
 				A10000100000000000000080 /* CoverView.swift in Sources */,
-				A10000100000000000000081 /* PlayerState.swift in Sources */,
 				A10000100000000000000082 /* PlayerControls.swift in Sources */,
 				A10000100000000000000083 /* PlayerNowPlaying.swift in Sources */,
 				A10000100000000000000084 /* PlayerView.swift in Sources */,

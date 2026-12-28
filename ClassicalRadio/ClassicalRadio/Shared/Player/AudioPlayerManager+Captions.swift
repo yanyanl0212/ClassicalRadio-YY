@@ -130,4 +130,63 @@ extension AudioPlayerManager {
             activeCueIndex = nil
         }
     }
+
+    /// Captions come from recognition, so the language spoken matters.
+    var usesSpeechRecognition: Bool {
+        guard let item = currentItem else { return false }
+        return item.isLive || !(hasTimedTranscript || isLoadingTranscript)
+    }
+
+    private var hasCaptionSource: Bool {
+        // A failed start leaves the transcriber inactive, and the reason must still show.
+        transcriber.isActive || transcriber.healthState.canRetry || !usesSpeechRecognition
+    }
+
+    var captionsAreOn: Bool {
+        currentItem != nil && subtitlesEnabled && hasCaptionSource
+    }
+
+    /// Recognition only runs for items without their own transcript.
+    func toggleCaptions() {
+        guard let item = currentItem else { return }
+        if captionsAreOn {
+            subtitlesEnabled = false
+            transcriber.stop()
+            return
+        }
+        subtitlesEnabled = true
+        if !hasCaptionSource {
+            transcriber.start(url: item.url, isLive: item.isLive)
+        }
+    }
+
+    var captionLines: [CaptionLine] {
+        guard let item = currentItem else { return [] }
+        if !usesSpeechRecognition {
+            return CaptionLine.lines(cues: transcriptCues, activeIndex: activeCueIndex)
+        }
+        if let playhead = transcriber.lookAheadPlayhead {
+            return CaptionLine.lines(
+                cues: transcriber.lookAheadCues,
+                activeIndex: playhead.activeIndex,
+                activeIsCurrent: playhead.isRecognized
+            )
+        }
+        return CaptionLine.lines(
+            history: transcriber.history,
+            current: transcriber.currentSentence,
+            position: item.isLive ? nil : transcriber.activeSentenceAnchorTime ?? currentTime
+        )
+    }
+
+    var captionStatus: CaptionStatus? {
+        CaptionStatus.make(
+            isLoadingTranscript: isLoadingTranscript,
+            hasTranscript: hasTimedTranscript,
+            hasCurrentLine: !displayedCurrentLine.isEmpty,
+            health: transcriber.healthState,
+            needsSettings: transcriber.needsSpeechSettingsAccess,
+            hasPendingCaptions: transcriber.livePendingQueueCount > 0
+        )
+    }
 }

@@ -69,7 +69,7 @@ struct CaptionList: View {
                         follow.userScrolled()
                     }
                 )
-                .onChange(of: follow.target(in: player.captionLines)) { _, _ in
+                .onChange(of: follow.target(in: lines)) { _, _ in
                     scrollToTarget(proxy, animated: true)
                 }
                 .onAppear {
