@@ -11,6 +11,15 @@ struct ClassicalRadioApp: App {
     @StateObject private var player = AudioPlayerManager.shared
 
     var body: some Scene {
+        // Two Mac UIs share this app. The MAC_UI_2 build condition picks the one in `macOS2/`.
+        #if os(macOS) && MAC_UI_2
+        WindowGroup(id: MacWindow.sceneID) {
+            MacWindow()
+                .environmentObject(store)
+                .environmentObject(player)
+        }
+        .defaultSize(width: 1040, height: 680)
+        #else
         WindowGroup {
             ContentView()
                 .environmentObject(store)
@@ -21,6 +30,7 @@ struct ClassicalRadioApp: App {
         }
         #if os(macOS)
         .defaultSize(width: 460, height: 740)
+        #endif
         #endif
     }
 }

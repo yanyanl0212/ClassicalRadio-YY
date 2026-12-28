@@ -163,6 +163,24 @@
 		A200001000000000000000D5 /* LookAheadSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D5 /* LookAheadSessionTests.swift */; };
 		A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
 		A200001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
+		A10000200000000000000001 /* MacWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000001 /* MacWindow.swift */; platformFilters = (macos, ); };
+		A10000200000000000000002 /* MacPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000002 /* MacPage.swift */; platformFilters = (macos, ); };
+		A10000200000000000000003 /* MacSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000003 /* MacSidebar.swift */; platformFilters = (macos, ); };
+		A10000200000000000000004 /* MacLastListenedCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000004 /* MacLastListenedCard.swift */; platformFilters = (macos, ); };
+		A10000200000000000000005 /* MacRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000005 /* MacRow.swift */; platformFilters = (macos, ); };
+		A10000200000000000000006 /* MacSubscriptionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000006 /* MacSubscriptionList.swift */; platformFilters = (macos, ); };
+		A10000200000000000000007 /* MacSubscriptionRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000007 /* MacSubscriptionRow.swift */; platformFilters = (macos, ); };
+		A10000200000000000000008 /* MacSubscriptionInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000008 /* MacSubscriptionInfo.swift */; platformFilters = (macos, ); };
+		A10000200000000000000009 /* MacEpisodeList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000009 /* MacEpisodeList.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000A /* MacEpisodeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000A /* MacEpisodeRow.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000B /* MacFavoriteTracksPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000B /* MacFavoriteTracksPage.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000C /* MacMinePages.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000C /* MacMinePages.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000D /* MacTrackHistoryList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000D /* MacTrackHistoryList.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000E /* MacHeartButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000E /* MacHeartButton.swift */; platformFilters = (macos, ); };
+		A1000020000000000000000F /* MacPlayerBar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000000F /* MacPlayerBar.swift */; platformFilters = (macos, ); };
+		A10000200000000000000010 /* MacTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000010 /* MacTransport.swift */; platformFilters = (macos, ); };
+		A10000200000000000000011 /* MacPlayerTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000011 /* MacPlayerTools.swift */; platformFilters = (macos, ); };
+		A10000200000000000000012 /* MacSleepTimerButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000012 /* MacSleepTimerButton.swift */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -281,6 +299,24 @@
 		B100001000000000000000CC /* LookAheadSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadSession.swift; sourceTree = "<group>"; };
 		B100001000000000000000D5 /* LookAheadSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadSessionTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LookAhead.swift"; sourceTree = "<group>"; };
+		B10000200000000000000001 /* MacWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacWindow.swift; sourceTree = "<group>"; };
+		B10000200000000000000002 /* MacPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPage.swift; sourceTree = "<group>"; };
+		B10000200000000000000003 /* MacSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSidebar.swift; sourceTree = "<group>"; };
+		B10000200000000000000004 /* MacLastListenedCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacLastListenedCard.swift; sourceTree = "<group>"; };
+		B10000200000000000000005 /* MacRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacRow.swift; sourceTree = "<group>"; };
+		B10000200000000000000006 /* MacSubscriptionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSubscriptionList.swift; sourceTree = "<group>"; };
+		B10000200000000000000007 /* MacSubscriptionRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSubscriptionRow.swift; sourceTree = "<group>"; };
+		B10000200000000000000008 /* MacSubscriptionInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSubscriptionInfo.swift; sourceTree = "<group>"; };
+		B10000200000000000000009 /* MacEpisodeList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacEpisodeList.swift; sourceTree = "<group>"; };
+		B1000020000000000000000A /* MacEpisodeRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacEpisodeRow.swift; sourceTree = "<group>"; };
+		B1000020000000000000000B /* MacFavoriteTracksPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacFavoriteTracksPage.swift; sourceTree = "<group>"; };
+		B1000020000000000000000C /* MacMinePages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMinePages.swift; sourceTree = "<group>"; };
+		B1000020000000000000000D /* MacTrackHistoryList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTrackHistoryList.swift; sourceTree = "<group>"; };
+		B1000020000000000000000E /* MacHeartButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacHeartButton.swift; sourceTree = "<group>"; };
+		B1000020000000000000000F /* MacPlayerBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPlayerBar.swift; sourceTree = "<group>"; };
+		B10000200000000000000010 /* MacTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTransport.swift; sourceTree = "<group>"; };
+		B10000200000000000000011 /* MacPlayerTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPlayerTools.swift; sourceTree = "<group>"; };
+		B10000200000000000000012 /* MacSleepTimerButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSleepTimerButton.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -316,6 +352,7 @@
 				B10000010000000000000030 /* Shared */,
 				B10000010000000000000031 /* iOS */,
 				B10000010000000000000032 /* macOS */,
+				B10000200000000000000000 /* macOS2 */,
 				B10000010000000000000010 /* Assets.xcassets */,
 				B10000010000000000000011 /* Info.plist */,
 				B10000010000000000000012 /* ClassicalRadio.entitlements */,
@@ -510,6 +547,31 @@
 			path = LookAhead;
 			sourceTree = "<group>";
 		};
+		B10000200000000000000000 /* macOS2 */ = {
+			isa = PBXGroup;
+			children = (
+				B10000200000000000000001 /* MacWindow.swift */,
+				B10000200000000000000002 /* MacPage.swift */,
+				B10000200000000000000003 /* MacSidebar.swift */,
+				B10000200000000000000004 /* MacLastListenedCard.swift */,
+				B10000200000000000000005 /* MacRow.swift */,
+				B10000200000000000000006 /* MacSubscriptionList.swift */,
+				B10000200000000000000007 /* MacSubscriptionRow.swift */,
+				B10000200000000000000008 /* MacSubscriptionInfo.swift */,
+				B10000200000000000000009 /* MacEpisodeList.swift */,
+				B1000020000000000000000A /* MacEpisodeRow.swift */,
+				B1000020000000000000000B /* MacFavoriteTracksPage.swift */,
+				B1000020000000000000000C /* MacMinePages.swift */,
+				B1000020000000000000000D /* MacTrackHistoryList.swift */,
+				B1000020000000000000000E /* MacHeartButton.swift */,
+				B1000020000000000000000F /* MacPlayerBar.swift */,
+				B10000200000000000000010 /* MacTransport.swift */,
+				B10000200000000000000011 /* MacPlayerTools.swift */,
+				B10000200000000000000012 /* MacSleepTimerButton.swift */,
+			);
+			path = macOS2;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -687,6 +749,24 @@
 				A100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */,
 				A100001000000000000000CC /* LookAheadSession.swift in Sources */,
 				A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */,
+				A10000200000000000000001 /* MacWindow.swift in Sources */,
+				A10000200000000000000002 /* MacPage.swift in Sources */,
+				A10000200000000000000003 /* MacSidebar.swift in Sources */,
+				A10000200000000000000004 /* MacLastListenedCard.swift in Sources */,
+				A10000200000000000000005 /* MacRow.swift in Sources */,
+				A10000200000000000000006 /* MacSubscriptionList.swift in Sources */,
+				A10000200000000000000007 /* MacSubscriptionRow.swift in Sources */,
+				A10000200000000000000008 /* MacSubscriptionInfo.swift in Sources */,
+				A10000200000000000000009 /* MacEpisodeList.swift in Sources */,
+				A1000020000000000000000A /* MacEpisodeRow.swift in Sources */,
+				A1000020000000000000000B /* MacFavoriteTracksPage.swift in Sources */,
+				A1000020000000000000000C /* MacMinePages.swift in Sources */,
+				A1000020000000000000000D /* MacTrackHistoryList.swift in Sources */,
+				A1000020000000000000000E /* MacHeartButton.swift in Sources */,
+				A1000020000000000000000F /* MacPlayerBar.swift in Sources */,
+				A10000200000000000000010 /* MacTransport.swift in Sources */,
+				A10000200000000000000011 /* MacPlayerTools.swift in Sources */,
+				A10000200000000000000012 /* MacSleepTimerButton.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -831,6 +911,7 @@
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MAC_UI_2";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -866,6 +947,7 @@
 				SDKROOT = auto;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
 				SUPPORTS_MACCATALYST = NO;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) MAC_UI_2";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
