@@ -60,7 +60,11 @@ struct VinylRecord: View {
             isStopped.toggle()
         }
         .accessibilityElement()
+        #if os(macOS)
+        .accessibilityLabel("唱片，点一下停止或继续转动")
+        #else
         .accessibilityLabel("唱片，轻点停止或继续转动")
+        #endif
         .accessibilityAddTraits(.isButton)
     }
 }
