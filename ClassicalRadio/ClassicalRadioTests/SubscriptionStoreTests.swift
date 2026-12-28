@@ -265,6 +265,16 @@ final class SubscriptionStoreTests: XCTestCase {
         }
     }
 
+    func testSavedVolume_Read() {
+        XCTAssertEqual(SavedVolume.read(from: defaults), 1, "When_NeverSaved_Then_Full")
+
+        defaults.set(NSNumber(value: Float(0.25)), forKey: SavedVolume.storageKey)
+        XCTAssertEqual(SavedVolume.read(from: defaults), 0.25, "When_Saved_Then_ThatVolume")
+
+        defaults.set(NSNumber(value: Float(0)), forKey: SavedVolume.storageKey)
+        XCTAssertEqual(SavedVolume.read(from: defaults), 0, "When_SavedSilent_Then_Silent")
+    }
+
     /// Tests run in their own process, so this never touches the app's data.
     private func clearDefaults() {
         for key in defaults.dictionaryRepresentation().keys

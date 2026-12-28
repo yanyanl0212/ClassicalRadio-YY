@@ -21,10 +21,10 @@ final class AudioPlayerManager: ObservableObject {
     @Published private(set) var duration: Double = 0
     @Published private(set) var playbackRate: Float = 1.0
     /// The app's own volume, from 0 to 1. The system volume is not touched.
-    @Published var volume = UserDefaults.standard.object(forKey: AudioPlayerManager.volumeStorageKey) as? Float ?? 1 {
+    @Published var volume = SavedVolume.read(from: .standard) {
         didSet {
             player?.volume = volume
-            UserDefaults.standard.set(volume, forKey: Self.volumeStorageKey)
+            UserDefaults.standard.set(volume, forKey: SavedVolume.storageKey)
             if volume > 0 {
                 isMuted = false
             }
@@ -85,7 +85,14 @@ final class AudioPlayerManager: ObservableObject {
     let podcastHistoryStorageKey = "classical_radio_podcast_history_v1"
     let lastRadioStorageKey = "classical_radio_last_live_station_v1"
     let lastRadioDateStorageKey = "classical_radio_last_live_at_v1"
-    private static let volumeStorageKey = "classical_radio_volume_v1"
+    /// What the speaker button does. At volume 0 unmuting would change nothing, so the sound comes back.
+    func toggleMute() {
+        if volume == 0 {
+            volume = 0.5
+        } else {
+            isMuted.toggle()
+        }
+    }
 
     let transcriber = LiveStreamTranscriber()
 

@@ -363,6 +363,16 @@ struct TrackTitleParts: Equatable {
     private nonisolated(unsafe) static let codeAndYearLabel = /[A-Z]{2} (19|20)\d{2}/
 }
 
+/// The app's own volume, as it is remembered between launches.
+enum SavedVolume {
+    static let storageKey = "classical_radio_volume_v1"
+
+    /// Full volume until the user has chosen one.
+    static func read(from defaults: UserDefaults) -> Float {
+        (defaults.object(forKey: storageKey) as? NSNumber)?.floatValue ?? 1
+    }
+}
+
 struct TranscriptCue: Identifiable, Equatable {
     let id = UUID()
     let startTime: Double

@@ -78,7 +78,7 @@ private struct MacVolumeControl: View {
         HStack(spacing: 2) {
             Button {
                 if showsSlider {
-                    player.isMuted.toggle()
+                    player.toggleMute()
                 } else {
                     isChoosing = true
                 }
@@ -96,7 +96,7 @@ private struct MacVolumeControl: View {
             }
             .buttonStyle(.borderless)
             .help("音量")
-            .accessibilityLabel(showsSlider ? (player.isMuted ? "取消静音" : "静音") : "音量")
+            .accessibilityLabel(showsSlider ? (player.isMuted || player.volume == 0 ? "取消静音" : "静音") : "音量")
             .popover(isPresented: $isChoosing, arrowEdge: .top) {
                 MacVolumeControl(showsSlider: true)
                     .padding(.horizontal, 10)
