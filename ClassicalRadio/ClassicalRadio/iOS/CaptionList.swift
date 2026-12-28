@@ -38,7 +38,8 @@ struct CaptionList: View {
                         }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 16)
+                    // With recognized captions the captions page floats the language over this corner.
+                    .padding(.top, player.usesSpeechRecognition ? 50 : 16)
                     // The last sentence can reach the resting point too.
                     .padding(.bottom, geometry.size.height * (1 - Self.restingPoint.y))
                     // A few sentences sit at the bottom, where the next one will appear.

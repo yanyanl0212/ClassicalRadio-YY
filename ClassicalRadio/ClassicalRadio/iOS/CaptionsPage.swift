@@ -4,6 +4,7 @@ import UIKit
 /// Every caption of what is playing. Opened from the caption block of the player page.
 struct CaptionsPage: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
@@ -16,6 +17,11 @@ struct CaptionsPage: View {
                 header(for: item)
                 Divider()
                 CaptionList(onCopy: copySentence)
+                    .overlay(alignment: .topLeading) {
+                        if player.usesSpeechRecognition {
+                            languagePill(for: item)
+                        }
+                    }
                     .overlay(alignment: .topTrailing) {
                         optionsButton(for: item)
                     }
@@ -112,6 +118,41 @@ struct CaptionsPage: View {
         .padding(.trailing, 6)
     }
 
+    /// Says that nobody wrote these captions, and in which language they are recognized.
+    private func languagePill(for item: PlaybackItem) -> some View {
+        Menu {
+            Picker("字幕语言", selection: Binding(
+                get: { transcriber.selectedLanguage },
+                set: { language in
+                    store.setSpeechLanguage(language, for: item.subscriptionID)
+                    transcriber.selectedLanguage = language
+                    transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+                }
+            )) {
+                ForEach(SpeechLanguage.allCases) { language in
+                    Text(language.label).tag(language)
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text(verbatim: "\(transcriber.selectedLanguage.label) · 自动生成")
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+            }
+            .font(.caption)
+            .foregroundStyle(AppTheme.textSecondary)
+            .padding(.horizontal, 12)
+            .frame(height: 30)
+            .background(Capsule().fill(AppTheme.surfaceBackground))
+            .overlay(Capsule().strokeBorder(AppTheme.borderSubtle, lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+            .padding(.vertical, 7)
+            .contentShape(Rectangle())
+        }
+        .padding(.top, 5)
+        .padding(.leading, 16)
+    }
+
     private func playbackRow(for item: PlaybackItem) -> some View {
         HStack(spacing: 22) {
             if !item.isLive {
@@ -139,7 +180,6 @@ struct CaptionsPage: View {
 private struct CaptionOptions: View {
     let item: PlaybackItem
 
-    @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
@@ -148,11 +188,6 @@ private struct CaptionOptions: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if player.usesSpeechRecognition {
-                languageRow
-                Divider()
-            }
-
             copyAllRow
 
             // Only live radio plays behind what is recognized.
@@ -166,35 +201,6 @@ private struct CaptionOptions: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
         .frame(width: 280)
-    }
-
-    private var languageRow: some View {
-        Menu {
-            Picker("字幕语言", selection: Binding(
-                get: { transcriber.selectedLanguage },
-                set: { language in
-                    store.setSpeechLanguage(language, for: item.subscriptionID)
-                    transcriber.selectedLanguage = language
-                    transcriber.restartIfActive(url: item.url, isLive: item.isLive)
-                }
-            )) {
-                ForEach(SpeechLanguage.allCases) { language in
-                    Text(language.label).tag(language)
-                }
-            }
-        } label: {
-            HStack {
-                Text("字幕语言")
-                    .foregroundStyle(AppTheme.textPrimary)
-                Spacer()
-                Text(transcriber.selectedLanguage.label)
-                Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
-            }
-            .foregroundStyle(AppTheme.textSecondary)
-            .frame(minHeight: 44)
-            .contentShape(Rectangle())
-        }
     }
 
     private var copyAllRow: some View {
