@@ -1,0 +1,174 @@
+#if os(macOS)
+import SwiftUI
+
+/// What the menu bar can do in the window in front.
+struct MacWindowActions {
+    let page: Binding<MacPage>
+    let panel: Binding<MacPanel?>
+    let add: (SourceType) -> Void
+}
+
+extension FocusedValues {
+    var macWindow: MacWindowActions? {
+        get { self[MacWindowKey.self] }
+        set { self[MacWindowKey.self] = newValue }
+    }
+
+    /// Set by a page that can fetch its content again.
+    var macRefresh: (() -> Void)? {
+        get { self[MacRefreshKey.self] }
+        set { self[MacRefreshKey.self] = newValue }
+    }
+}
+
+private struct MacWindowKey: FocusedValueKey {
+    typealias Value = MacWindowActions
+}
+
+private struct MacRefreshKey: FocusedValueKey {
+    typealias Value = () -> Void
+}
+
+/// The menu bar: everything the window does with a pointer is also here, with the keys for it.
+struct MacCommands: Commands {
+    @ObservedObject var player: AudioPlayerManager
+
+    @FocusedValue(\.macWindow) private var window
+    @FocusedValue(\.macRefresh) private var refresh
+
+    private static let sleepMinutes = [15, 30, 45, 60]
+
+    /// Something with a length plays: an episode or a recording.
+    private var canSeek: Bool {
+        player.currentItem.map { !$0.isLive } ?? false
+    }
+
+    var body: some Commands {
+        CommandGroup(replacing: .newItem) {
+            Button("添加电台…") {
+                window?.add(.radio)
+            }
+            .keyboardShortcut("n")
+            .disabled(window == nil)
+
+            Button("添加播客…") {
+                window?.add(.podcast)
+            }
+            .disabled(window == nil)
+        }
+
+        SidebarCommands()
+
+        CommandGroup(before: .sidebar) {
+            ForEach(Array((MacPage.library + MacPage.mine).enumerated()), id: \.element) { index, page in
+                Button(page.title) {
+                    window?.page.wrappedValue = page
+                }
+                .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
+            }
+            .disabled(window == nil)
+
+            Divider()
+
+            Group {
+                panelToggle(.nowPlaying)
+                Toggle(panelTitle(.captions), isOn: Binding(
+                    get: { player.captionsAreOn },
+                    set: { _ in
+                        if let window {
+                            MacPanel.captionsButtonPressed(panel: window.panel, player: player)
+                        }
+                    }
+                ))
+                panelToggle(.list)
+            }
+            // The panel is about what plays.
+            .disabled(window == nil || player.currentItem == nil)
+
+            Button("关闭右侧面板") {
+                window?.panel.wrappedValue = nil
+            }
+            .keyboardShortcut(.escape, modifiers: [])
+            .disabled(window?.panel.wrappedValue == nil || player.currentItem == nil)
+
+            Divider()
+
+            Button("刷新") {
+                refresh?()
+            }
+            .keyboardShortcut("r")
+            .disabled(refresh == nil)
+
+            Divider()
+        }
+
+        CommandMenu("控制") {
+            // A text field takes the space bar before the menu does, so typing is not disturbed.
+            Button(player.isPlaying ? "暂停" : "播放") {
+                player.togglePlayPause()
+            }
+            .keyboardShortcut(.space, modifiers: [])
+            .disabled(player.currentItem == nil)
+
+            Divider()
+
+            // The keys Apple's Podcasts uses for the same thing.
+            Button("快进 15 秒") {
+                player.skip(by: 15)
+            }
+            .keyboardShortcut(.rightArrow, modifiers: [.command, .shift])
+            .disabled(!canSeek)
+
+            Button("快退 15 秒") {
+                player.skip(by: -15)
+            }
+            .keyboardShortcut(.leftArrow, modifiers: [.command, .shift])
+            .disabled(!canSeek)
+
+            Button("下一集") {
+                player.playNextInQueue()
+            }
+            .disabled(!canSeek || player.podcastQueue.isEmpty)
+
+            Divider()
+
+            Picker("播放倍速", selection: Binding(
+                get: { PlaybackSpeed.all.first { abs($0 - player.playbackRate) < 0.01 } ?? 1 },
+                set: { player.setPlaybackRate($0) }
+            )) {
+                ForEach(PlaybackSpeed.all, id: \.self) { rate in
+                    Text(PlaybackSpeed.text(rate)).tag(rate)
+                }
+            }
+            .disabled(!canSeek)
+
+            Menu("定时关闭") {
+                ForEach(Self.sleepMinutes, id: \.self) { minutes in
+                    Toggle("\(minutes) 分钟", isOn: Binding(
+                        get: { player.isSleepTimerActive && player.activeSleepMinutes == minutes },
+                        set: { player.setSleepTimerMinutes($0 ? minutes : 0) }
+                    ))
+                }
+                Divider()
+                Button("关闭定时") {
+                    player.setSleepTimerMinutes(0)
+                }
+                .disabled(!player.isSleepTimerActive)
+            }
+            .disabled(player.currentItem == nil)
+        }
+    }
+
+    private func panelToggle(_ kind: MacPanel) -> some View {
+        Toggle(panelTitle(kind), isOn: Binding(
+            get: { player.currentItem != nil && window?.panel.wrappedValue == kind },
+            set: { window?.panel.wrappedValue = $0 ? kind : nil }
+        ))
+    }
+
+    /// With nothing playing the list is named as for a podcast.
+    private func panelTitle(_ kind: MacPanel) -> String {
+        kind.title(isLive: player.currentItem?.isLive ?? false)
+    }
+}
+#endif

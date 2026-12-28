@@ -82,6 +82,9 @@ struct MacWindow: View {
         // The title bar adds 52 to the height: the window stops at 640 by 440.
         .frame(minWidth: 640, minHeight: 388)
         .environment(\.macAskToDelete) { pendingDeletion = $0 }
+        .focusedSceneValue(\.macWindow, MacWindowActions(page: $page, panel: $panel) { addType = $0 })
+        // Esc, when the menu does not get the key first. With no panel the key is left to the system.
+        .onExitCommand(perform: shownPanel == nil ? nil : { panel = nil })
         .onChange(of: page) { _, _ in
             openPodcasts = []
         }

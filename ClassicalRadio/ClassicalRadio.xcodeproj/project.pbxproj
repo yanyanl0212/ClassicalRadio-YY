@@ -191,6 +191,7 @@
 		A10000200000000000000018 /* MacMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000018 /* MacMetrics.swift */; platformFilters = (macos, ); };
 		A10000200000000000000019 /* MacCaptionsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000019 /* MacCaptionsPanel.swift */; platformFilters = (macos, ); };
 		A1000020000000000000001A /* MacCaptionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000001A /* MacCaptionList.swift */; platformFilters = (macos, ); };
+		A1000020000000000000001B /* MacCommands.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000001B /* MacCommands.swift */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -336,6 +337,7 @@
 		B10000200000000000000018 /* MacMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMetrics.swift; sourceTree = "<group>"; };
 		B10000200000000000000019 /* MacCaptionsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCaptionsPanel.swift; sourceTree = "<group>"; };
 		B1000020000000000000001A /* MacCaptionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCaptionList.swift; sourceTree = "<group>"; };
+		B1000020000000000000001B /* MacCommands.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCommands.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -596,6 +598,7 @@
 				B10000200000000000000018 /* MacMetrics.swift */,
 				B10000200000000000000019 /* MacCaptionsPanel.swift */,
 				B1000020000000000000001A /* MacCaptionList.swift */,
+				B1000020000000000000001B /* MacCommands.swift */,
 			);
 			path = macOS2;
 			sourceTree = "<group>";
@@ -804,6 +807,7 @@
 				A10000200000000000000018 /* MacMetrics.swift in Sources */,
 				A10000200000000000000019 /* MacCaptionsPanel.swift in Sources */,
 				A1000020000000000000001A /* MacCaptionList.swift in Sources */,
+				A1000020000000000000001B /* MacCommands.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

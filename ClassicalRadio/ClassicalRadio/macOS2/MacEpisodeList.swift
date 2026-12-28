@@ -67,6 +67,7 @@ struct MacEpisodeList: View {
                 .help("刷新单集列表")
             }
         }
+        .focusedSceneValue(\.macRefresh, isLoading ? nil : { Task { await load() } })
         .task {
             if episodes.isEmpty {
                 await load()
