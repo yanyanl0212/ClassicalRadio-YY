@@ -284,11 +284,16 @@ struct TrackTitleParts: Equatable {
     /// voice links: a two-letter code and a year where the artist goes ("TR 2026"),
     /// or "VT" with the date of the recording. A news bulletin has NEWS or HEADLINES there.
     static func isPlayoutLabel(_ rawTitle: String) -> Bool {
-        if rawTitle.wholeMatch(of: /VT\s.*\d{4}-\d{2}-\d{2}.*/) != nil { return true }
+        if rawTitle.wholeMatch(of: voiceTrackLabel) != nil { return true }
         guard let artist = TrackTitleParts(rawTitle).artist else { return false }
-        if artist.firstMatch(of: /\b(NEWS|HEADLINES)\b/.ignoresCase()) != nil { return true }
-        return artist.wholeMatch(of: /[A-Z]{2} (19|20)\d{2}/) != nil
+        if artist.firstMatch(of: bulletinLabel) != nil { return true }
+        return artist.wholeMatch(of: codeAndYearLabel) != nil
     }
+
+    // Regex is not Sendable, and these are only read.
+    private nonisolated(unsafe) static let voiceTrackLabel = /VT\s.*\d{4}-\d{2}-\d{2}.*/
+    private nonisolated(unsafe) static let bulletinLabel = /\b(NEWS|HEADLINES)\b/.ignoresCase()
+    private nonisolated(unsafe) static let codeAndYearLabel = /[A-Z]{2} (19|20)\d{2}/
 }
 
 struct TranscriptCue: Identifiable, Equatable {
