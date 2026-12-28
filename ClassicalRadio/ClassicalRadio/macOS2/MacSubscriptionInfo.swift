@@ -114,8 +114,7 @@ struct MacSubscriptionInfo: View {
             if let author = podcastInfo.author {
                 fact("作者", author)
             }
-            // A language captions support shows in the row above.
-            if let language = podcastInfo.language, SpeechLanguage(languageTag: language) == nil {
+            if let language = podcastInfo.languageName(unlessNamed: store.unsupportedLanguage(for: subscription.id)) {
                 fact("语言", language)
             }
             fact("单集", "共 \(podcastInfo.episodeCount) 集")

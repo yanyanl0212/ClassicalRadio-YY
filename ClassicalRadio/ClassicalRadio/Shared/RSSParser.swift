@@ -170,6 +170,15 @@ struct PodcastInfo: Codable, Equatable {
 
     private static let storageKey = "classical_radio_podcast_info_v1"
 
+    /// The Chinese name of the feed's language, for a row of its own. Nil for a language captions support,
+    /// and for the one the caption language row already names as unsupported: that row says it.
+    func languageName(unlessNamed unsupportedLanguage: String?) -> String? {
+        guard let language, SpeechLanguage(languageTag: language) == nil else { return nil }
+        let code = Locale(identifier: language).language.languageCode?.identifier ?? language
+        let name = Locale(identifier: "zh-Hans").localizedString(forLanguageCode: code) ?? language
+        return name == unsupportedLanguage ? nil : name
+    }
+
     static func saved(for feedURL: String) -> PodcastInfo? {
         all()[feedURL]
     }

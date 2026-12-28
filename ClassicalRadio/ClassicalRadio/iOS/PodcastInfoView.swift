@@ -43,8 +43,7 @@ struct PodcastInfoView: View {
                         if let author = info.author {
                             LabeledContent("作者", value: author)
                         }
-                        // A language captions support shows in the row above.
-                        if let language = info.language, SpeechLanguage(languageTag: language) == nil {
+                        if let language = info.languageName(unlessNamed: store.unsupportedLanguage(for: podcast.id)) {
                             LabeledContent("语言", value: language)
                         }
                         LabeledContent("单集", value: "共 \(info.episodeCount) 集")

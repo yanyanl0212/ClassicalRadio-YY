@@ -250,6 +250,21 @@ final class SubscriptionStoreTests: XCTestCase {
         XCTAssertEqual(restarted.radioSubscriptions.map(\.name), original)
     }
 
+    func testPodcastInfo_LanguageName() {
+        let cases: [(name: String, language: String?, unsupported: String?, want: String?)] = [
+            ("When_PlainCode_Then_ChineseName", "nl", nil, "荷兰语"),
+            ("When_CodeWithRegion_Then_ChineseName", "da-DK", nil, "丹麦语"),
+            ("When_CaptionRowNamesIt_Then_Nil", "nl-NL", "荷兰语", nil),
+            ("When_CaptionRowNamesAnother_Then_ChineseName", "it", "荷兰语", "意大利语"),
+            ("When_CaptionsSupportIt_Then_Nil", "en-us", nil, nil),
+            ("When_FeedNamesNone_Then_Nil", nil, nil, nil),
+        ]
+        for testCase in cases {
+            let info = PodcastInfo(language: testCase.language, episodeCount: 0)
+            XCTAssertEqual(info.languageName(unlessNamed: testCase.unsupported), testCase.want, testCase.name)
+        }
+    }
+
     func testSubscription_SummaryEdit() {
         let cases: [(name: String, text: String, draft: String, want: String, submitted: Bool)] = [
             ("When_Typed_Then_Kept", "古典音乐台", "古典音乐", "古典音乐台", false),
