@@ -1,24 +1,47 @@
 #if os(macOS)
 import SwiftUI
 
-/// What the panel on the right of the window shows. Captions will be one more case.
+/// What the panel on the right of the window shows.
 enum MacPanel {
     case nowPlaying
+    case captions
     case list
 
     /// A station lists the tracks it played. Everything else lists what plays next.
     func title(for item: PlaybackItem) -> String {
+        title(isLive: item.isLive)
+    }
+
+    func title(isLive: Bool) -> String {
         switch self {
         case .nowPlaying: return "正在播放"
-        case .list: return item.isLive ? "曲目列表" : "播放列表"
+        case .captions: return "字幕"
+        case .list: return isLive ? "曲目列表" : "播放列表"
         }
     }
 
     var systemImage: String {
         switch self {
         case .nowPlaying: return "sidebar.right"
+        case .captions: return "captions.bubble"
         case .list: return "list.bullet"
         }
+    }
+
+    /// What the 字幕 button does. It turns captions on and shows them. While they are on and out of sight
+    /// it only shows them, so the way back to them does not go through turning them off.
+    /// It turns them off while they are in sight.
+    @MainActor
+    static func captionsButtonPressed(panel: Binding<MacPanel?>, player: AudioPlayerManager) {
+        if player.captionsAreOn && panel.wrappedValue == .captions {
+            player.toggleCaptions()
+            panel.wrappedValue = nil
+            return
+        }
+        if !player.captionsAreOn {
+            player.toggleCaptions()
+        }
+        panel.wrappedValue = .captions
     }
 }
 
@@ -49,6 +72,8 @@ struct MacPanelView: View {
             switch panel {
             case .nowPlaying:
                 MacNowPlayingPanel(item: item)
+            case .captions:
+                MacCaptionsPanel(item: item)
             case .list:
                 if item.isLive {
                     MacTrackHistoryList(stationID: item.subscriptionID)

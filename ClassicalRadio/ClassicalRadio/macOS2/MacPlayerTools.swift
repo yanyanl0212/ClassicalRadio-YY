@@ -18,6 +18,16 @@ struct MacPlayerTools: View {
             MacSleepTimerButton(showsRemainingTime: !isCompact)
             MacRoutePicker(player: player.activeAVPlayer)
                 .frame(width: MacMetrics.toolButton, height: MacMetrics.toolButton)
+            MacBarToggle(
+                title: MacPanel.captions.title(for: item),
+                systemImage: MacPanel.captions.systemImage,
+                showsTitle: !isCompact,
+                // Lit while captions are on, also when the panel shows something else.
+                isOn: Binding(
+                    get: { player.captionsAreOn },
+                    set: { _ in MacPanel.captionsButtonPressed(panel: $panel, player: player) }
+                )
+            )
             panelToggle(.list, showsTitle: !isCompact)
             panelToggle(.nowPlaying, showsTitle: false)
         }

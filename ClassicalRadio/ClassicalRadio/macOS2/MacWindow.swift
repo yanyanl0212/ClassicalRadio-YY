@@ -8,7 +8,7 @@ struct MacWindow: View {
     /// Below this the sidebar steps aside. The button in the toolbar brings it back over the page.
     private static let sidebarMinWindowWidth: CGFloat = 760
     /// Below this the player bar has no room for the words on its buttons.
-    private static let roomyBarMinWindowWidth: CGFloat = 860
+    private static let roomyBarMinWindowWidth: CGFloat = 960
     /// Below this the panel has no room beside the page, and lies over it.
     private static let panelBesideMinWindowWidth: CGFloat = 900
 
@@ -84,6 +84,12 @@ struct MacWindow: View {
         .environment(\.macAskToDelete) { pendingDeletion = $0 }
         .onChange(of: page) { _, _ in
             openPodcasts = []
+        }
+        // Captions end with the station or episode they belong to, and their panel with them.
+        .onChange(of: player.captionsAreOn) { _, isOn in
+            if !isOn && panel == .captions {
+                panel = nil
+            }
         }
         .sheet(item: $addType) { type in
             AddSubscriptionView(initialType: type) { name, urlString, type, language in
