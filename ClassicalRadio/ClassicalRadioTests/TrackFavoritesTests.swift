@@ -39,6 +39,18 @@ final class FavoriteTrackStoreTests: XCTestCase {
         }
     }
 
+    func testFavoriteTrackStore_SaveOrFetch_LooksUpTheNewTrack() async throws {
+        SearchStub.response = .status(200, exactMatch)
+        let store = FavoriteTrackStore(defaults: defaults, matchesNewTracks: true)
+
+        store.saveOrFetch(rawTitle: "Claude Debussy - Clair de lune", stationName: "A")
+
+        for _ in 0..<200 where store.tracks.first?.status == .pending {
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(store.tracks.first?.status, .needsManualOpen)
+    }
+
     func testFavoriteTrackStore_MatchPendingTracksIfNeeded_RetriesAfterFailure() async {
         let store = FavoriteTrackStore(defaults: defaults)
         for title in ["Claude Debussy - Clair de lune", "B - Two", "C - Three"] {

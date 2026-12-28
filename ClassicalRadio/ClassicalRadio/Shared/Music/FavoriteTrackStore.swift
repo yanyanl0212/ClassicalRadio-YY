@@ -154,7 +154,7 @@ struct AppleMusicWriteResult {
 
 @MainActor
 final class FavoriteTrackStore: ObservableObject {
-    static let shared = FavoriteTrackStore()
+    static let shared = FavoriteTrackStore(matchesNewTracks: true)
 
     static let defaultPlaylistName = "Classical Radio Picks"
 
@@ -165,11 +165,14 @@ final class FavoriteTrackStore: ObservableObject {
 
     private let storageKey = "classical_radio_favorite_tracks_v1"
     private let defaults: UserDefaults
+    /// Off for a store made in a test, which would otherwise search the network by itself.
+    private let matchesNewTracks: Bool
     private var isMatchingPendingTracks = false
     private var runningLookups: [String: Task<AppleMusicLookup, Never>] = [:]
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, matchesNewTracks: Bool = false) {
         self.defaults = defaults
+        self.matchesNewTracks = matchesNewTracks
         load()
     }
 
@@ -639,9 +642,8 @@ final class FavoriteTrackStore: ObservableObject {
     }
 
     private func matchNewTrack(_ trackID: UUID) {
-        #if os(iOS)
+        guard matchesNewTracks else { return }
         Task { await matchTrackInBackground(trackID: trackID, useBroadQueryOnly: false) }
-        #endif
     }
 
     private func applyScoredResult(
