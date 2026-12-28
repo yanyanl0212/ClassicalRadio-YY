@@ -84,7 +84,7 @@ struct MacCommands: Commands {
             Group {
                 panelToggle(.nowPlaying)
                 Toggle(panelTitle(.captions), isOn: Binding(
-                    get: { player.captionsAreOn },
+                    get: { window?.panel.wrappedValue == .captions },
                     set: { _ in
                         if let window {
                             MacPanel.captionsButtonPressed(panel: window.panel, player: player)

@@ -22,9 +22,8 @@ struct MacPlayerTools: View {
                 title: MacPanel.captions.title(for: item),
                 systemImage: MacPanel.captions.systemImage,
                 showsTitle: !isCompact,
-                // Lit while captions are on, also when the panel shows something else.
                 isOn: Binding(
-                    get: { player.captionsAreOn },
+                    get: { panel == .captions },
                     set: { _ in MacPanel.captionsButtonPressed(panel: $panel, player: player) }
                 )
             )

@@ -99,6 +99,12 @@ struct MacWindow: View {
                 panel = .nowPlaying
             }
         }
+        // Closing the captions panel turns captions off: nothing would show that they still run.
+        .onChange(of: panel) { old, new in
+            if old == .captions && new == nil && player.captionsAreOn {
+                player.toggleCaptions()
+            }
+        }
         // Captions end with the station or episode they belong to, and their panel with them.
         .onChange(of: player.captionsAreOn) { _, isOn in
             if !isOn && panel == .captions {
