@@ -43,9 +43,11 @@ struct SpeechAnalyzerLookAheadEngine: LookAheadEngine {
 
         let analyzer = SpeechAnalyzer(modules: [transcriber])
         let (inputs, input) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        // Every result is final, so what a cancelled run got through is kept.
         let collected = Task {
-            var words: [TimedWord] = []
+            var coveredEnd = range.lowerBound
             for try await result in transcriber.results {
+                var words: [TimedWord] = []
                 for run in result.text.runs {
                     guard let time = run.audioTimeRange else { continue }
                     let text = String(result.text[run.range].characters).trimmingCharacters(in: .whitespaces)
@@ -56,8 +58,12 @@ struct SpeechAnalyzerLookAheadEngine: LookAheadEngine {
                         end: range.lowerBound + time.end.seconds
                     ))
                 }
+                let end = min(range.upperBound, range.lowerBound + result.range.end.seconds)
+                guard end > coveredEnd else { continue }
+                await onPiece(LookAheadPiece(range: coveredEnd..<end, words: words))
+                coveredEnd = end
             }
-            return words
+            return coveredEnd
         }
 
         do {
@@ -85,10 +91,12 @@ struct SpeechAnalyzerLookAheadEngine: LookAheadEngine {
             collected.cancel()
             throw error
         }
-        let words = try await collected.value
-        // A cancelled analysis can end without an error, with the words of only a part of the range.
+        let coveredEnd = try await collected.value
+        // A cancelled analysis can end without an error, short of the end of the range.
         try Task.checkCancellation()
-        await onPiece(LookAheadPiece(range: range, words: words))
+        if coveredEnd < range.upperBound {
+            await onPiece(LookAheadPiece(range: coveredEnd..<range.upperBound, words: []))
+        }
     }
 
     private static func makeTranscriber(locale: Locale) -> SpeechTranscriber {
