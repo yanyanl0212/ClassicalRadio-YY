@@ -39,7 +39,7 @@
 
 ## 功能全景图
 
-每一项功能在 iPhone 和两套 Mac 界面上有没有、差在哪。每一项怎么用，见[完整版](docs/功能全景图.html)（下载后用浏览器打开）。
+iPhone 和 Mac 各自怎么用、能做什么。网页版在 [docs/功能全景图.html](docs/功能全景图.html)（下载后用浏览器打开）。
 
 ![功能全景图](docs/assets/功能全景图.png)
 
@@ -94,7 +94,7 @@ xcodebuild -project ClassicalRadio.xcodeproj -scheme ClassicalRadio \
 ├── docs/
 │   ├── iOS安装指南.md         # Xcode 登录 Apple ID 与真机安装看图指南
 │   ├── 古典音乐资源.md        # 古典音乐电台与播客清单，App 自带的和其他值得听的
-│   ├── 功能全景图.html        # 功能全景图完整版，下载后用浏览器打开
+│   ├── 功能全景图.html        # 功能全景图网页版，下载后用浏览器打开
 │   ├── app-map.html          # iPhone 版较早的功能全景图，现在的功能以本页文字为准
 │   ├── design/               # 每一轮改动的草图，和对应的提交
 │   └── ARCHITECTURE.md       # 模块职责、两套 Mac 界面、测试、发版与核心工程约定
