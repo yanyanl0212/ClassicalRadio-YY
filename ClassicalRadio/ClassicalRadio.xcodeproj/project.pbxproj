@@ -80,7 +80,7 @@
 		A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000076 /* AppleMusicCatalog.swift */; };
 		A10000100000000000000078 /* PodcastInfoView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000078 /* PodcastInfoView.swift */; platformFilter = ios; };
 		A10000100000000000000079 /* MusicRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000079 /* MusicRecognizer.swift */; };
-		A10000100000000000000080 /* CoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000080 /* CoverView.swift */; platformFilter = ios; };
+		A10000100000000000000080 /* CoverView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000080 /* CoverView.swift */; };
 		A10000100000000000000082 /* PlayerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000082 /* PlayerControls.swift */; platformFilter = ios; };
 		A10000100000000000000083 /* PlayerNowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000083 /* PlayerNowPlaying.swift */; platformFilter = ios; };
 		A10000100000000000000084 /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000084 /* PlayerView.swift */; platformFilter = ios; };
@@ -418,6 +418,7 @@
 				B10000100000000000000094 /* PodcastCoverStore.swift */,
 				B10000100000000000000095 /* CoverTileView.swift */,
 				B10000100000000000000098 /* RecordSpin.swift */,
+				B10000100000000000000080 /* CoverView.swift */,
 			);
 			path = Covers;
 			sourceTree = "<group>";
@@ -437,7 +438,6 @@
 				B10000100000000000000071 /* PodcastHistoryList.swift */,
 				B10000100000000000000072 /* AboutView.swift */,
 				B10000100000000000000078 /* PodcastInfoView.swift */,
-				B10000100000000000000080 /* CoverView.swift */,
 				B10000100000000000000082 /* PlayerControls.swift */,
 				B10000100000000000000083 /* PlayerNowPlaying.swift */,
 				B10000100000000000000084 /* PlayerView.swift */,
