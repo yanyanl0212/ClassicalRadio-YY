@@ -2,23 +2,27 @@ import XCTest
 
 @MainActor
 final class FavoriteEpisodeStoreTests: XCTestCase {
+    /// Its own, so that two runs of the tests at once do not write over each other.
+    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suiteName)!
     private let storageKey = "classical_radio_favorite_episodes_v1"
     private let podcastID = UUID()
 
     override func setUp() async throws {
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
     }
 
     override func tearDown() async throws {
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testFavoriteEpisodeStore_ToggleFavorite_SurvivesRestart() {
-        let store = FavoriteEpisodeStore()
+        let store = FavoriteEpisodeStore(defaults: defaults)
         store.toggleFavorite(subscriptionID: podcastID, podcastName: "声东击西", episode: makeEpisode("1"))
         store.toggleFavorite(subscriptionID: podcastID, podcastName: "声东击西", episode: makeEpisode("2"))
 
-        let restarted = FavoriteEpisodeStore()
+        let restarted = FavoriteEpisodeStore(defaults: defaults)
 
         XCTAssertEqual(restarted.episodes, store.episodes)
         XCTAssertEqual(restarted.episodes.map(\.episode.id), ["2", "1"])
@@ -26,16 +30,16 @@ final class FavoriteEpisodeStoreTests: XCTestCase {
     }
 
     func testFavoriteEpisodeStore_ToggleFavorite_TwiceRemoves() {
-        let store = FavoriteEpisodeStore()
+        let store = FavoriteEpisodeStore(defaults: defaults)
         store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
         store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
 
-        XCTAssertTrue(FavoriteEpisodeStore().episodes.isEmpty)
+        XCTAssertTrue(FavoriteEpisodeStore(defaults: defaults).episodes.isEmpty)
     }
 
     /// Two podcasts can number their episodes the same way.
     func testFavoriteEpisodeStore_IsFavorited_SeparatesPodcasts() {
-        let store = FavoriteEpisodeStore()
+        let store = FavoriteEpisodeStore(defaults: defaults)
         store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode("1"))
 
         XCTAssertTrue(store.isFavorited(subscriptionID: podcastID, episodeID: "1"))
@@ -43,14 +47,14 @@ final class FavoriteEpisodeStoreTests: XCTestCase {
     }
 
     func testFavoriteEpisodeStore_Delete() {
-        let store = FavoriteEpisodeStore()
+        let store = FavoriteEpisodeStore(defaults: defaults)
         for id in ["1", "2", "3"] {
             store.toggleFavorite(subscriptionID: podcastID, podcastName: "A", episode: makeEpisode(id))
         }
 
         store.delete(at: [0, 2])
 
-        XCTAssertEqual(FavoriteEpisodeStore().episodes.map(\.episode.id), ["2"])
+        XCTAssertEqual(FavoriteEpisodeStore(defaults: defaults).episodes.map(\.episode.id), ["2"])
     }
 
     private func makeEpisode(_ id: String) -> Episode {

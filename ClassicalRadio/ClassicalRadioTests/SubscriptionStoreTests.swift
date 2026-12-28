@@ -2,6 +2,9 @@ import XCTest
 
 @MainActor
 final class SubscriptionStoreTests: XCTestCase {
+    /// Its own, so that two runs of the tests at once do not write over each other.
+    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suiteName)!
     private let storageKey = "classical_radio_subscriptions_v1"
 
     override func setUp() async throws {
@@ -10,6 +13,7 @@ final class SubscriptionStoreTests: XCTestCase {
 
     override func tearDown() async throws {
         clearDefaults()
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     /// An update must not lose the stations saved by older versions.
@@ -18,9 +22,9 @@ final class SubscriptionStoreTests: XCTestCase {
         let saved = """
         [{"id":"\(id.uuidString)","name":"我的电台","urlString":"https://radio.example/live","type":"radio","dateAdded":780000000}]
         """
-        UserDefaults.standard.set(Data(saved.utf8), forKey: storageKey)
+        defaults.set(Data(saved.utf8), forKey: storageKey)
 
-        let subscription = try XCTUnwrap(SubscriptionStore().subscription(id: id))
+        let subscription = try XCTUnwrap(SubscriptionStore(defaults: defaults).subscription(id: id))
 
         XCTAssertEqual(subscription.name, "我的电台")
         XCTAssertEqual(subscription.urlString, "https://radio.example/live")
@@ -28,7 +32,7 @@ final class SubscriptionStoreTests: XCTestCase {
     }
 
     func testSubscriptionStore_Init_BuiltInStationsHaveInfo() {
-        let stations = SubscriptionStore().radioSubscriptions
+        let stations = SubscriptionStore(defaults: defaults).radioSubscriptions
 
         XCTAssertFalse(stations.isEmpty)
         for station in stations {
@@ -37,7 +41,7 @@ final class SubscriptionStoreTests: XCTestCase {
     }
 
     func testSubscriptionStore_SpeechLanguage() throws {
-        let store = SubscriptionStore()
+        let store = SubscriptionStore(defaults: defaults)
         store.add(name: "自己加的", urlString: "https://radio.example/live", type: .radio)
         let cases: [(name: String, station: String, want: SpeechLanguage)] = [
             ("When_BuiltInGerman_Then_German", "Radio Swiss Classic", .german),
@@ -53,20 +57,20 @@ final class SubscriptionStoreTests: XCTestCase {
     }
 
     func testSubscriptionStore_SetSpeechLanguage_SurvivesRestart() throws {
-        let store = SubscriptionStore()
+        let store = SubscriptionStore(defaults: defaults)
         let station = try XCTUnwrap(store.subscriptions.first { $0.name == "Radio Swiss Classic" })
 
         store.setSpeechLanguage(.french, for: station.id)
 
-        XCTAssertEqual(SubscriptionStore().speechLanguage(for: station.id), .french)
+        XCTAssertEqual(SubscriptionStore(defaults: defaults).speechLanguage(for: station.id), .french)
     }
 
     func testSubscriptionStore_Add_KeepsChosenLanguage() throws {
-        let store = SubscriptionStore()
+        let store = SubscriptionStore(defaults: defaults)
 
         store.add(name: "中文台", urlString: "https://radio.example/zh", type: .radio, language: .chinese)
 
-        let station = try XCTUnwrap(SubscriptionStore().subscriptions.first { $0.name == "中文台" })
+        let station = try XCTUnwrap(SubscriptionStore(defaults: defaults).subscriptions.first { $0.name == "中文台" })
         XCTAssertEqual(store.speechLanguage(for: station.id), .chinese)
     }
 
@@ -76,14 +80,14 @@ final class SubscriptionStoreTests: XCTestCase {
             ("When_UserChose_Then_Kept", .german, .german)
         ]
         for testCase in cases {
-            UserDefaults.standard.removeObject(forKey: storageKey)
-            let store = SubscriptionStore()
+            defaults.removeObject(forKey: storageKey)
+            let store = SubscriptionStore(defaults: defaults)
             store.add(name: "播客", urlString: "https://pod.example/rss", type: .podcast, language: testCase.chosen)
             let podcast = try XCTUnwrap(store.subscriptions.first { $0.name == "播客" }, testCase.name)
 
             store.setFeedLanguage(.french, for: podcast.id)
 
-            XCTAssertEqual(SubscriptionStore().speechLanguage(for: podcast.id), testCase.want, testCase.name)
+            XCTAssertEqual(SubscriptionStore(defaults: defaults).speechLanguage(for: podcast.id), testCase.want, testCase.name)
         }
     }
 
@@ -140,13 +144,13 @@ final class SubscriptionStoreTests: XCTestCase {
         let saved = """
         [{"id":"\(id.uuidString)","name":"A","urlString":"https://radio.example","type":"radio","dateAdded":0,"speechLanguage":"xx"}]
         """
-        UserDefaults.standard.set(Data(saved.utf8), forKey: storageKey)
+        defaults.set(Data(saved.utf8), forKey: storageKey)
 
-        XCTAssertEqual(SubscriptionStore().speechLanguage(for: id), .english)
+        XCTAssertEqual(SubscriptionStore(defaults: defaults).speechLanguage(for: id), .english)
     }
 
     func testSubscriptionStore_ToggleStar_MovesToTopAndBack() throws {
-        let store = SubscriptionStore()
+        let store = SubscriptionStore(defaults: defaults)
         let original = store.radioSubscriptions.map(\.name)
         let podcasts = store.podcastSubscriptions
         let first = store.radioSubscriptions[3]
@@ -155,7 +159,7 @@ final class SubscriptionStoreTests: XCTestCase {
         store.toggleStar(first)
         store.toggleStar(second)
 
-        let restarted = SubscriptionStore()
+        let restarted = SubscriptionStore(defaults: defaults)
         XCTAssertEqual(restarted.radioSubscriptions.prefix(2).map(\.name), [second.name, first.name])
         XCTAssertEqual(
             restarted.radioSubscriptions.dropFirst(2).map(\.name),
@@ -170,9 +174,9 @@ final class SubscriptionStoreTests: XCTestCase {
 
     /// Tests run in their own process, so this never touches the app's data.
     private func clearDefaults() {
-        for key in UserDefaults.standard.dictionaryRepresentation().keys
+        for key in defaults.dictionaryRepresentation().keys
         where key.hasPrefix("classical_radio_") || key.hasPrefix("seeded_") {
-            UserDefaults.standard.removeObject(forKey: key)
+            defaults.removeObject(forKey: key)
         }
     }
 }

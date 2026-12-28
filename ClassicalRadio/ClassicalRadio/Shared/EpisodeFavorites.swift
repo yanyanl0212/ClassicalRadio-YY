@@ -31,8 +31,10 @@ final class FavoriteEpisodeStore: ObservableObject {
     @Published private(set) var episodes: [FavoriteEpisode] = []
 
     private let storageKey = "classical_radio_favorite_episodes_v1"
+    private let defaults: UserDefaults
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         load()
     }
 
@@ -70,13 +72,13 @@ final class FavoriteEpisodeStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+        guard let data = defaults.data(forKey: storageKey),
               let decoded = try? JSONDecoder().decode([FavoriteEpisode].self, from: data) else { return }
         episodes = decoded
     }
 
     private func save() {
         guard let data = try? JSONEncoder().encode(episodes) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }

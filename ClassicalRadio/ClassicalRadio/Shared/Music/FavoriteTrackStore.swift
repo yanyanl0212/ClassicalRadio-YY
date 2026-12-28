@@ -164,10 +164,12 @@ final class FavoriteTrackStore: ObservableObject {
     @Published private(set) var lookups: [String: AppleMusicLookup] = [:]
 
     private let storageKey = "classical_radio_favorite_tracks_v1"
+    private let defaults: UserDefaults
     private var isMatchingPendingTracks = false
     private var runningLookups: [String: Task<AppleMusicLookup, Never>] = [:]
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         load()
     }
 
@@ -752,7 +754,7 @@ final class FavoriteTrackStore: ObservableObject {
     }
 
     private func load() {
-        guard let data = UserDefaults.standard.data(forKey: storageKey),
+        guard let data = defaults.data(forKey: storageKey),
               var decoded = try? JSONDecoder().decode([FavoriteTrack].self, from: data) else {
             return
         }
@@ -795,6 +797,6 @@ final class FavoriteTrackStore: ObservableObject {
 
     private func save() {
         guard let data = try? JSONEncoder().encode(tracks) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }

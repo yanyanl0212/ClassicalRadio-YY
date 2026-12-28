@@ -36,18 +36,21 @@ final class RadioRecorder: ObservableObject {
     private let configuration: URLSessionConfiguration
     private let maxDuration: TimeInterval
     private let storageKey = "classical_radio_recordings_v1"
+    private let defaults: UserDefaults
     private var stream: RecordingStream?
     private var timeLimit: Task<Void, Never>?
 
     init(
         directory: URL,
         configuration: URLSessionConfiguration = .ephemeral,
-        maxDuration: TimeInterval = defaultMaxDuration
+        maxDuration: TimeInterval = defaultMaxDuration,
+        defaults: UserDefaults = .standard
     ) {
+        self.defaults = defaults
         self.directory = directory
         self.configuration = configuration
         self.maxDuration = maxDuration
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([Recording].self, from: data) {
             recordings = decoded.filter { FileManager.default.fileExists(atPath: fileURL(for: $0).path) }
         }
@@ -156,7 +159,7 @@ final class RadioRecorder: ObservableObject {
 
     private func save() {
         guard let data = try? JSONEncoder().encode(recordings) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }
 

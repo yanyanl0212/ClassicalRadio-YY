@@ -2,19 +2,23 @@ import XCTest
 
 @MainActor
 final class RadioRecorderTests: XCTestCase {
+    /// Its own, so that two runs of the tests at once do not write over each other.
+    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suiteName)!
     private let storageKey = "classical_radio_recordings_v1"
     private let station = URL(string: "https://radio.example/live")!
     private var directory: URL!
 
     override func setUp() async throws {
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
         StationStub.contentType = "audio/mpeg"
         directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     }
 
     override func tearDown() async throws {
         try? FileManager.default.removeItem(at: directory)
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testRadioRecorder_Stop_KeepsAudioAfterRestart() async throws {
@@ -23,7 +27,7 @@ final class RadioRecorderTests: XCTestCase {
             ("When_AAC_Then_AACFile", "audio/aacp", "aac")
         ]
         for testCase in cases {
-            UserDefaults.standard.removeObject(forKey: storageKey)
+            defaults.removeObject(forKey: storageKey)
             StationStub.contentType = testCase.contentType
             let recorder = makeRecorder()
 
@@ -77,7 +81,9 @@ final class RadioRecorderTests: XCTestCase {
     private func makeRecorder(maxDuration: TimeInterval = 60) -> RadioRecorder {
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [StationStub.self]
-        return RadioRecorder(directory: directory, configuration: configuration, maxDuration: maxDuration)
+        return RadioRecorder(
+            directory: directory, configuration: configuration, maxDuration: maxDuration, defaults: defaults
+        )
     }
 
     private func wait(for name: String, until condition: () -> Bool) async {

@@ -27,12 +27,18 @@ final class PodcastDownloadStore: ObservableObject {
     private let cache: PodcastAudioCache
     private let configuration: URLSessionConfiguration
     private let storageKey = "classical_radio_downloaded_episodes_v1"
+    private let defaults: UserDefaults
     private var sessions: [URL: URLSession] = [:]
 
-    init(cache: PodcastAudioCache, configuration: URLSessionConfiguration = .ephemeral) {
+    init(
+        cache: PodcastAudioCache,
+        configuration: URLSessionConfiguration = .ephemeral,
+        defaults: UserDefaults = .standard
+    ) {
+        self.defaults = defaults
         self.cache = cache
         self.configuration = configuration
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([DownloadedEpisode].self, from: data) {
             episodes = decoded
         }
@@ -117,7 +123,7 @@ final class PodcastDownloadStore: ObservableObject {
         episodes.removeAll { !cache.contains($0.id) }
         totalBytes = cache.totalBytes()
         if let data = try? JSONEncoder().encode(episodes) {
-            UserDefaults.standard.set(data, forKey: storageKey)
+            defaults.set(data, forKey: storageKey)
         }
     }
 

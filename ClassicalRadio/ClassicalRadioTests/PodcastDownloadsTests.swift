@@ -2,11 +2,14 @@ import XCTest
 
 @MainActor
 final class PodcastDownloadStoreTests: XCTestCase {
+    /// Its own, so that two runs of the tests at once do not write over each other.
+    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suiteName)!
     private let storageKey = "classical_radio_downloaded_episodes_v1"
     private var cache: PodcastAudioCache!
 
     override func setUp() async throws {
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
         cache = PodcastAudioCache(
             directory: FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString),
             limitBytes: 100
@@ -15,14 +18,15 @@ final class PodcastDownloadStoreTests: XCTestCase {
 
     override func tearDown() async throws {
         cache.deleteAll()
-        UserDefaults.standard.removeObject(forKey: storageKey)
+        defaults.removeObject(forKey: storageKey)
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testPodcastDownloadStore_Add_SurvivesRestart() throws {
-        let store = PodcastDownloadStore(cache: cache)
+        let store = PodcastDownloadStore(cache: cache, defaults: defaults)
         try add(1, bytes: 30, to: store)
 
-        let restarted = PodcastDownloadStore(cache: cache)
+        let restarted = PodcastDownloadStore(cache: cache, defaults: defaults)
 
         XCTAssertEqual(restarted.episodes, store.episodes)
         XCTAssertEqual(restarted.totalBytes, 30)
@@ -30,7 +34,7 @@ final class PodcastDownloadStoreTests: XCTestCase {
     }
 
     func testPodcastDownloadStore_Add_DropsEpisodesDeletedByTheLimit() throws {
-        let store = PodcastDownloadStore(cache: cache)
+        let store = PodcastDownloadStore(cache: cache, defaults: defaults)
         try add(1, bytes: 60, to: store)
         try add(2, bytes: 60, to: store)
 
@@ -40,7 +44,7 @@ final class PodcastDownloadStoreTests: XCTestCase {
 
     /// iOS can empty the caches folder on its own.
     func testPodcastDownloadStore_Refresh_DropsMissingFiles() throws {
-        let store = PodcastDownloadStore(cache: cache)
+        let store = PodcastDownloadStore(cache: cache, defaults: defaults)
         try add(1, bytes: 30, to: store)
         cache.deleteAll()
 
@@ -51,7 +55,7 @@ final class PodcastDownloadStoreTests: XCTestCase {
     }
 
     func testPodcastDownloadStore_Download_ListedUntilCancelled() {
-        let store = PodcastDownloadStore(cache: cache)
+        let store = PodcastDownloadStore(cache: cache, defaults: defaults)
         store.download(makeEntry(1))
         store.download(makeEntry(1))
         XCTAssertEqual(store.downloading.map(\.episode.id), ["1"])
@@ -99,7 +103,7 @@ final class PodcastDownloadStoreTests: XCTestCase {
         EpisodeStub.statusCode = statusCode
         let configuration = URLSessionConfiguration.ephemeral
         configuration.protocolClasses = [EpisodeStub.self]
-        return PodcastDownloadStore(cache: cache, configuration: configuration)
+        return PodcastDownloadStore(cache: cache, configuration: configuration, defaults: defaults)
     }
 
     private func wait(until condition: () -> Bool) async {

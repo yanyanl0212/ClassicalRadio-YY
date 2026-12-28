@@ -29,7 +29,10 @@ final class SubscriptionStore: ObservableObject {
     private let rthkRadio4SeedKey = "seeded_rthk_radio_4_v1"
     private let rthkRadio4URL = "https://rthkradio4-live.akamaized.net/hls/live/2040080/radio4/master.m3u8"
 
-    init() {
+    private let defaults: UserDefaults
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
         load()
     }
 
@@ -128,7 +131,7 @@ final class SubscriptionStore: ObservableObject {
     }
 
     private func load() {
-        if let data = UserDefaults.standard.data(forKey: storageKey),
+        if let data = defaults.data(forKey: storageKey),
            let decoded = try? JSONDecoder().decode([Subscription].self, from: data) {
             subscriptions = decoded
         } else {
@@ -148,7 +151,7 @@ final class SubscriptionStore: ObservableObject {
 
         // 仅自动预置一次 The Player's Box，之后若用户手动删除则不再重新添加
         var didModify = false
-        if !UserDefaults.standard.bool(forKey: playersBoxSeedKey) {
+        if !defaults.bool(forKey: playersBoxSeedKey) {
             if !subscriptions.contains(where: { $0.urlString == playersBoxURL }) {
                 subscriptions.insert(
                     Subscription(
@@ -159,12 +162,12 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: playersBoxSeedKey)
+            defaults.set(true, forKey: playersBoxSeedKey)
             didModify = true
         }
 
         // 仅自动预置一次 WFAN Sports Radio (66 AM / 101.9 FM, New York)
-        if !UserDefaults.standard.bool(forKey: wfanSeedKey) {
+        if !defaults.bool(forKey: wfanSeedKey) {
             if !subscriptions.contains(where: { $0.urlString == wfanURL }) {
                 subscriptions.insert(
                     Subscription(
@@ -175,12 +178,12 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: wfanSeedKey)
+            defaults.set(true, forKey: wfanSeedKey)
             didModify = true
         }
 
         // 仅自动预置一次 Classic FM
-        if !UserDefaults.standard.bool(forKey: classicFMSeedKey) {
+        if !defaults.bool(forKey: classicFMSeedKey) {
             if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(classicFMURL) == .orderedSame }) {
                 subscriptions.insert(
                     Subscription(
@@ -191,12 +194,12 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: classicFMSeedKey)
+            defaults.set(true, forKey: classicFMSeedKey)
             didModify = true
         }
 
         // 仅自动预置一次 Nothing Major 网球播客
-        if !UserDefaults.standard.bool(forKey: nothingMajorSeedKey) {
+        if !defaults.bool(forKey: nothingMajorSeedKey) {
             if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(nothingMajorURL) == .orderedSame }) {
                 subscriptions.insert(
                     Subscription(
@@ -207,12 +210,12 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: nothingMajorSeedKey)
+            defaults.set(true, forKey: nothingMajorSeedKey)
             didModify = true
         }
 
         // 仅自动预置一次 经典947 电台
-        if !UserDefaults.standard.bool(forKey: classic947SeedKey) {
+        if !defaults.bool(forKey: classic947SeedKey) {
             if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(classic947URL) == .orderedSame }) {
                 subscriptions.insert(
                     Subscription(
@@ -223,12 +226,12 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: classic947SeedKey)
+            defaults.set(true, forKey: classic947SeedKey)
             didModify = true
         }
 
         // 仅自动预置一次 声东击西 播客
-        if !UserDefaults.standard.bool(forKey: shengdongjixiSeedKey) {
+        if !defaults.bool(forKey: shengdongjixiSeedKey) {
             if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(shengdongjixiURL) == .orderedSame }) {
                 subscriptions.insert(
                     Subscription(
@@ -239,7 +242,7 @@ final class SubscriptionStore: ObservableObject {
                     at: 0
                 )
             }
-            UserDefaults.standard.set(true, forKey: shengdongjixiSeedKey)
+            defaults.set(true, forKey: shengdongjixiSeedKey)
             didModify = true
         }
 
@@ -252,7 +255,7 @@ final class SubscriptionStore: ObservableObject {
             (bbcRadio3SeedKey, "BBC Radio 3", bbcRadio3URL)
         ]
         for seed in newRadioSeeds {
-            if !UserDefaults.standard.bool(forKey: seed.key) {
+            if !defaults.bool(forKey: seed.key) {
                 if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(seed.url) == .orderedSame }) {
                     subscriptions.insert(
                         Subscription(
@@ -263,7 +266,7 @@ final class SubscriptionStore: ObservableObject {
                         at: 0
                     )
                 }
-                UserDefaults.standard.set(true, forKey: seed.key)
+                defaults.set(true, forKey: seed.key)
                 didModify = true
             }
         }
@@ -275,6 +278,6 @@ final class SubscriptionStore: ObservableObject {
 
     private func save() {
         guard let data = try? JSONEncoder().encode(subscriptions) else { return }
-        UserDefaults.standard.set(data, forKey: storageKey)
+        defaults.set(data, forKey: storageKey)
     }
 }

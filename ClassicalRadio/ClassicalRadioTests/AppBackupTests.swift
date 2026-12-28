@@ -2,6 +2,9 @@ import XCTest
 
 @MainActor
 final class AppBackupTests: XCTestCase {
+    /// Its own, so that two runs of the tests at once do not write over each other.
+    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
+    private lazy var defaults = UserDefaults(suiteName: suiteName)!
     private let storageKeys = [
         "classical_radio_subscriptions_v1",
         "classical_radio_favorite_tracks_v1",
@@ -10,15 +13,16 @@ final class AppBackupTests: XCTestCase {
     private var fileURL: URL!
 
     override func setUp() async throws {
-        storageKeys.forEach(UserDefaults.standard.removeObject(forKey:))
+        storageKeys.forEach(defaults.removeObject(forKey:))
         fileURL = FileManager.default.temporaryDirectory
             .appendingPathComponent(UUID().uuidString)
             .appendingPathComponent("TrackHistory.json")
     }
 
     override func tearDown() async throws {
-        storageKeys.forEach(UserDefaults.standard.removeObject(forKey:))
+        storageKeys.forEach(defaults.removeObject(forKey:))
         try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent())
+        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testAppBackup_Encoded_ReadsBackTheSame() throws {
@@ -40,7 +44,7 @@ final class AppBackupTests: XCTestCase {
     }
 
     func testSubscriptionStore_Restore() throws {
-        let store = SubscriptionStore()
+        let store = SubscriptionStore(defaults: defaults)
         let builtIn = try XCTUnwrap(store.subscriptions.first { $0.name == "Radio Swiss Classic" })
         let count = store.subscriptions.count
         let sameAddress = Subscription(name: "Swiss", urlString: builtIn.urlString, type: .radio)
@@ -50,7 +54,7 @@ final class AppBackupTests: XCTestCase {
 
         XCTAssertEqual(added, [new])
         XCTAssertEqual(ids, [sameAddress.id: builtIn.id, new.id: new.id])
-        XCTAssertEqual(SubscriptionStore().subscriptions.count, count + 1)
+        XCTAssertEqual(SubscriptionStore(defaults: defaults).subscriptions.count, count + 1)
         XCTAssertEqual(store.subscription(id: builtIn.id)?.name, "Radio Swiss Classic")
     }
 
@@ -84,9 +88,9 @@ final class AppBackupTests: XCTestCase {
 
     func testFavoriteStores_Restore_SkipWhatIsSaved() {
         let podcast = UUID()
-        let tracks = FavoriteTrackStore()
+        let tracks = FavoriteTrackStore(defaults: defaults)
         tracks.toggleFavorite(rawTitle: "Bach - Air", stationName: "A")
-        let episodes = FavoriteEpisodeStore()
+        let episodes = FavoriteEpisodeStore(defaults: defaults)
         episodes.toggleFavorite(subscriptionID: podcast, podcastName: "P", episode: makeEpisode("1"))
 
         let addedTracks = tracks.restore([
@@ -99,9 +103,9 @@ final class AppBackupTests: XCTestCase {
         ])
 
         XCTAssertEqual(addedTracks, 1)
-        XCTAssertEqual(FavoriteTrackStore().tracks.count, 2)
+        XCTAssertEqual(FavoriteTrackStore(defaults: defaults).tracks.count, 2)
         XCTAssertEqual(addedEpisodes, 1)
-        XCTAssertEqual(FavoriteEpisodeStore().episodes.count, 2)
+        XCTAssertEqual(FavoriteEpisodeStore(defaults: defaults).episodes.count, 2)
     }
 
     private func makeEpisode(_ id: String) -> Episode {
