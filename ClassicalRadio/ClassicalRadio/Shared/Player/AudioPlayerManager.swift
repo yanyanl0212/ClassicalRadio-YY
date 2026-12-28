@@ -58,6 +58,10 @@ final class AudioPlayerManager: ObservableObject {
     @Published var activeCueIndex: Int?
     @Published var isLoadingTranscript = false
     @Published var transcriptLoadNote: String?
+    /// The name of the language that is spoken, when captions cannot recognise it.
+    @Published var unsupportedCaptionLanguage: String?
+    /// The user asked for captions in that language. The reason shows where the captions would.
+    @Published var captionsRefused = false
 
     var frozenPreviousLine = ""
     var frozenCurrentLine = ""
@@ -254,6 +258,7 @@ final class AudioPlayerManager: ObservableObject {
 
         teardownPlayerObservers()
         transcriber.stop(clearHistory: true)
+        captionsRefused = false
 
         itemStartedByItself = nil
         currentItem = item
@@ -378,6 +383,7 @@ final class AudioPlayerManager: ObservableObject {
     func stop() {
         pause()
         transcriber.stop(clearHistory: true)
+        captionsRefused = false
         teardownPlayerObservers()
         player = nil
         activeAVPlayer = nil

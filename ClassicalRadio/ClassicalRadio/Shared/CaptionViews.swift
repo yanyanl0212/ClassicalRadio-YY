@@ -110,7 +110,7 @@ private struct SavedCaptionLanguage: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: player.currentItem) { _, item in
             if let item {
-                player.transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
+                player.loadCaptionLanguage(for: item, from: store)
             }
         }
     }

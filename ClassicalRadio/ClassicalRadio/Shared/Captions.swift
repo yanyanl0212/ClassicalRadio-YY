@@ -135,6 +135,15 @@ struct CaptionStatus: Equatable {
     var needsSettings = false
     var needsDictation = false
 
+    static func unsupportedText(language: String, item: PlaybackItem) -> String {
+        let subject = switch item {
+        case .live: "这个台"
+        case .episode: "这个播客"
+        case .recording: "这段录音"
+        }
+        return "\(subject)说的是\(language)，字幕还认不了。"
+    }
+
     static func make(
         isLoadingTranscript: Bool,
         hasTranscript: Bool,

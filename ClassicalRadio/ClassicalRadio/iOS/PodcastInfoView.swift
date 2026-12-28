@@ -13,6 +13,9 @@ struct PodcastInfoView: View {
     @State private var pendingDeletion: Subscription?
 
     var body: some View {
+        // Test podcasts are not in the list, so they cannot be changed or deleted.
+        let isInList = store.subscriptions.contains { $0.id == podcast.id }
+
         NavigationStack {
             List {
                 Section {
@@ -20,20 +23,29 @@ struct PodcastInfoView: View {
                         Text(verbatim: podcast.name)
                             .font(.headline)
                             .foregroundStyle(AppTheme.textPrimary)
-                        summary
-                            .font(.subheadline)
-                            .foregroundStyle(AppTheme.textSecondary)
+                        Group {
+                            SubscriptionSummaryField(
+                                subscription: store.subscription(id: podcast.id) ?? podcast,
+                                isEditable: isInList
+                            )
+                            feedNotes
+                        }
+                        .font(.subheadline)
+                        .foregroundStyle(AppTheme.textSecondary)
                     }
                     .padding(.vertical, 4)
                 }
 
                 Section {
+                    SubscriptionCaptionLanguagePicker(subscription: podcast)
+                        .disabled(!isInList)
                     if let info {
                         if let author = info.author {
                             LabeledContent("作者", value: author)
                         }
-                        if let language = info.language {
-                            LabeledContent("语言", value: SpeechLanguage(languageTag: language)?.shortLabel ?? language)
+                        // A language captions support shows in the row above.
+                        if let language = info.language, SpeechLanguage(languageTag: language) == nil {
+                            LabeledContent("语言", value: language)
                         }
                         LabeledContent("单集", value: "共 \(info.episodeCount) 集")
                         if let latest = info.latestEpisodeDate {
@@ -47,8 +59,7 @@ struct PodcastInfoView: View {
                     }
                 }
 
-                // Test podcasts are not in the list, so they cannot be deleted.
-                if store.subscriptions.contains(where: { $0.id == podcast.id }) {
+                if isInList {
                     Section {
                         Button(role: .destructive) {
                             pendingDeletion = podcast
@@ -85,11 +96,12 @@ struct PodcastInfoView: View {
     }
 
     @ViewBuilder
-    private var summary: some View {
+    /// What the podcast says about itself in its feed.
+    private var feedNotes: some View {
         if let text = info?.summary {
             Text(verbatim: text)
         } else if info != nil {
-            Text("这个节目没有写介绍。")
+            EmptyView()
         } else if didFail {
             Text("没能读到介绍，请检查网络后再试。")
         } else {

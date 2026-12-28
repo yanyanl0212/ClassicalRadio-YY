@@ -53,6 +53,7 @@
 		A10000100000000000000057 /* FavoriteTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000057 /* FavoriteTracksView.swift */; platformFilter = ios; };
 		A10000100000000000000058 /* MineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000058 /* MineView.swift */; platformFilter = ios; };
 		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; };
+		A10000200000000000000020 /* SubscriptionEditing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000020 /* SubscriptionEditing.swift */; };
 		A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000060 /* TrackFavoritesTests.swift */; };
 		A20000100000000000000016 /* FavoriteTrackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* FavoriteTrackStore.swift */; };
 		A10000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
@@ -240,6 +241,7 @@
 		B10000100000000000000057 /* FavoriteTracksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FavoriteTracksView.swift; sourceTree = "<group>"; };
 		B10000100000000000000058 /* MineView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MineView.swift; sourceTree = "<group>"; };
 		B10000100000000000000059 /* DeleteConfirmation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeleteConfirmation.swift; sourceTree = "<group>"; };
+		B10000200000000000000020 /* SubscriptionEditing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionEditing.swift; sourceTree = "<group>"; };
 		B10000100000000000000060 /* TrackFavoritesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TrackFavoritesTests.swift; sourceTree = "<group>"; };
 		B10000100000000000000061 /* PodcastAudioCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastAudioCache.swift; sourceTree = "<group>"; };
 		B10000100000000000000062 /* PodcastAudioCacheTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastAudioCacheTests.swift; sourceTree = "<group>"; };
@@ -420,6 +422,7 @@
 				B10000100000000000000090 /* Covers */,
 				B100001000000000000000C0 /* LookAhead */,
 				B10000100000000000000059 /* DeleteConfirmation.swift */,
+				B10000200000000000000020 /* SubscriptionEditing.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -730,6 +733,7 @@
 				A10000100000000000000057 /* FavoriteTracksView.swift in Sources */,
 				A10000100000000000000058 /* MineView.swift in Sources */,
 				A10000100000000000000059 /* DeleteConfirmation.swift in Sources */,
+				A10000200000000000000020 /* SubscriptionEditing.swift in Sources */,
 				A10000100000000000000061 /* PodcastAudioCache.swift in Sources */,
 				A10000100000000000000063 /* PodcastDownloads.swift in Sources */,
 				A10000100000000000000065 /* DownloadedEpisodesList.swift in Sources */,

@@ -109,9 +109,10 @@ struct MacSubscriptionRow: View {
         if isRadio {
             let info = StationCatalog.info(for: subscription.urlString)
             // Without a choice or a preset the language is only a guess, and is not shown.
-            let language = subscription.speechLanguage != nil || info != nil
-                ? store.speechLanguage(for: subscription.id).shortLabel : nil
-            return [language, info?.summary].compactMap { $0 }.joined(separator: " · ")
+            let language = store.unsupportedLanguage(for: subscription.id)
+                ?? (subscription.speechLanguage != nil || info != nil
+                    ? store.speechLanguage(for: subscription.id).shortLabel : nil)
+            return [language, subscription.displayedSummary].compactMap { $0 }.joined(separator: " · ")
         }
         return PodcastInfo.saved(for: subscription.urlString)?.author ?? ""
     }

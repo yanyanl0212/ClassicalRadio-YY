@@ -12,6 +12,8 @@ struct StationInfoView: View {
 
     var body: some View {
         let info = StationCatalog.info(for: station.urlString)
+        // Test stations are not in the list, so they cannot be changed or deleted.
+        let isInList = store.subscriptions.contains { $0.id == station.id }
 
         NavigationStack {
             List {
@@ -20,7 +22,7 @@ struct StationInfoView: View {
                         Text(verbatim: station.name)
                             .font(.headline)
                             .foregroundStyle(AppTheme.textPrimary)
-                        Text(info?.summary ?? "这是你自己添加的电台，暂时没有介绍。")
+                        SubscriptionSummaryField(subscription: store.subscription(id: station.id) ?? station, isEditable: isInList)
                             .font(.subheadline)
                             .foregroundStyle(AppTheme.textSecondary)
                     }
@@ -28,7 +30,8 @@ struct StationInfoView: View {
                 }
 
                 Section {
-                    LabeledContent("字幕语言", value: store.speechLanguage(for: station.id).label)
+                    SubscriptionCaptionLanguagePicker(subscription: station)
+                        .disabled(!isInList)
                     if let sendsTrackTitles = info?.sendsTrackTitles {
                         LabeledContent("曲目信息", value: sendsTrackTitles ? "有" : "没有")
                     }
@@ -39,8 +42,7 @@ struct StationInfoView: View {
                     }
                 }
 
-                // Test stations are not in the list, so they cannot be deleted.
-                if store.subscriptions.contains(where: { $0.id == station.id }) {
+                if isInList {
                     Section {
                         Button(role: .destructive) {
                             pendingDeletion = station

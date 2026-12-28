@@ -127,18 +127,43 @@ extension AudioPlayerManager {
 
     private var hasCaptionSource: Bool {
         // A failed start leaves the transcriber inactive, and the reason must still show.
-        transcriber.isActive || transcriber.healthState.canRetry || !usesSpeechRecognition
+        transcriber.isActive || transcriber.healthState.canRetry || !usesSpeechRecognition || captionsRefused
     }
 
     var captionsAreOn: Bool {
         currentItem != nil && subtitlesEnabled && hasCaptionSource
     }
 
-    /// Recognizes in this language from now on, and remembers it for the station or podcast.
-    func setCaptionLanguage(_ language: SpeechLanguage, for item: PlaybackItem, in store: SubscriptionStore) {
-        store.setSpeechLanguage(language, for: item.subscriptionID)
-        transcriber.selectedLanguage = language
-        transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+    /// On the button that picks the language: recognized captions say that nobody wrote them.
+    var captionLanguageLabel: String {
+        unsupportedCaptionLanguage.map(CaptionLanguagePicker.unsupportedLabel)
+            ?? "\(transcriber.selectedLanguage.label) · 自动生成"
+    }
+
+    /// Takes the language saved for what starts playing.
+    func loadCaptionLanguage(for item: PlaybackItem, from store: SubscriptionStore) {
+        transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
+        unsupportedCaptionLanguage = store.unsupportedLanguage(for: item.subscriptionID)
+    }
+
+    /// Remembers the language for the station or podcast, and recognizes in it from now on if that one plays.
+    /// Nil forgets the choice.
+    func setCaptionLanguage(_ language: SpeechLanguage?, for subscriptionID: UUID, in store: SubscriptionStore) {
+        store.setSpeechLanguage(language, for: subscriptionID)
+        guard let item = currentItem, item.subscriptionID == subscriptionID else { return }
+        transcriber.selectedLanguage = language ?? store.speechLanguage(for: subscriptionID)
+        unsupportedCaptionLanguage = language == nil ? store.unsupportedLanguage(for: subscriptionID) : nil
+        if unsupportedCaptionLanguage != nil {
+            if transcriber.isActive {
+                transcriber.stop()
+                captionsRefused = true
+            }
+        } else if captionsRefused {
+            captionsRefused = false
+            transcriber.start(url: item.url, isLive: item.isLive)
+        } else {
+            transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+        }
     }
 
     /// Recognition only runs for items without their own transcript.
@@ -147,9 +172,14 @@ extension AudioPlayerManager {
         if captionsAreOn {
             subtitlesEnabled = false
             transcriber.stop()
+            captionsRefused = false
             return
         }
         subtitlesEnabled = true
+        if usesSpeechRecognition, unsupportedCaptionLanguage != nil {
+            captionsRefused = true
+            return
+        }
         if !hasCaptionSource {
             transcriber.start(url: item.url, isLive: item.isLive)
         }
@@ -175,7 +205,10 @@ extension AudioPlayerManager {
     }
 
     var captionStatus: CaptionStatus? {
-        CaptionStatus.make(
+        if captionsRefused, let item = currentItem, let language = unsupportedCaptionLanguage {
+            return CaptionStatus(text: CaptionStatus.unsupportedText(language: language, item: item))
+        }
+        return CaptionStatus.make(
             isLoadingTranscript: isLoadingTranscript,
             hasTranscript: hasTimedTranscript,
             hasCurrentLine: !displayedCurrentLine.isEmpty,

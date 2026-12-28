@@ -165,6 +165,20 @@ final class CaptionsTests: XCTestCase {
         XCTAssertNil(CaptionFollow.line(nearest: 300, among: [:]), "nothing on screen can be played from")
     }
 
+    func testCaptionStatus_UnsupportedText() {
+        let station = PlaybackItem.live(subscriptionID: UUID(), name: "DR P2", url: URL(string: "https://radio.example")!)
+        let episode = PlaybackItem.episode(
+            subscriptionID: UUID(), podcastName: "P",
+            episode: Episode(
+                id: "1", title: "E", audioURL: URL(string: "https://pod.example/1.mp3")!,
+                pubDate: nil, durationText: nil, summary: nil, artworkURL: nil
+            )
+        )
+
+        XCTAssertEqual(CaptionStatus.unsupportedText(language: "丹麦语", item: station), "这个台说的是丹麦语，字幕还认不了。")
+        XCTAssertEqual(CaptionStatus.unsupportedText(language: "荷兰语", item: episode), "这个播客说的是荷兰语，字幕还认不了。")
+    }
+
     func testCaptionStatus_Make() {
         struct Input {
             var isLoadingTranscript = false

@@ -14,21 +14,39 @@ struct MacSubscriptionInfo: View {
     @State private var isAddressCopied = false
 
     private var isRadio: Bool { subscription.type == .radio }
+    /// Test stations are not in the list, so they cannot be changed or deleted.
+    private var isInList: Bool { store.subscriptions.contains { $0.id == subscription.id } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: subscription.name)
                     .font(.headline)
-                summary
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                Group {
+                    SubscriptionSummaryField(
+                        subscription: store.subscription(id: subscription.id) ?? subscription,
+                        isEditable: isInList
+                    )
+                    if !isRadio {
+                        feedNotes
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Divider()
 
             Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 6) {
+                GridRow {
+                    Text("字幕语言")
+                        .foregroundStyle(.secondary)
+                    SubscriptionCaptionLanguagePicker(subscription: subscription)
+                        .labelsHidden()
+                        .fixedSize()
+                        .disabled(!isInList)
+                }
                 if isRadio {
                     stationFacts
                 } else {
@@ -44,8 +62,7 @@ struct MacSubscriptionInfo: View {
                     isAddressCopied = true
                 }
                 Spacer()
-                // Test stations are not in the list, so they cannot be deleted.
-                if store.subscriptions.contains(where: { $0.id == subscription.id }) {
+                if isInList {
                     Button(isRadio ? "删除电台…" : "删除播客…", role: .destructive) {
                         dismiss()
                         askToDelete(subscription)
@@ -63,17 +80,16 @@ struct MacSubscriptionInfo: View {
     }
 
     @ViewBuilder
-    private var summary: some View {
-        if isRadio {
-            Text(StationCatalog.info(for: subscription.urlString)?.summary ?? "这是你自己添加的电台，暂时没有介绍。")
-        } else if let text = podcastInfo?.summary {
+    /// What the podcast says about itself in its feed.
+    private var feedNotes: some View {
+        if let text = podcastInfo?.summary {
             ScrollView {
                 Text(verbatim: text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 180)
         } else if podcastInfo != nil {
-            Text("这个节目没有写介绍。")
+            EmptyView()
         } else if didFail {
             Text("没能读到介绍，请检查网络后再试。")
         } else {
@@ -87,7 +103,6 @@ struct MacSubscriptionInfo: View {
 
     @ViewBuilder
     private var stationFacts: some View {
-        fact("字幕语言", store.speechLanguage(for: subscription.id).label)
         if let sendsTrackTitles = StationCatalog.info(for: subscription.urlString)?.sendsTrackTitles {
             fact("曲目信息", sendsTrackTitles ? "有" : "没有")
         }
@@ -99,8 +114,9 @@ struct MacSubscriptionInfo: View {
             if let author = podcastInfo.author {
                 fact("作者", author)
             }
-            if let language = podcastInfo.language {
-                fact("语言", SpeechLanguage(languageTag: language)?.shortLabel ?? language)
+            // A language captions support shows in the row above.
+            if let language = podcastInfo.language, SpeechLanguage(languageTag: language) == nil {
+                fact("语言", language)
             }
             fact("单集", "共 \(podcastInfo.episodeCount) 集")
             if let latest = podcastInfo.latestEpisodeDate {

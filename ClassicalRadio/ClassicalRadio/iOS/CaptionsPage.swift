@@ -124,17 +124,13 @@ struct CaptionsPage: View {
     /// Says that nobody wrote these captions, and in which language they are recognized.
     private func languagePill(for item: PlaybackItem) -> some View {
         Menu {
-            Picker("字幕语言", selection: Binding(
-                get: { transcriber.selectedLanguage },
-                set: { player.setCaptionLanguage($0, for: item, in: store) }
-            )) {
-                ForEach(SpeechLanguage.allCases) { language in
-                    Text(language.label).tag(language)
-                }
-            }
+            CaptionLanguagePicker(unsupportedLanguage: player.unsupportedCaptionLanguage, selection: Binding(
+                get: { player.unsupportedCaptionLanguage == nil ? transcriber.selectedLanguage : nil },
+                set: { player.setCaptionLanguage($0, for: item.subscriptionID, in: store) }
+            ))
         } label: {
             HStack(spacing: 4) {
-                Text(verbatim: "\(transcriber.selectedLanguage.label) · 自动生成")
+                Text(verbatim: player.captionLanguageLabel)
                 Image(systemName: "chevron.down")
                     .font(.caption2.weight(.semibold))
             }
