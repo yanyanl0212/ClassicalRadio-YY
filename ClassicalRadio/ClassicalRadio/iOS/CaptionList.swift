@@ -139,6 +139,12 @@ struct CaptionList: View {
                 Label("复制这句", systemImage: "doc.on.doc")
             }
 
+            Button {
+                onCopy(player.copyAllSubtitlesToClipboard())
+            } label: {
+                Label("复制全部字幕", systemImage: "doc.on.doc")
+            }
+
             if let seekTime = line.seekTime {
                 Button {
                     follow.resume()

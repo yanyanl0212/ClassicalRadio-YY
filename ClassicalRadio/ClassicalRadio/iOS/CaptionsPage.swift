@@ -23,7 +23,10 @@ struct CaptionsPage: View {
                         }
                     }
                     .overlay(alignment: .topTrailing) {
-                        optionsButton(for: item)
+                        // Only live radio has captions to adjust.
+                        if item.isLive {
+                            optionsButton
+                        }
                     }
                 Divider()
                 playbackRow(for: item)
@@ -94,7 +97,7 @@ struct CaptionsPage: View {
     }
 
     /// Floats over the corner of the list. In the header it read as a name cut short.
-    private func optionsButton(for item: PlaybackItem) -> some View {
+    private var optionsButton: some View {
         Button {
             isShowingOptions = true
         } label: {
@@ -111,7 +114,7 @@ struct CaptionsPage: View {
         .buttonStyle(.plain)
         .accessibilityLabel("更多")
         .popover(isPresented: $isShowingOptions, arrowEdge: .top) {
-            CaptionOptions(item: item)
+            CaptionOptions()
                 .presentationCompactAdaptation(.popover)
         }
         .padding(.top, 4)
@@ -176,10 +179,8 @@ struct CaptionsPage: View {
     }
 }
 
-/// What the "more" button of the captions page offers.
+/// What the "more" button of the captions page offers on live radio.
 private struct CaptionOptions: View {
-    let item: PlaybackItem
-
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
@@ -190,8 +191,7 @@ private struct CaptionOptions: View {
         VStack(alignment: .leading, spacing: 0) {
             copyAllRow
 
-            // Only live radio plays behind what is recognized.
-            if item.isLive, transcriber.isActive {
+            if transcriber.isActive {
                 Divider()
                 syncSection
             }
