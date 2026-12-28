@@ -33,8 +33,10 @@ struct MacEpisodeList: View {
             } else if episodes.isEmpty {
                 ContentUnavailableView {
                     Label("暂无单集", systemImage: "tray")
-                } description: {
-                    Text("点右上角的刷新，重新获取这个播客的单集。")
+                } actions: {
+                    Button("刷新") {
+                        Task { await load() }
+                    }
                 }
             } else {
                 List {
@@ -56,17 +58,7 @@ struct MacEpisodeList: View {
             }
         }
         .navigationTitle(podcast.name)
-        .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button {
-                    Task { await load() }
-                } label: {
-                    Label("刷新", systemImage: "arrow.clockwise")
-                }
-                .disabled(isLoading)
-                .help("刷新单集列表")
-            }
-        }
+        // The page fetches the feed each time it opens. The menu fetches it again while it stays open.
         .focusedSceneValue(\.macRefresh, isLoading ? nil : { Task { await load() } })
         .task {
             if episodes.isEmpty {
@@ -86,7 +78,9 @@ struct MacEpisodeList: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(verbatim: podcast.name)
                     .font(.title2.weight(.bold))
-                Text(verbatim: [author, "共 \(episodes.count) 集"].compactMap { $0 }.joined(separator: " · "))
+                Text(verbatim: [author, "共 \(episodes.count) 集", isLoading ? "正在刷新…" : nil]
+                    .compactMap { $0 }
+                    .joined(separator: " · "))
                     .foregroundStyle(.secondary)
 
                 HStack {
