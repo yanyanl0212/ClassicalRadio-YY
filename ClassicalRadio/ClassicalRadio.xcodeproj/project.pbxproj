@@ -12,6 +12,15 @@
 		A10000010000000000000003 /* SubscriptionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000003 /* SubscriptionStore.swift */; };
 		A10000010000000000000004 /* RSSParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000004 /* RSSParser.swift */; };
 		A10000010000000000000005 /* AudioPlayerManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000005 /* AudioPlayerManager.swift */; };
+		A100001000000000000000E1 /* AudioPlayerManager+Observation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E1 /* AudioPlayerManager+Observation.swift */; };
+		A100001000000000000000E2 /* AudioPlayerManager+PlaybackFailure.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E2 /* AudioPlayerManager+PlaybackFailure.swift */; };
+		A100001000000000000000E3 /* AudioPlayerManager+NowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E3 /* AudioPlayerManager+NowPlaying.swift */; };
+		A100001000000000000000E4 /* AudioPlayerManager+SleepTimer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E4 /* AudioPlayerManager+SleepTimer.swift */; };
+		A100001000000000000000E5 /* AudioPlayerManager+Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E5 /* AudioPlayerManager+Captions.swift */; };
+		A100001000000000000000E6 /* AudioPlayerManager+LiveTrack.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E6 /* AudioPlayerManager+LiveTrack.swift */; };
+		A100001000000000000000E7 /* AudioPlayerManager+Queue.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E7 /* AudioPlayerManager+Queue.swift */; };
+		A100001000000000000000E8 /* AudioPlayerManager+History.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E8 /* AudioPlayerManager+History.swift */; };
+		A100001000000000000000E9 /* StreamMetadataDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000E9 /* StreamMetadataDelegate.swift */; };
 		A10000010000000000000006 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000006 /* ContentView.swift */; platformFilter = ios; };
 		A10000010000000000000007 /* AddSubscriptionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000007 /* AddSubscriptionView.swift */; };
 		A10000010000000000000008 /* PodcastEpisodesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000008 /* PodcastEpisodesView.swift */; };
@@ -163,6 +172,15 @@
 		B10000010000000000000003 /* SubscriptionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SubscriptionStore.swift; sourceTree = "<group>"; };
 		B10000010000000000000004 /* RSSParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RSSParser.swift; sourceTree = "<group>"; };
 		B10000010000000000000005 /* AudioPlayerManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioPlayerManager.swift; sourceTree = "<group>"; };
+		B100001000000000000000E1 /* AudioPlayerManager+Observation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+Observation.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E2 /* AudioPlayerManager+PlaybackFailure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+PlaybackFailure.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E3 /* AudioPlayerManager+NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+NowPlaying.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E4 /* AudioPlayerManager+SleepTimer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+SleepTimer.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E5 /* AudioPlayerManager+Captions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+Captions.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E6 /* AudioPlayerManager+LiveTrack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+LiveTrack.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E7 /* AudioPlayerManager+Queue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+Queue.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E8 /* AudioPlayerManager+History.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AudioPlayerManager+History.swift"; sourceTree = "<group>"; };
+		B100001000000000000000E9 /* StreamMetadataDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StreamMetadataDelegate.swift; sourceTree = "<group>"; };
 		B10000010000000000000006 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		B10000010000000000000007 /* AddSubscriptionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddSubscriptionView.swift; sourceTree = "<group>"; };
 		B10000010000000000000008 /* PodcastEpisodesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PodcastEpisodesView.swift; sourceTree = "<group>"; };
@@ -321,7 +339,7 @@
 				B10000010000000000000002 /* Models.swift */,
 				B10000010000000000000003 /* SubscriptionStore.swift */,
 				B10000010000000000000004 /* RSSParser.swift */,
-				B10000010000000000000005 /* AudioPlayerManager.swift */,
+				B100001000000000000000E0 /* Player */,
 				B10000010000000000000007 /* AddSubscriptionView.swift */,
 				B10000010000000000000008 /* PodcastEpisodesView.swift */,
 				B100001000000000000000B0 /* Transcription */,
@@ -433,6 +451,23 @@
 				B100001000000000000000D5 /* LookAheadSessionTests.swift */,
 			);
 			path = ClassicalRadioTests;
+			sourceTree = "<group>";
+		};
+		B100001000000000000000E0 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				B10000010000000000000005 /* AudioPlayerManager.swift */,
+				B100001000000000000000E1 /* AudioPlayerManager+Observation.swift */,
+				B100001000000000000000E2 /* AudioPlayerManager+PlaybackFailure.swift */,
+				B100001000000000000000E3 /* AudioPlayerManager+NowPlaying.swift */,
+				B100001000000000000000E4 /* AudioPlayerManager+SleepTimer.swift */,
+				B100001000000000000000E5 /* AudioPlayerManager+Captions.swift */,
+				B100001000000000000000E6 /* AudioPlayerManager+LiveTrack.swift */,
+				B100001000000000000000E7 /* AudioPlayerManager+Queue.swift */,
+				B100001000000000000000E8 /* AudioPlayerManager+History.swift */,
+				B100001000000000000000E9 /* StreamMetadataDelegate.swift */,
+			);
+			path = Player;
 			sourceTree = "<group>";
 		};
 		B100001000000000000000B0 /* Transcription */ = {
@@ -567,6 +602,15 @@
 				A10000010000000000000003 /* SubscriptionStore.swift in Sources */,
 				A10000010000000000000004 /* RSSParser.swift in Sources */,
 				A10000010000000000000005 /* AudioPlayerManager.swift in Sources */,
+				A100001000000000000000E1 /* AudioPlayerManager+Observation.swift in Sources */,
+				A100001000000000000000E2 /* AudioPlayerManager+PlaybackFailure.swift in Sources */,
+				A100001000000000000000E3 /* AudioPlayerManager+NowPlaying.swift in Sources */,
+				A100001000000000000000E4 /* AudioPlayerManager+SleepTimer.swift in Sources */,
+				A100001000000000000000E5 /* AudioPlayerManager+Captions.swift in Sources */,
+				A100001000000000000000E6 /* AudioPlayerManager+LiveTrack.swift in Sources */,
+				A100001000000000000000E7 /* AudioPlayerManager+Queue.swift in Sources */,
+				A100001000000000000000E8 /* AudioPlayerManager+History.swift in Sources */,
+				A100001000000000000000E9 /* StreamMetadataDelegate.swift in Sources */,
 				A10000010000000000000006 /* ContentView.swift in Sources */,
 				A10000010000000000000007 /* AddSubscriptionView.swift in Sources */,
 				A10000010000000000000008 /* PodcastEpisodesView.swift in Sources */,
