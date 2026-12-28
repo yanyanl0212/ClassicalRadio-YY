@@ -104,7 +104,7 @@
 		A100001000000000000000A3 /* SleepTimerMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A3 /* SleepTimerMenuButton.swift */; platformFilter = ios; };
 		A10000100000000000000098 /* RecordSpin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000098 /* RecordSpin.swift */; };
 		A20000100000000000000098 /* RecordSpin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000098 /* RecordSpin.swift */; };
-		A10000100000000000000099 /* VinylRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000099 /* VinylRecord.swift */; platformFilter = ios; };
+		A10000100000000000000099 /* VinylRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000099 /* VinylRecord.swift */; };
 		A100001000000000000000A1 /* LiveTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A1 /* LiveTag.swift */; platformFilter = ios; };
 		A100001000000000000000A2 /* PlayerTrackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A2 /* PlayerTrackCard.swift */; platformFilter = ios; };
 		A100001000000000000000B1 /* SpeechLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000B1 /* SpeechLanguage.swift */; };
@@ -419,6 +419,7 @@
 				B10000100000000000000095 /* CoverTileView.swift */,
 				B10000100000000000000098 /* RecordSpin.swift */,
 				B10000100000000000000080 /* CoverView.swift */,
+				B10000100000000000000099 /* VinylRecord.swift */,
 			);
 			path = Covers;
 			sourceTree = "<group>";
@@ -445,7 +446,6 @@
 				B10000100000000000000086 /* CaptionList.swift */,
 				B10000100000000000000087 /* CaptionsPage.swift */,
 				B100001000000000000000A3 /* SleepTimerMenuButton.swift */,
-				B10000100000000000000099 /* VinylRecord.swift */,
 				B100001000000000000000A1 /* LiveTag.swift */,
 				B100001000000000000000A2 /* PlayerTrackCard.swift */,
 			);
