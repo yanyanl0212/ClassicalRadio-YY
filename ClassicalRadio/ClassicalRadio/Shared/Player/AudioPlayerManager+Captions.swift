@@ -113,21 +113,9 @@ extension AudioPlayerManager {
     }
 
     func syncActiveTranscriptCue(at seconds: Double) {
-        guard !transcriptCues.isEmpty else {
-            activeCueIndex = nil
-            return
-        }
-        // 查找当前播放时间戳对应的字幕句
-        if let idx = transcriptCues.lastIndex(where: { seconds >= $0.startTime && seconds <= $0.endTime + 0.5 }) {
-            if activeCueIndex != idx {
-                activeCueIndex = idx
-            }
-        } else if let prev = transcriptCues.lastIndex(where: { $0.startTime <= seconds }) {
-            if activeCueIndex != prev {
-                activeCueIndex = prev
-            }
-        } else {
-            activeCueIndex = nil
+        let index = transcriptCues.activeIndex(at: seconds)
+        if activeCueIndex != index {
+            activeCueIndex = index
         }
     }
 

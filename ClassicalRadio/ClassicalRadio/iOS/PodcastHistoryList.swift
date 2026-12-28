@@ -37,8 +37,7 @@ struct PodcastHistoryList: View {
     }
 
     private func row(for entry: PodcastPlayHistoryEntry) -> some View {
-        let isCurrent = player.currentItem?.subscriptionID == entry.subscriptionID
-            && player.currentItem?.episodeID == entry.episode.id
+        let isCurrent = player.currentItem?.isEpisode(entry.episode.id, of: entry.subscriptionID) == true
 
         return Button {
             // Playing the current episode again would pause it.

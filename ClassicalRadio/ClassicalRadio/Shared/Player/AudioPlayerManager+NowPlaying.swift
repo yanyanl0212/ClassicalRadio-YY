@@ -148,7 +148,8 @@ extension AudioPlayerManager {
     /// The track a station is playing. Nil between tracks, when some stations send their own name and website.
     var shownTrackTitle: String? {
         guard let item = currentItem, item.isLive,
-              let rawTitle = currentTrackTitle, TrackTitleParts(rawTitle).artist != item.title else { return nil }
+              let rawTitle = currentTrackTitle,
+              !TrackTitleParts.isStationNotice(rawTitle, stationName: item.title) else { return nil }
         return rawTitle
     }
 

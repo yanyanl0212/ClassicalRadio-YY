@@ -51,8 +51,7 @@ extension AudioPlayerManager {
         currentTrackTitle = cleaned
         updateCover()
 
-        // Between tracks, some stations send their own name and website.
-        if TrackTitleParts(cleaned).artist != expectedItem.title {
+        if !TrackTitleParts.isStationNotice(cleaned, stationName: expectedItem.title) {
             TrackHistoryStore.shared.add(
                 title: cleaned,
                 stationID: expectedItem.subscriptionID,

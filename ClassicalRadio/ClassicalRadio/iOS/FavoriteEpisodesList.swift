@@ -26,8 +26,7 @@ struct FavoriteEpisodesList: View {
     }
 
     private func row(for favorite: FavoriteEpisode) -> some View {
-        let isCurrent = player.currentItem?.subscriptionID == favorite.subscriptionID
-            && player.currentItem?.episodeID == favorite.episode.id
+        let isCurrent = player.currentItem?.isEpisode(favorite.episode.id, of: favorite.subscriptionID) == true
 
         return HStack(spacing: 8) {
             Button {

@@ -189,6 +189,10 @@ enum PlaybackItem: Equatable {
         return nil
     }
 
+    func isEpisode(_ episodeID: String, of subscriptionID: UUID) -> Bool {
+        self.subscriptionID == subscriptionID && self.episodeID == episodeID
+    }
+
     var transcriptURL: URL? {
         if case .episode(_, _, let episode) = self {
             return episode.transcriptURL
@@ -270,6 +274,11 @@ struct TrackTitleParts: Equatable {
             title = parts.first ?? rawTitle
         }
     }
+
+    /// Between tracks, some stations send their own name and website in place of a track.
+    static func isStationNotice(_ rawTitle: String, stationName: String) -> Bool {
+        TrackTitleParts(rawTitle).artist == stationName
+    }
 }
 
 struct TranscriptCue: Identifiable, Equatable {
@@ -287,6 +296,14 @@ struct TranscriptCue: Identifiable, Equatable {
             return String(format: "%d:%02d:%02d", hours, minutes, seconds)
         }
         return String(format: "%02d:%02d", minutes, seconds)
+    }
+}
+
+extension Array where Element == TranscriptCue {
+    /// The cue being spoken at a time, or else the last one that began before it.
+    func activeIndex(at seconds: Double) -> Int? {
+        lastIndex { seconds >= $0.startTime && seconds <= $0.endTime + 0.5 }
+            ?? lastIndex { $0.startTime <= seconds }
     }
 }
 

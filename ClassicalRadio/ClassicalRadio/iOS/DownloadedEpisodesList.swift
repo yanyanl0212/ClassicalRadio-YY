@@ -95,8 +95,7 @@ struct DownloadedEpisodesList: View {
     }
 
     private func row(for entry: DownloadedEpisode) -> some View {
-        let isCurrent = player.currentItem?.subscriptionID == entry.subscriptionID
-            && player.currentItem?.episodeID == entry.episode.id
+        let isCurrent = player.currentItem?.isEpisode(entry.episode.id, of: entry.subscriptionID) == true
         let position = player.resumePosition(subscriptionID: entry.subscriptionID, episodeID: entry.episode.id)
 
         return SavedAudioRow(

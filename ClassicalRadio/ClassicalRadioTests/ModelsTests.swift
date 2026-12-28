@@ -43,6 +43,47 @@ final class TrackTitlePartsTests: XCTestCase {
         }
     }
 
+    func testTrackTitleParts_IsStationNotice() {
+        XCTAssertTrue(TrackTitleParts.isStationNotice("WQXR - wqxr.org", stationName: "WQXR"))
+        XCTAssertFalse(TrackTitleParts.isStationNotice("Bach - Air on the G String", stationName: "WQXR"))
+        XCTAssertFalse(TrackTitleParts.isStationNotice("WQXR", stationName: "WQXR"))
+    }
+
+    func testPlaybackItem_IsEpisode() {
+        let podcast = UUID()
+        let episode = Episode(
+            id: "e1", title: "One", audioURL: URL(string: "https://example.com/1.mp3")!,
+            pubDate: nil, durationText: nil, summary: nil, artworkURL: nil
+        )
+        let item = PlaybackItem.episode(subscriptionID: podcast, podcastName: "Show", episode: episode)
+        let station = PlaybackItem.live(subscriptionID: podcast, name: "Station", url: URL(string: "https://example.com/live")!)
+
+        XCTAssertTrue(item.isEpisode("e1", of: podcast))
+        XCTAssertFalse(item.isEpisode("e2", of: podcast))
+        XCTAssertFalse(item.isEpisode("e1", of: UUID()))
+        XCTAssertFalse(station.isEpisode("e1", of: podcast))
+    }
+
+    func testTranscriptCues_ActiveIndex() {
+        let cues = [
+            TranscriptCue(startTime: 10, endTime: 12, text: "One"),
+            TranscriptCue(startTime: 12, endTime: 15, text: "Two"),
+            TranscriptCue(startTime: 30, endTime: 32, text: "Three")
+        ]
+        let cases: [(name: String, time: Double, want: Int?)] = [
+            ("When_BeforeTheFirst_Then_None", 5, nil),
+            ("When_InsideACue_Then_ThatCue", 11, 0),
+            ("When_TwoCuesMeet_Then_TheLater", 12, 1),
+            ("When_JustAfterACue_Then_StillThatCue", 15.4, 1),
+            ("When_BetweenCues_Then_TheOneBefore", 20, 1),
+            ("When_AfterTheLast_Then_TheLast", 99, 2)
+        ]
+        for testCase in cases {
+            XCTAssertEqual(cues.activeIndex(at: testCase.time), testCase.want, testCase.name)
+        }
+        XCTAssertNil([TranscriptCue]().activeIndex(at: 5))
+    }
+
     func testPlaybackSpeed_Next() {
         let cases: [(name: String, rate: Float, want: Float)] = [
             ("When_Normal_Then_Faster", 1.0, 1.25),
