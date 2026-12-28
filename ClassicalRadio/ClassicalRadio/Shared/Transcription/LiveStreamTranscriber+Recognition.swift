@@ -218,9 +218,7 @@ extension LiveStreamTranscriber {
     }
 
     func teardownActiveRecognitionPipeline(keepActiveFlag: Bool) {
-        if keepActiveFlag {
-            sessionGeneration = UUID()
-        }
+        sessionGeneration = UUID()
         watchdogTimer?.invalidate()
         watchdogTimer = nil
         restartWorkItem?.cancel()
