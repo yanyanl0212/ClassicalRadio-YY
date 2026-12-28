@@ -208,6 +208,17 @@ final class CaptionsTests: XCTestCase {
         XCTAssertEqual(CaptionSyncFix.tooLate.delayChange, -0.5, "captions that come too late are shown sooner")
     }
 
+    func testCaptionSyncFix_DelayText() {
+        let cases: [(name: String, seconds: Double, want: String)] = [
+            ("When_NoDelay_Then_ZeroSeconds", 0, "延后 0 秒"),
+            ("When_HalfStep_Then_OneDecimal", 2.5, "延后 2.5 秒"),
+            ("When_WholeSeconds_Then_NoDecimal", 25, "延后 25 秒")
+        ]
+        for testCase in cases {
+            XCTAssertEqual(CaptionSyncFix.delayText(seconds: testCase.seconds), testCase.want, testCase.name)
+        }
+    }
+
     func testLiveStreamTranscriber_Apply_MovesTheDelayAndStopsAtTheLimit() {
         let transcriber = LiveStreamTranscriber()
         XCTAssertEqual(transcriber.liveDelaySeconds, 0)

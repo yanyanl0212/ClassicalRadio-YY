@@ -16,6 +16,9 @@ struct CaptionsPage: View {
                 header(for: item)
                 Divider()
                 CaptionList(onCopy: copySentence)
+                    .overlay(alignment: .topTrailing) {
+                        optionsButton(for: item)
+                    }
                 Divider()
                 playbackRow(for: item)
             }
@@ -63,36 +66,50 @@ struct CaptionsPage: View {
             }
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: item.title)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.textPrimary)
+                HStack(spacing: 6) {
+                    Text(verbatim: item.title)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(AppTheme.textPrimary)
+                    if item.isLive {
+                        LiveTag()
+                    }
+                }
                 Text(verbatim: player.nowPlayingLine)
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-
-            Button {
-                isShowingOptions = true
-            } label: {
-                Image(systemName: "ellipsis")
-                    .font(.system(size: 17, weight: .semibold))
-                    .foregroundStyle(AppTheme.utilitySlate)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("更多")
-            .popover(isPresented: $isShowingOptions, arrowEdge: .top) {
-                CaptionOptions(item: item)
-                    .presentationCompactAdaptation(.popover)
-            }
         }
         .padding(.leading, 6)
-        .padding(.trailing, 8)
+        .padding(.trailing, 16)
         .padding(.top, 18)
         .padding(.bottom, 8)
+    }
+
+    /// Floats over the corner of the list. In the header it read as a name cut short.
+    private func optionsButton(for item: PlaybackItem) -> some View {
+        Button {
+            isShowingOptions = true
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(AppTheme.utilitySlate)
+                .frame(width: 38, height: 38)
+                .background(Circle().fill(AppTheme.surfaceBackground))
+                .overlay(Circle().strokeBorder(AppTheme.borderSubtle, lineWidth: 0.5))
+                .shadow(color: .black.opacity(0.14), radius: 5, y: 2)
+                .padding(6)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("更多")
+        .popover(isPresented: $isShowingOptions, arrowEdge: .top) {
+            CaptionOptions(item: item)
+                .presentationCompactAdaptation(.popover)
+        }
+        .padding(.top, 4)
+        .padding(.trailing, 6)
     }
 
     private func playbackRow(for item: PlaybackItem) -> some View {
@@ -127,7 +144,7 @@ private struct CaptionOptions: View {
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
 
     @State private var isAllCopied = false
-    @State private var syncNote: String?
+    @State private var couldNotCalibrate = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -204,28 +221,39 @@ private struct CaptionOptions: View {
 
     private var syncSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("字幕和声音对不上？")
+            HStack(spacing: 0) {
+                Text("字幕调整")
+                Text(verbatim: "（当前\(CaptionSyncFix.delayText(seconds: transcriber.liveDelaySeconds))）")
+                    .foregroundStyle(AppTheme.textSecondary)
+                    // The number is the only answer to a tap, so it lights up when it changes.
+                    .phaseAnimator([false, true], trigger: transcriber.liveDelaySeconds) { text, isLit in
+                        text.background(
+                            Capsule().fill(AppTheme.utilityActiveBackground).opacity(isLit ? 1 : 0)
+                        )
+                    }
+            }
 
             HStack(spacing: 8) {
-                SyncButton(title: "太早") {
+                SyncButton(title: "字幕太早") {
                     transcriber.apply(.tooEarly)
-                    syncNote = "已把字幕调晚半秒"
+                    couldNotCalibrate = false
                 }
                 .disabled(!transcriber.canApply(.tooEarly))
 
-                SyncButton(title: "太晚") {
+                SyncButton(title: "字幕太迟") {
                     transcriber.apply(.tooLate)
-                    syncNote = "已把字幕调早半秒"
+                    couldNotCalibrate = false
                 }
                 .disabled(!transcriber.canApply(.tooLate))
 
                 SyncButton(title: "自动") {
-                    syncNote = transcriber.autoCalibrateLiveDelay() ? "已经自动对好" : "现在还对不了，过一会儿再试"
+                    couldNotCalibrate = !transcriber.autoCalibrateLiveDelay()
                 }
             }
 
-            if let syncNote {
-                Text(syncNote)
+            // Without it a tap that changes nothing would look ignored.
+            if couldNotCalibrate {
+                Text("现在还对不了，过一会儿再试")
                     .font(.caption)
                     .foregroundStyle(AppTheme.textSecondary)
             }

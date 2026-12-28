@@ -172,6 +172,11 @@ enum CaptionSyncFix {
         case .tooLate: return -LiveStreamTranscriber.liveDelayStep
         }
     }
+
+    /// How much later than recognized the captions show, in the listener's words.
+    static func delayText(seconds: Double) -> String {
+        String(format: "延后 %g 秒", seconds)
+    }
 }
 
 extension LiveStreamTranscriber {
