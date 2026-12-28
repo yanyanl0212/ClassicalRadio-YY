@@ -41,6 +41,15 @@ extension AudioPlayerManager {
         guard !cleaned.isEmpty,
               !Self.isLiveAdOrNoisePlaceholder(cleaned) else { return }
 
+        // The track before it is over, so its name goes too.
+        if TrackTitleParts.isPlayoutLabel(cleaned) {
+            guard currentTrackTitle != nil else { return }
+            currentTrackTitle = nil
+            updateCover()
+            updateNowPlayingInfo()
+            return
+        }
+
         // 同一首曲目重复推送时直接跳过，避免界面闪烁刷新
         if let existing = currentTrackTitle,
            existing.caseInsensitiveCompare(cleaned) == .orderedSame {

@@ -49,6 +49,24 @@ final class TrackTitlePartsTests: XCTestCase {
         XCTAssertFalse(TrackTitleParts.isStationNotice("WQXR", stationName: "WQXR"))
     }
 
+    func testTrackTitleParts_IsPlayoutLabel() {
+        let cases: [(raw: String, want: Bool)] = [
+            ("VT 92-4-FM 2026-12-17 1004", true),
+            ("GL 2025 - If music be the food of love, MC S924", true),
+            ("TR 2026 - Requests & Dedications", true),
+            ("Chloe Chua, Singapore Symphony Orchestra, Mario Venzago - Violin Concerto No.1 In D, Op.6 - Rondo", false),
+            ("Bach - Air on the G String", false),
+            ("U2 - 1979", false),
+            ("ABBA 1976 Live - Dancing Queen", false),
+            ("Vivaldi - Concerto RV 2025", false),
+            ("VT Symphony Orchestra - Overture", false),
+            ("Symphony No. 5", false)
+        ]
+        for testCase in cases {
+            XCTAssertEqual(TrackTitleParts.isPlayoutLabel(testCase.raw), testCase.want, testCase.raw)
+        }
+    }
+
     func testPlaybackItem_IsEpisode() {
         let podcast = UUID()
         let episode = Episode(

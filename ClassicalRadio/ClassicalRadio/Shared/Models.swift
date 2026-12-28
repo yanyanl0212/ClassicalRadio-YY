@@ -279,6 +279,15 @@ struct TrackTitleParts: Equatable {
     static func isStationNotice(_ rawTitle: String, stationName: String) -> Bool {
         TrackTitleParts(rawTitle).artist == stationName
     }
+
+    /// Some stations send the labels of their playout system for jingles, trailers and
+    /// voice links: a two-letter code and a year where the artist goes ("TR 2026"),
+    /// or "VT" with the date of the recording.
+    static func isPlayoutLabel(_ rawTitle: String) -> Bool {
+        if rawTitle.wholeMatch(of: /VT\s.*\d{4}-\d{2}-\d{2}.*/) != nil { return true }
+        guard let artist = TrackTitleParts(rawTitle).artist else { return false }
+        return artist.wholeMatch(of: /[A-Z]{2} (19|20)\d{2}/) != nil
+    }
 }
 
 struct TranscriptCue: Identifiable, Equatable {
