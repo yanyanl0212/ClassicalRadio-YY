@@ -8,6 +8,13 @@ struct LookAheadBlock: Equatable {
     let quietEndSearch: Range<Double>?
 }
 
+/// A recognition that is under way.
+struct LookAheadRun: Equatable {
+    let range: Range<Double>
+    /// Everything before this is recognised.
+    var cursor: Double
+}
+
 /// Decides which stretch of an episode to recognise next.
 enum LookAheadPlanner {
     static let blockSeconds = 600.0
@@ -15,24 +22,25 @@ enum LookAheadPlanner {
     static let firstBlockSeconds = 45.0
     /// The next stretch starts when playback is this close to the end of what is recognised.
     static let refillMarginSeconds = 120.0
-    /// How far ahead of a running recognition the wanted audio may begin and still be left to it.
-    static let runningReachSeconds = 30.0
+    /// Audio this far past where a running recognition has got is not left to it: it would take too long to get there.
+    /// Playback alone does not get that far ahead of it, because a stretch starts `refillMarginSeconds` early at most.
+    static let runningReachSeconds = 120.0
     private static let quietEndSearchSeconds = 15.0
     private static let shortestBlockSeconds = 0.5
 
     /// Nil when nothing should start now.
-    /// - Parameter runningCursor: How far the recognition that is running has got, or nil when none is.
+    /// - Parameter running: The recognition that is running, or nil when none is.
     static func nextBlock(
         position: Double,
         duration: Double,
         covered: CoveredRanges,
-        runningCursor: Double?
+        running: LookAheadRun?
     ) -> LookAheadBlock? {
         let position = max(0, position)
         let coveredHere = covered.range(containing: position)
         let start = coveredHere?.upperBound ?? position
         guard start - position <= refillMarginSeconds, duration - start >= shortestBlockSeconds else { return nil }
-        if let runningCursor, (runningCursor...runningCursor + runningReachSeconds).contains(start) {
+        if let running, running.range.contains(start), start <= running.cursor + runningReachSeconds {
             return nil
         }
 

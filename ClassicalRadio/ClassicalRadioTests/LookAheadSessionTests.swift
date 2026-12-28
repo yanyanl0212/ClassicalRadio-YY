@@ -17,16 +17,21 @@ final class LookAheadSessionTests: XCTestCase {
         try? FileManager.default.removeItem(at: directory)
     }
 
-    /// Answers every request with one word at the start of the range, or fails.
+    /// Answers every request with one word at the start of the range, or fails. Answers nothing while held.
     private final class FakeEngine: LookAheadEngine, @unchecked Sendable {
         private let lock = NSLock()
         private var requestedRanges: [Range<Double>] = []
         private var failing = false
+        private var held = false
 
         var requested: [Range<Double>] { lock.withLock { requestedRanges } }
 
         func setFailing(_ failing: Bool) {
             lock.withLock { self.failing = failing }
+        }
+
+        func setHeld(_ held: Bool) {
+            lock.withLock { self.held = held }
         }
 
         func recognize(
@@ -40,6 +45,9 @@ final class LookAheadSessionTests: XCTestCase {
             }
             if fails {
                 throw URLError(.unknown)
+            }
+            while lock.withLock({ held }) {
+                try await Task.sleep(for: .milliseconds(5))
             }
             let word = TimedWord(text: "At \(Int(range.lowerBound)).", start: range.lowerBound, end: range.lowerBound + 1)
             await onPiece(LookAheadPiece(range: range, words: [word]))
@@ -105,6 +113,22 @@ final class LookAheadSessionTests: XCTestCase {
 
         XCTAssertEqual(engine.requested.last, 2000..<2045)
         XCTAssertFalse(session.transcript.covered.contains(100))
+    }
+
+    func testLookAheadSession_Schedule_When_EngineSlowerThanPlayback_Then_StretchIsNotRestarted() async {
+        let engine = FakeEngine()
+        engine.setHeld(true)
+        let session = makeSession(engine: engine)
+
+        session.schedule(at: 0)
+        await wait(for: { engine.requested.count == 1 }, "first stretch started")
+        for position in stride(from: 5.0, through: 40, by: 5) {
+            session.schedule(at: position)
+        }
+        engine.setHeld(false)
+        await wait(for: { session.transcript.covered.contains(40) }, "first stretch done")
+
+        XCTAssertEqual(engine.requested, [0..<45])
     }
 
     func testLookAheadSession_Schedule_When_FirstStretchFails_Then_ReportsFailure() async {

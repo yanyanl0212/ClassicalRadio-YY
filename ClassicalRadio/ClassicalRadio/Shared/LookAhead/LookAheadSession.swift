@@ -19,8 +19,7 @@ final class LookAheadSession {
 
     private var task: Task<Void, Never>?
     private var blockID = 0
-    /// How far the running recognition has got. Nil when none is running.
-    private var runningCursor: Double?
+    private var running: LookAheadRun?
     private var hasRecognized = false
     private var failureCount = 0
     private var retryNotBefore = Date.distantPast
@@ -65,7 +64,7 @@ final class LookAheadSession {
                   position: position,
                   duration: duration,
                   covered: transcript.covered,
-                  runningCursor: runningCursor
+                  running: running
               ) else { return }
         start(block)
     }
@@ -83,7 +82,7 @@ final class LookAheadSession {
         previous?.cancel()
         blockID += 1
         let id = blockID
-        runningCursor = block.range.lowerBound
+        running = LookAheadRun(range: block.range, cursor: block.range.lowerBound)
         let onPiece: @Sendable (LookAheadPiece) async -> Void = { [weak self] piece in
             await self?.merge(piece, blockID: id)
         }
@@ -110,7 +109,7 @@ final class LookAheadSession {
         transcript.merge(LookAheadCueBuilder.cues(from: piece.words), covering: piece.range)
         store.save(transcript, audioURL: audioURL, language: language, audioBytes: audioBytes)
         if id == blockID {
-            runningCursor = piece.range.upperBound
+            running?.cursor = piece.range.upperBound
             hasRecognized = true
             failureCount = 0
         }
@@ -120,7 +119,7 @@ final class LookAheadSession {
     /// A stretch that failed is not marked as covered, so it is recognised again later.
     private func finished(blockID id: Int, failed: Bool) {
         guard id == blockID else { return }
-        runningCursor = nil
+        running = nil
         guard failed else { return }
         failureCount += 1
         if !hasRecognized || failureCount >= Self.failureLimit {

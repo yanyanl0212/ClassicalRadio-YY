@@ -29,7 +29,8 @@ final class LookAheadPlannerTests: XCTestCase {
     }
 
     func testLookAheadPlanner_NextBlock() {
-        let cases: [(name: String, position: Double, covered: [Range<Double>], running: Double?, want: Range<Double>?)] = [
+        typealias Run = LookAheadRun
+        let cases: [(name: String, position: Double, covered: [Range<Double>], running: Run?, want: Range<Double>?)] = [
             ("When_NothingRecognized_Then_ShortFirstBlockFromPosition", 0, [], nil, 0..<45),
             ("When_FarFromEndOfRecognized_Then_Nothing", 100, [0..<630], nil, nil),
             ("When_NearEndOfRecognized_Then_FullBlockFromThere", 520, [0..<630], nil, 630..<1230),
@@ -40,10 +41,13 @@ final class LookAheadPlannerTests: XCTestCase {
             ("When_NearEndOfEpisode_Then_BlockStopsAtEnd", 3500, [0..<3550], nil, 3550..<3600),
             ("When_EverythingRecognized_Then_Nothing", 3590, [0..<3600], nil, nil),
             ("When_PositionPastEnd_Then_Nothing", 3600, [], nil, nil),
-            ("When_RunningBlockStartedHere_Then_Nothing", 2.5, [], 0, nil),
-            ("When_RunningBlockIsExtendingRecognized_Then_Nothing", 600, [0..<675], 675, nil),
-            ("When_JumpedFarAheadOfRunningBlock_Then_NewBlock", 400, [0..<75], 75, 400..<445),
-            ("When_JumpedBehindRunningBlock_Then_NewBlock", 50, [100..<175], 175, 50..<95),
+            ("When_RunningBlockStartedHere_Then_Nothing", 2.5, [], Run(range: 0..<45, cursor: 0), nil),
+            ("When_PlaybackGotAheadOfRunningBlock_Then_Nothing", 44, [], Run(range: 0..<45, cursor: 0), nil),
+            ("When_PlaybackGotAheadInsideLongRunningBlock_Then_Nothing", 150, [0..<45], Run(range: 45..<645, cursor: 45), nil),
+            ("When_RunningBlockIsExtendingRecognized_Then_Nothing", 250, [0..<300], Run(range: 45..<645, cursor: 300), nil),
+            ("When_JumpedFarAheadInsideRunningBlock_Then_NewBlock", 400, [0..<75], Run(range: 45..<645, cursor: 75), 400..<445),
+            ("When_JumpedPastRunningBlock_Then_NewBlock", 50, [], Run(range: 0..<45, cursor: 0), 50..<95),
+            ("When_JumpedBehindRunningBlock_Then_NewBlock", 50, [100..<175], Run(range: 100..<700, cursor: 175), 50..<95),
             ("When_NegativePosition_Then_StartsAtZero", -1, [], nil, 0..<45)
         ]
         for testCase in cases {
@@ -51,7 +55,7 @@ final class LookAheadPlannerTests: XCTestCase {
                 position: testCase.position,
                 duration: 3600,
                 covered: CoveredRanges(testCase.covered),
-                runningCursor: testCase.running
+                running: testCase.running
             )
             XCTAssertEqual(block?.range, testCase.want, testCase.name)
         }
@@ -69,7 +73,7 @@ final class LookAheadPlannerTests: XCTestCase {
                 position: testCase.position,
                 duration: 3600,
                 covered: CoveredRanges(testCase.covered),
-                runningCursor: nil
+                running: nil
             )
             XCTAssertNotNil(block, testCase.name)
             XCTAssertEqual(block?.quietEndSearch, testCase.want, testCase.name)
