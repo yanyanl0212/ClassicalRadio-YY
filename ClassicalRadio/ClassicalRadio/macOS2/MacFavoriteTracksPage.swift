@@ -6,9 +6,6 @@ struct MacFavoriteTracksPage: View {
     @Environment(\.openURL) private var openURL
     @ObservedObject private var favorites = FavoriteTrackStore.shared
 
-    /// Room for the longest thing said about Apple Music.
-    private static let actionsWidth: CGFloat = 132
-
     var body: some View {
         Group {
             if favorites.tracks.isEmpty {
@@ -19,7 +16,6 @@ struct MacFavoriteTracksPage: View {
                 }
             } else {
                 List {
-                    MacMineHeader(actionsWidth: Self.actionsWidth)
                     ForEach(favorites.tracks, content: row)
                 }
             }
@@ -34,13 +30,12 @@ struct MacFavoriteTracksPage: View {
         let isSearching = favorites.processingTrackIDs.contains(track.id)
             || (track.status == .pending && track.matchLevel == nil)
 
-        return MacMineRow(
+        return MacListRow(
             cover: Cover(name: track.stationName, imageURL: track.artworkURL),
             title: parts.title,
-            detail: parts.artist ?? "",
-            source: track.stationName,
-            time: MacDay.date(track.savedAt),
-            actionsWidth: Self.actionsWidth
+            details: [.detail(parts.artist), .detail(track.stationName), .detail(MacDay.date(track.savedAt))].compactMap { $0 },
+            // In the gray line: at the end of the row it would take half the room of the title.
+            status: isSearching ? Text("正在找") : MacAppleMusicStatus.text(track.effectiveMatchLevel)
         ) { isHovered in
             if isHovered {
                 Button {
@@ -55,12 +50,6 @@ struct MacFavoriteTracksPage: View {
                     Image(systemName: "doc.on.doc")
                 }
                 .help("复制曲名")
-            } else if isSearching {
-                Text("正在找")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            } else {
-                MacAppleMusicStatus(level: track.effectiveMatchLevel)
             }
         }
         .contextMenu {
@@ -102,18 +91,17 @@ struct MacFavoriteTracksPage: View {
 struct MacAppleMusicStatus: View {
     let level: AppleMusicMatchLevel
 
-    private var color: Color {
-        switch level {
-        case .exactTrack: return AppTheme.statusPositive
-        case .approximateVersion: return AppTheme.warningAmber
-        case .searchFallback: return .secondary
-        }
+    var body: some View {
+        Self.text(level)
+            .font(.callout)
     }
 
-    var body: some View {
-        Text(level.statusText)
-            .foregroundStyle(color)
-        .font(.callout)
+    static func text(_ level: AppleMusicMatchLevel) -> Text {
+        switch level {
+        case .exactTrack: return Text(level.statusText).foregroundStyle(AppTheme.statusPositive)
+        case .approximateVersion: return Text(level.statusText).foregroundStyle(AppTheme.warningAmber)
+        case .searchFallback: return Text(level.statusText).foregroundStyle(.secondary)
+        }
     }
 }
 #endif

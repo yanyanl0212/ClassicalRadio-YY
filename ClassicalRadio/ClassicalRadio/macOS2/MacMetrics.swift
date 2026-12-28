@@ -17,8 +17,8 @@ enum MacMetrics {
     /// The symbols of the buttons that show in a row under the pointer.
     static let rowSymbolScale = Image.Scale.large
 
-    /// The lists of saved and heard things: the cover of a row, and the room at its end for two buttons.
-    static let mineCover: CGFloat = 36
-    static let mineActions: CGFloat = 56
+    /// The lists of tracks and episodes: the cover of a row, and the room at its end for two buttons.
+    static let rowCover: CGFloat = 36
+    static let rowActions: CGFloat = 56
 }
 #endif

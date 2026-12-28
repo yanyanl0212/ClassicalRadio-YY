@@ -1,7 +1,7 @@
 #if os(macOS)
 import SwiftUI
 
-/// The episodes of one podcast: its cover and name, then a row for each episode with date, length and progress.
+/// The episodes of one podcast: its cover and name, then a row for each episode.
 struct MacEpisodeList: View {
     let podcast: Subscription
 
@@ -42,17 +42,10 @@ struct MacEpisodeList: View {
                 List {
                     header
                         .listRowSeparator(.hidden)
-                    Section {
-                        ForEach(episodes) { episode in
-                            MacEpisodeRow(episode: episode, podcast: podcast) {
-                                shownNotes = EpisodeNotesPayload(episode: episode, podcastName: podcast.name)
-                            }
+                    ForEach(episodes) { episode in
+                        MacEpisodeRow(episode: episode, podcast: podcast) {
+                            shownNotes = EpisodeNotesPayload(episode: episode, podcastName: podcast.name)
                         }
-                    } header: {
-                        MacEpisodeColumns(
-                            title: Text("标题"), date: Text("日期"), length: Text("时长"), progress: Text("进度")
-                        )
-                        .padding(.trailing, MacEpisodeColumns<Text>.actionsWidth + 8)
                     }
                 }
             }
@@ -127,31 +120,6 @@ struct MacEpisodeList: View {
             errorMessage = "没能取到单集，检查一下网络再试"
         }
         isLoading = false
-    }
-}
-
-/// The columns of the episode list, so the header and every row line up.
-struct MacEpisodeColumns<Title: View>: View {
-    /// The room each row keeps at its end for the buttons under the pointer.
-    static var actionsWidth: CGFloat { 56 }
-
-    let title: Title
-    let date: Text
-    let length: Text
-    let progress: Text
-
-    var body: some View {
-        HStack(spacing: 12) {
-            title
-                .frame(maxWidth: .infinity, alignment: .leading)
-            date
-                .frame(width: 116, alignment: .leading)
-            length
-                .frame(width: 64, alignment: .leading)
-            progress
-                .frame(width: 78, alignment: .leading)
-        }
-        .lineLimit(1)
     }
 }
 #endif

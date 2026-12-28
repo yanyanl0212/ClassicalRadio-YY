@@ -31,14 +31,12 @@ struct MacQueuePanel: View {
 
                 List {
                     ForEach(player.podcastQueue) { entry in
-                        MacRow(action: { player.playQueuedEpisode(entry) }) { _ in
-                            MacRowText(
-                                title: entry.episode.title,
-                                detail: [entry.podcastName, entry.episode.durationText]
-                                    .compactMap { $0 }
-                                    .joined(separator: " · ")
-                            )
-                        } actions: { isHovered in
+                        MacListRow(
+                            cover: MacDay.cover(of: entry.episode, podcastName: entry.podcastName, podcastID: entry.subscriptionID),
+                            title: entry.episode.title,
+                            details: [.detail(entry.episode.durationText), .detail(entry.podcastName)].compactMap { $0 },
+                            action: { player.playQueuedEpisode(entry) }
+                        ) { isHovered in
                             if isHovered {
                                 Button {
                                     player.removeFromQueue(entry)

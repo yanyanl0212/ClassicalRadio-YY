@@ -21,33 +21,26 @@ struct MacEpisodeRow: View {
     var body: some View {
         let isSaved = favorites.isFavorited(subscriptionID: podcast.id, episodeID: episode.id)
 
-        MacRow(highlight: isCurrent ? AppTheme.podcastRowHighlight : nil, action: play) { _ in
-            MacEpisodeColumns(
-                title: MacRowText(
-                    title: episode.title,
-                    detail: EpisodeNotesPayload(episode: episode, podcastName: podcast.name).previewText,
-                    tint: isCurrent ? AppTheme.podcastPrimary : nil
-                ),
-                date: Text(verbatim: episode.formattedDate ?? "").foregroundStyle(.secondary),
-                length: Text(verbatim: episode.durationText ?? "").foregroundStyle(.secondary),
-                progress: progress
-            )
-        } actions: { isHovered in
-            HStack(spacing: 10) {
-                if isHovered || isCurrent {
-                    if !isCurrent {
-                        Button(action: addToQueue) {
-                            Image(systemName: queuePosition == nil ? "plus" : "checkmark")
-                        }
-                        .help(queuePosition == nil ? "添加到播放列表" : "已在播放列表中")
+        MacListRow(
+            title: episode.title,
+            tint: isCurrent ? AppTheme.podcastPrimary : nil,
+            details: [.detail(episode.formattedDate), .detail(episode.durationText)].compactMap { $0 },
+            status: progress,
+            highlight: isCurrent ? AppTheme.podcastRowHighlight : nil,
+            action: play
+        ) { isHovered in
+            if isHovered || isCurrent {
+                if !isCurrent {
+                    Button(action: addToQueue) {
+                        Image(systemName: queuePosition == nil ? "plus" : "checkmark")
                     }
-                    Button(action: play) {
-                        Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
-                    }
-                    .help(isCurrent && player.isPlaying ? "暂停" : "播放")
+                    .help(queuePosition == nil ? "添加到播放列表" : "已在播放列表中")
                 }
+                Button(action: play) {
+                    Image(systemName: isCurrent && player.isPlaying ? "pause.fill" : "play.fill")
+                }
+                .help(isCurrent && player.isPlaying ? "暂停" : "播放")
             }
-            .frame(width: MacEpisodeColumns<Text>.actionsWidth, alignment: .trailing)
         }
         .contextMenu {
             Button(isCurrent && player.isPlaying ? "暂停" : "播放", action: play)
@@ -66,7 +59,7 @@ struct MacEpisodeRow: View {
     }
 
     /// What the listener did with this episode, most pressing first.
-    private var progress: Text {
+    private var progress: Text? {
         if isCurrent {
             return Text(player.isPlaying ? "正在播放" : "已暂停")
                 .fontWeight(.semibold)
@@ -82,8 +75,7 @@ struct MacEpisodeRow: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(AppTheme.podcastPrimary)
         }
-        return Text(heard?.completed == true ? "已听完" : "")
-            .foregroundStyle(.secondary)
+        return heard?.completed == true ? Text("已听完") : nil
     }
 
     private func play() {

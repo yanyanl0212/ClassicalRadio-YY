@@ -22,7 +22,7 @@ struct MacTrackHistoryList: View {
         scope == .station ? stationID : nil
     }
 
-    /// The page has room for a column of stations, and is where the list is cleared. The panel is narrow.
+    /// The page is where the list is cleared.
     private var isPage: Bool {
         stationID == nil
     }
@@ -73,9 +73,6 @@ struct MacTrackHistoryList: View {
                 }
             } else {
                 List {
-                    if isPage {
-                        MacMineHeader()
-                    }
                     ForEach(MacDay.group(entries, by: \.timestamp), id: \.day) { day in
                         Section(MacDay.title(day.day)) {
                             ForEach(day.items, content: row)
@@ -104,15 +101,12 @@ struct MacTrackHistoryList: View {
         let track = TrackTitleParts(entry.title)
         let isSaved = favorites.isFavorited(rawTitle: entry.title, stationName: entry.stationName)
 
-        return MacMineRow(
+        return MacListRow(
             cover: Cover(name: entry.stationName, imageURL: entry.artworkURL),
             title: track.title,
-            // The panel has no column for the station, so it goes after the performer there.
-            detail: [track.artist, shownStationID == nil && !isPage ? entry.stationName : nil]
-                .compactMap { $0 }
-                .joined(separator: " · "),
-            source: isPage ? entry.stationName : nil,
-            time: MacDay.time(entry.timestamp)
+            // Left out where every row is of the one station.
+            details: [.detail(track.artist), shownStationID == nil ? .detail(entry.stationName) : nil].compactMap { $0 },
+            status: .detail(MacDay.time(entry.timestamp))
         ) { isHovered in
             if isHovered {
                 Button {

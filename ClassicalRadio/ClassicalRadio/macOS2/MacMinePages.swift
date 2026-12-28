@@ -15,7 +15,6 @@ struct MacFavoriteEpisodesPage: View {
             }
         } else {
             List {
-                MacMineHeader()
                 ForEach(favorites.episodes, content: row)
             }
         }
@@ -24,13 +23,12 @@ struct MacFavoriteEpisodesPage: View {
     private func row(for favorite: FavoriteEpisode) -> some View {
         let isCurrent = player.currentItem?.isEpisode(favorite.episode.id, of: favorite.subscriptionID) == true
 
-        return MacMineRow(
+        return MacListRow(
             cover: MacDay.cover(of: favorite.episode, podcastName: favorite.podcastName, podcastID: favorite.subscriptionID),
             title: favorite.episode.title,
-            detail: favorite.episode.metadataLine,
             tint: isCurrent ? AppTheme.podcastPrimary : nil,
-            source: favorite.podcastName,
-            time: MacDay.date(favorite.savedAt),
+            details: [.detail(favorite.episode.durationText), .detail(favorite.podcastName)].compactMap { $0 },
+            status: .detail(MacDay.date(favorite.savedAt)),
             action: {
                 // Playing the current episode again would pause it.
                 if !(isCurrent && player.isPlaying) {
@@ -86,7 +84,6 @@ struct MacPodcastHistoryPage: View {
                 Divider()
 
                 List {
-                    MacMineHeader()
                     ForEach(MacDay.group(player.podcastPlayHistory, by: \.playedAt), id: \.day) { day in
                         Section(MacDay.title(day.day)) {
                             ForEach(day.items) { entry in
@@ -112,14 +109,17 @@ struct MacPodcastHistoryPage: View {
 
         let position = entry.completed ? nil : entry.resumePosition
 
-        return MacMineRow(
+        return MacListRow(
             cover: MacDay.cover(of: entry.episode, podcastName: entry.podcastName, podcastID: entry.subscriptionID),
             title: entry.episode.title,
-            detail: entry.completed ? "听完了" : position.map { "听到 \(AudioPlayerManager.formatTime($0))" } ?? "",
             tint: isCurrent ? AppTheme.podcastPrimary : nil,
-            detailTint: position == nil ? nil : AppTheme.podcastPrimary,
-            source: entry.podcastName,
-            time: MacDay.time(entry.playedAt),
+            details: [
+                entry.completed
+                    ? .detail("听完了")
+                    : .detail(position.map { "听到 \(AudioPlayerManager.formatTime($0))" }, tint: AppTheme.podcastPrimary),
+                .detail(entry.podcastName),
+            ].compactMap { $0 },
+            status: .detail(MacDay.time(entry.playedAt)),
             action: {
                 // Playing the current episode again would pause it.
                 if !(isCurrent && player.isPlaying) {
@@ -153,7 +153,6 @@ struct MacRecordingsPage: View {
         } else {
             List {
                 Section {
-                    MacMineHeader()
                     ForEach(recorder.recordings, content: row)
                 } footer: {
                     Text("共 \(PodcastDownloadStore.sizeText(recorder.totalBytes))。录音不会自动删除，右键可以删掉。")
@@ -181,16 +180,17 @@ struct MacRecordingsPage: View {
     private func row(for recording: Recording) -> some View {
         let isCurrent = player.currentItem?.isPlaying(recording) == true
         let cover = Cover(name: recording.stationName)
-        let time = MacDay.date(recording.startedAt)
 
+        // The title already says the station and when.
         if let duration = recording.duration {
-            MacMineRow(
+            MacListRow(
                 cover: cover,
                 title: recording.title,
-                detail: "\(AudioPlayerManager.formatTime(duration)) · \(recorder.sizeText(for: recording))",
                 tint: isCurrent ? AppTheme.radioPrimary : nil,
-                source: recording.stationName,
-                time: time,
+                details: [
+                    .detail(AudioPlayerManager.formatTime(duration)),
+                    .detail(recorder.sizeText(for: recording)),
+                ].compactMap { $0 },
                 action: {
                     // Playing the current recording again would pause it.
                     if !(isCurrent && player.isPlaying) {
@@ -209,13 +209,10 @@ struct MacRecordingsPage: View {
             }
         } else {
             // Still being written: it can neither be played nor deleted yet.
-            MacMineRow(
+            MacListRow(
                 cover: cover,
                 title: recording.title,
-                detail: recorder.startedAt == recording.startedAt ? "正在录" : "正在保存",
-                detailTint: AppTheme.liveBadge,
-                source: recording.stationName,
-                time: time
+                status: .detail(recorder.startedAt == recording.startedAt ? "正在录" : "正在保存", tint: AppTheme.liveBadge)
             ) { _ in
             }
         }
