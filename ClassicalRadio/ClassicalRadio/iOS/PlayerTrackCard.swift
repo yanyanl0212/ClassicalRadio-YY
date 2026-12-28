@@ -75,13 +75,13 @@ struct PlayerTrackCard<Accessory: View>: View {
             HStack(spacing: 8) {
                 switch lookup.level {
                 case .exactTrack:
-                    Label("Apple Music 里找到了", systemImage: "checkmark")
+                    Label(lookup.level.statusText, systemImage: "checkmark")
                         .foregroundStyle(AppTheme.statusPositive)
                 case .approximateVersion:
-                    Label("找到的版本可能不同", systemImage: "exclamationmark.triangle.fill")
+                    Label(lookup.level.statusText, systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(AppTheme.warningAmber)
                 case .searchFallback:
-                    Text("Apple Music 里没找到")
+                    Text(lookup.level.statusText)
                         .foregroundStyle(AppTheme.textSecondary)
                 }
 
@@ -108,11 +108,9 @@ struct PlayerTrackCard<Accessory: View>: View {
                     .background(Capsule().fill(AppTheme.surfaceBackground))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(lookup.level == .searchFallback ? "去 Apple Music 搜" : "去 Apple Music 看")
+                .accessibilityLabel(lookup.level.openActionTitle)
 
-                // The cover on the page is the one of this match, so the same doubt applies to it.
-                // An approximate match already says so in the line itself.
-                if lookup.level == .exactTrack, lookup.coverURL != nil {
+                if lookup.needsMatchNote {
                     matchNoteButton
                 }
             }
@@ -140,9 +138,9 @@ struct PlayerTrackCard<Accessory: View>: View {
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("关于封面与链接")
+        .accessibilityLabel(AppleMusicLookup.matchNoteTitle)
         .popover(isPresented: $isExplainingMatch, arrowEdge: .top) {
-            Text("封面与链接取自 Apple Music 中的同名曲目，可能与电台播放的版本不同。")
+            Text(AppleMusicLookup.matchNote)
                 .font(.footnote)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(14)

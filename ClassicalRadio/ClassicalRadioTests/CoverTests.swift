@@ -60,6 +60,15 @@ final class CoverTests: XCTestCase {
         XCTAssertNil(lookup(.searchFallback).coverURL)
     }
 
+    func testAppleMusicLookup_NeedsMatchNote_OnlyForAnExactMatchWithACover() {
+        XCTAssertTrue(lookup(.exactTrack).needsMatchNote)
+        XCTAssertFalse(lookup(.approximateVersion).needsMatchNote)
+        XCTAssertFalse(lookup(.searchFallback).needsMatchNote)
+        XCTAssertFalse(
+            AppleMusicLookup(level: .exactTrack, url: nil, matchedTitle: nil, artworkURL: nil).needsMatchNote
+        )
+    }
+
     func testCover_Radio_ShowsAlbumOfAMatchedTrack() {
         let cases: [(name: String, track: AppleMusicLookup?, want: URL?)] = [
             ("When_ExactTrack_Then_Album", lookup(.exactTrack), album),

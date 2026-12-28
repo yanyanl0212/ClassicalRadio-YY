@@ -181,6 +181,8 @@
 		A10000200000000000000010 /* MacTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000010 /* MacTransport.swift */; platformFilters = (macos, ); };
 		A10000200000000000000011 /* MacPlayerTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000011 /* MacPlayerTools.swift */; platformFilters = (macos, ); };
 		A10000200000000000000012 /* MacSleepTimerButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000012 /* MacSleepTimerButton.swift */; platformFilters = (macos, ); };
+		A10000200000000000000013 /* AppleMusicWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000013 /* AppleMusicWords.swift */; };
+		A20000200000000000000013 /* AppleMusicWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000013 /* AppleMusicWords.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -317,6 +319,7 @@
 		B10000200000000000000010 /* MacTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTransport.swift; sourceTree = "<group>"; };
 		B10000200000000000000011 /* MacPlayerTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPlayerTools.swift; sourceTree = "<group>"; };
 		B10000200000000000000012 /* MacSleepTimerButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSleepTimerButton.swift; sourceTree = "<group>"; };
+		B10000200000000000000013 /* AppleMusicWords.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleMusicWords.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -405,6 +408,7 @@
 				B10000100000000000000069 /* TrackHistory.swift */,
 				B10000100000000000000079 /* MusicRecognizer.swift */,
 				B10000100000000000000075 /* TrackTitle.swift */,
+				B10000200000000000000013 /* AppleMusicWords.swift */,
 			);
 			path = Music;
 			sourceTree = "<group>";
@@ -767,6 +771,7 @@
 				A10000200000000000000010 /* MacTransport.swift in Sources */,
 				A10000200000000000000011 /* MacPlayerTools.swift in Sources */,
 				A10000200000000000000012 /* MacSleepTimerButton.swift in Sources */,
+				A10000200000000000000013 /* AppleMusicWords.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -839,6 +844,7 @@
 				A200001000000000000000CC /* LookAheadSession.swift in Sources */,
 				A200001000000000000000D5 /* LookAheadSessionTests.swift in Sources */,
 				A200001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */,
+				A20000200000000000000013 /* AppleMusicWords.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
