@@ -1,9 +1,21 @@
 #if os(macOS)
 import SwiftUI
 
-/// The stations or the podcasts. A click plays a station and opens a podcast, so the window says what a click does.
+/// How much a station or podcast says of itself in its list.
+enum MacSubscriptionLayout {
+    /// Cover, name, a line about it, and the buttons under the pointer.
+    case rows
+    /// The narrow list beside the episodes: cover and name.
+    case names
+    case covers
+}
+
+/// The stations or the podcasts. A click plays a station and shows the episodes of a podcast.
 struct MacSubscriptionList: View {
     let type: SourceType
+    var layout = MacSubscriptionLayout.rows
+    /// The podcast whose episodes show beside the list.
+    var selectedID: UUID?
     let onSelect: (Subscription) -> Void
 
     @EnvironmentObject private var store: SubscriptionStore
@@ -27,17 +39,26 @@ struct MacSubscriptionList: View {
         } else {
             List {
                 ForEach(items) { subscription in
-                    MacSubscriptionRow(subscription: subscription) {
+                    MacSubscriptionRow(subscription: subscription, layout: layout, isSelected: subscription.id == selectedID) {
                         onSelect(subscription)
                     }
                 }
 
                 if !tests.isEmpty {
-                    Section(type == .radio ? "测试电台" : "测试播客") {
+                    Section {
                         ForEach(tests) { test in
-                            MacSubscriptionRow(subscription: test.station, testPurpose: test.purpose) {
+                            MacSubscriptionRow(
+                                subscription: test.station,
+                                testPurpose: test.purpose,
+                                layout: layout,
+                                isSelected: test.station.id == selectedID
+                            ) {
                                 onSelect(test.station)
                             }
+                        }
+                    } header: {
+                        if layout != .covers {
+                            Text(type == .radio ? "测试电台" : "测试播客")
                         }
                     }
                 }

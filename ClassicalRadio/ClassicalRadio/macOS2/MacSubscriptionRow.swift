@@ -6,6 +6,8 @@ struct MacSubscriptionRow: View {
     let subscription: Subscription
     /// What a test station is for. A test station is not in the user's list, so it cannot be pinned or deleted.
     var testPurpose: String?
+    var layout = MacSubscriptionLayout.rows
+    var isSelected = false
     let onSelect: () -> Void
 
     @EnvironmentObject private var store: SubscriptionStore
@@ -25,7 +27,9 @@ struct MacSubscriptionRow: View {
     }
 
     var body: some View {
-        MacRow(highlight: isCurrent ? AppTheme.rowHighlight(for: subscription.type) : nil, action: onSelect) { isHovered in
+        let isLit = layout == .rows ? isCurrent : isSelected
+
+        MacRow(highlight: isLit ? AppTheme.rowHighlight(for: subscription.type) : nil, action: onSelect) { isHovered in
             HStack(spacing: 12) {
                 CoverView(cover: Cover(name: subscription.name, imageURL: covers.url(for: subscription.id)))
                     .frame(width: 40, height: 40)
@@ -34,43 +38,30 @@ struct MacSubscriptionRow: View {
                             playOverlay
                         }
                     }
-                MacRowText(
-                    title: subscription.name,
-                    detail: testPurpose ?? detail,
-                    tint: isCurrent ? AppTheme.primary(for: subscription.type) : nil
-                )
-            }
-        } actions: { isHovered in
-            if testPurpose == nil, isPinned || isHovered {
-                Button {
-                    withAnimation {
-                        store.toggleStar(subscription)
+                    // The narrow list has no ⓘ to hang it from.
+                    .popover(isPresented: layout == .rows ? .constant(false) : $isShowingInfo, arrowEdge: .trailing) {
+                        MacSubscriptionInfo(subscription: subscription)
                     }
-                } label: {
-                    if isPinned {
-                        Label("已置顶", systemImage: "pin.fill")
-                    } else {
-                        Image(systemName: "pin")
-                    }
+                if layout != .covers {
+                    MacRowText(
+                        title: subscription.name,
+                        detail: layout == .rows ? testPurpose ?? detail : "",
+                        tint: isCurrent ? AppTheme.primary(for: subscription.type) : nil,
+                        titleLines: layout == .rows ? 1 : 2
+                    )
                 }
-                .help(isPinned ? "取消置顶" : "置顶")
             }
-
-            // Stays in place while hidden: the popover hangs from it, also when the menu opens it.
-            Button {
-                isShowingInfo = true
-            } label: {
-                Image(systemName: "info.circle")
-            }
-            .help(infoTitle)
-            .opacity(isHovered || isShowingInfo ? 1 : 0)
-            .popover(isPresented: $isShowingInfo, arrowEdge: .trailing) {
-                MacSubscriptionInfo(subscription: subscription)
-            }
-
-            if isCurrent && isRadio {
-                Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
-                    .foregroundStyle(AppTheme.radioPrimary)
+            .frame(maxWidth: .infinity, alignment: layout == .covers ? .center : .leading)
+            .help(layout == .covers ? subscription.name : "")
+        } actions: { isHovered in
+            if layout == .rows {
+                rowActions(isHovered: isHovered)
+            } else if layout == .names && isPinned {
+                Image(systemName: "pin.fill")
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .help("已置顶")
+                    .accessibilityLabel("已置顶")
             }
         }
         .contextMenu {
@@ -92,6 +83,41 @@ struct MacSubscriptionRow: View {
                     askToDelete(subscription)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func rowActions(isHovered: Bool) -> some View {
+        if testPurpose == nil, isPinned || isHovered {
+            Button {
+                withAnimation {
+                    store.toggleStar(subscription)
+                }
+            } label: {
+                if isPinned {
+                    Label("已置顶", systemImage: "pin.fill")
+                } else {
+                    Image(systemName: "pin")
+                }
+            }
+            .help(isPinned ? "取消置顶" : "置顶")
+        }
+
+        // Stays in place while hidden: the popover hangs from it, also when the menu opens it.
+        Button {
+            isShowingInfo = true
+        } label: {
+            Image(systemName: "info.circle")
+        }
+        .help(infoTitle)
+        .opacity(isHovered || isShowingInfo ? 1 : 0)
+        .popover(isPresented: $isShowingInfo, arrowEdge: .trailing) {
+            MacSubscriptionInfo(subscription: subscription)
+        }
+
+        if isCurrent && isRadio {
+            Image(systemName: player.isPlaying ? "speaker.wave.2.fill" : "speaker.fill")
+                .foregroundStyle(AppTheme.radioPrimary)
         }
     }
 

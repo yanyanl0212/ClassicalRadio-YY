@@ -45,12 +45,14 @@ struct MacRowText: View {
     let title: String
     let detail: String
     var tint: Color?
+    var titleLines = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(verbatim: title)
                 .fontWeight(.medium)
                 .foregroundStyle(tint ?? AppTheme.textPrimary)
+                .lineLimit(titleLines)
             if !detail.isEmpty {
                 Text(verbatim: detail)
                     .font(.callout)

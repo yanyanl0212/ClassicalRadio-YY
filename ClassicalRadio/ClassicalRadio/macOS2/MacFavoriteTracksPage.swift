@@ -34,7 +34,7 @@ struct MacFavoriteTracksPage: View {
             cover: Cover(name: track.stationName, imageURL: track.artworkURL),
             title: parts.title,
             details: [.detail(parts.artist), .detail(track.stationName), .detail(MacDay.date(track.savedAt))].compactMap { $0 },
-            // In the gray line: at the end of the row it would take half the room of the title.
+            // In the gray line: at the end of the row it would take the room of the title.
             status: isSearching ? Text("正在找") : MacAppleMusicStatus.text(track.effectiveMatchLevel)
         ) { isHovered in
             if isHovered {

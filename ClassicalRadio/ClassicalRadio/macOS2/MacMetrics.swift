@@ -17,6 +17,21 @@ enum MacMetrics {
     /// The symbols of the buttons that show in a row under the pointer.
     static let rowSymbolScale = Image.Scale.large
 
+    /// The window narrows in steps and hides nothing: the bar drops its words,
+    /// then the sidebar keeps only its icons, then the podcasts only their covers.
+    static let roomyBarMinWindowWidth: CGFloat = 960
+    static let sidebarNamesMinWindowWidth: CGFloat = 1000
+    static let podcastNamesMinWindowWidth: CGFloat = 820
+    /// Not narrower than the three buttons of the window above it.
+    static let sidebarIconsWidth: CGFloat = 84
+    static let podcastNamesWidth: CGFloat = 200
+    static let podcastCoversWidth: CGFloat = 72
+
+    /// The panel on the right takes its share of the window, between what it needs and what reads well.
+    static func panelWidth(windowWidth: CGFloat) -> CGFloat {
+        min(max(windowWidth * 0.3, 250), 330)
+    }
+
     /// The lists of tracks and episodes: the cover of a row, and the room at its end for two buttons.
     static let rowCover: CGFloat = 36
     static let rowActions: CGFloat = 56

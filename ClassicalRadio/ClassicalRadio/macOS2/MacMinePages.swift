@@ -241,8 +241,15 @@ enum MacDay {
         date.formatted(.dateTime.month().day())
     }
 
+    /// The year only where it is not this one.
+    static func dateWithYear(_ date: Date) -> String {
+        Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
+            ? self.date(date)
+            : date.formatted(.dateTime.year().month().day())
+    }
+
     static func time(_ date: Date) -> String {
-        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute())
+        date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
     @MainActor

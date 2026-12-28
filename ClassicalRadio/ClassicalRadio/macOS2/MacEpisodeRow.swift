@@ -24,7 +24,7 @@ struct MacEpisodeRow: View {
         MacListRow(
             title: episode.title,
             tint: isCurrent ? AppTheme.podcastPrimary : nil,
-            details: [.detail(episode.formattedDate), .detail(episode.durationText)].compactMap { $0 },
+            details: [.detail(episode.pubDate.map(MacDay.dateWithYear)), .detail(episode.durationText)].compactMap { $0 },
             status: progress,
             highlight: isCurrent ? AppTheme.podcastRowHighlight : nil,
             action: play

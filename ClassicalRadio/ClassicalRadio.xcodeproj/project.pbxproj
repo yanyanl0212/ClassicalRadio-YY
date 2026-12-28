@@ -191,6 +191,7 @@
 		A10000200000000000000015 /* MacNowPlayingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000015 /* MacNowPlayingPanel.swift */; platformFilters = (macos, ); };
 		A10000200000000000000016 /* MacTrackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000016 /* MacTrackCard.swift */; platformFilters = (macos, ); };
 		A10000200000000000000017 /* MacQueuePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000017 /* MacQueuePanel.swift */; platformFilters = (macos, ); };
+		A1000020000000000000001D /* MacPodcastsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000001D /* MacPodcastsPage.swift */; platformFilters = (macos, ); };
 		A10000200000000000000018 /* MacMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000018 /* MacMetrics.swift */; platformFilters = (macos, ); };
 		A10000200000000000000019 /* MacCaptionsPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000019 /* MacCaptionsPanel.swift */; platformFilters = (macos, ); };
 		A1000020000000000000001A /* MacCaptionList.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000001A /* MacCaptionList.swift */; platformFilters = (macos, ); };
@@ -340,6 +341,7 @@
 		B10000200000000000000015 /* MacNowPlayingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacNowPlayingPanel.swift; sourceTree = "<group>"; };
 		B10000200000000000000016 /* MacTrackCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTrackCard.swift; sourceTree = "<group>"; };
 		B10000200000000000000017 /* MacQueuePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacQueuePanel.swift; sourceTree = "<group>"; };
+		B1000020000000000000001D /* MacPodcastsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPodcastsPage.swift; sourceTree = "<group>"; };
 		B10000200000000000000018 /* MacMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMetrics.swift; sourceTree = "<group>"; };
 		B10000200000000000000019 /* MacCaptionsPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCaptionsPanel.swift; sourceTree = "<group>"; };
 		B1000020000000000000001A /* MacCaptionList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacCaptionList.swift; sourceTree = "<group>"; };
@@ -604,6 +606,7 @@
 				B10000200000000000000015 /* MacNowPlayingPanel.swift */,
 				B10000200000000000000016 /* MacTrackCard.swift */,
 				B10000200000000000000017 /* MacQueuePanel.swift */,
+				B1000020000000000000001D /* MacPodcastsPage.swift */,
 				B10000200000000000000018 /* MacMetrics.swift */,
 				B10000200000000000000019 /* MacCaptionsPanel.swift */,
 				B1000020000000000000001A /* MacCaptionList.swift */,
@@ -816,6 +819,7 @@
 				A10000200000000000000015 /* MacNowPlayingPanel.swift in Sources */,
 				A10000200000000000000016 /* MacTrackCard.swift in Sources */,
 				A10000200000000000000017 /* MacQueuePanel.swift in Sources */,
+				A1000020000000000000001D /* MacPodcastsPage.swift in Sources */,
 				A10000200000000000000018 /* MacMetrics.swift in Sources */,
 				A10000200000000000000019 /* MacCaptionsPanel.swift in Sources */,
 				A1000020000000000000001A /* MacCaptionList.swift in Sources */,

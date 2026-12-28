@@ -5,19 +5,10 @@ import SwiftUI
 struct MacWindow: View {
     /// Not the default name, so the window does not open at the size remembered for the other Mac UI.
     static let sceneID = "mac2"
-    /// Below this the sidebar steps aside. The button in the toolbar brings it back over the page.
-    private static let sidebarMinWindowWidth: CGFloat = 760
-    /// Below this the player bar has no room for the words on its buttons.
-    private static let roomyBarMinWindowWidth: CGFloat = 960
-    /// Below this the panel has no room beside the page, and lies over it.
-    private static let panelBesideMinWindowWidth: CGFloat = 900
-
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
 
     @State private var page = MacPage.stations
-    @State private var openPodcasts: [Subscription] = []
-    @State private var sidebar = NavigationSplitViewVisibility.all
     @State private var addType: SourceType?
     @State private var pendingDeletion: Subscription?
     /// Nil once the user closed it. Not remembered: the next launch shows it again.
@@ -31,54 +22,46 @@ struct MacWindow: View {
 
     var body: some View {
         GeometryReader { window in
-            let isPanelBeside = window.size.width >= Self.panelBesideMinWindowWidth
+            let showsSidebarNames = window.size.width >= MacMetrics.sidebarNamesMinWindowWidth
+            let sidebarWidth = MacMetrics.sidebarIconsWidth
 
             VStack(spacing: 0) {
-                NavigationSplitView(columnVisibility: $sidebar) {
-                    MacSidebar(page: $page)
-                        .navigationSplitViewColumnWidth(min: 180, ideal: 200, max: 260)
+                NavigationSplitView {
+                    MacSidebar(page: $page, showsNames: showsSidebarNames)
+                        .navigationSplitViewColumnWidth(
+                            min: showsSidebarNames ? 180 : sidebarWidth,
+                            ideal: showsSidebarNames ? 200 : sidebarWidth,
+                            max: showsSidebarNames ? 260 : sidebarWidth
+                        )
                 } detail: {
-                    NavigationStack(path: $openPodcasts) {
-                        pageView
-                            .navigationTitle(page.title)
-                            .toolbar {
-                                if let type = page.sourceType {
-                                    ToolbarItem(placement: .primaryAction) {
-                                        Button {
-                                            addType = type
-                                        } label: {
-                                            Label("添加", systemImage: "plus")
-                                                .labelStyle(.titleAndIcon)
-                                        }
-                                        .help("添加\(type.tabTitle)")
-                                    }
-                                }
-                            }
-                            .navigationDestination(for: Subscription.self) { podcast in
-                                MacEpisodeList(podcast: podcast)
-                            }
+                    HStack(spacing: 0) {
+                        pageView(showsPodcastNames: window.size.width >= MacMetrics.podcastNamesMinWindowWidth)
+                            .frame(maxWidth: .infinity)
+                        // A column of its own: the system's inspector steps out of a narrow window.
+                        if shownPanel != nil {
+                            Divider()
+                            panelView
+                                .frame(width: MacMetrics.panelWidth(windowWidth: window.size.width))
+                        }
                     }
-                }
-                .inspector(isPresented: Binding(
-                    get: { isPanelBeside && shownPanel != nil },
-                    // The system writes false when a narrowing window pushes the column out.
-                    // That must not close the panel: it then lies over the page.
-                    set: { _ in }
-                )) {
-                    panelView
-                        .inspectorColumnWidth(min: 280, ideal: 330, max: 480)
-                }
-                .overlay(alignment: .trailing) {
-                    if !isPanelBeside && shownPanel != nil {
-                        panelOverPage
+                    .navigationTitle(page.title)
+                    .toolbar {
+                        if let type = page.sourceType {
+                            ToolbarItem(placement: .primaryAction) {
+                                Button {
+                                    addType = type
+                                } label: {
+                                    Label("添加", systemImage: "plus")
+                                        .labelStyle(.titleAndIcon)
+                                }
+                                .help("添加\(type.tabTitle)")
+                            }
+                        }
                     }
                 }
 
                 Divider()
-                MacPlayerBar(isCompact: window.size.width < Self.roomyBarMinWindowWidth, panel: $panel)
-            }
-            .onChange(of: window.size.width < Self.sidebarMinWindowWidth, initial: true) { _, isNarrow in
-                sidebar = isNarrow ? .detailOnly : .all
+                MacPlayerBar(isCompact: window.size.width < MacMetrics.roomyBarMinWindowWidth, panel: $panel)
             }
         }
         // The title bar adds 52 to the height: the window stops at 640 by 440.
@@ -88,9 +71,6 @@ struct MacWindow: View {
         // Esc is not a key of the menu item: there it would close the panel behind an open popover.
         // With no panel the key is left to the system.
         .onExitCommand(perform: shownPanel == nil ? nil : { panel = nil })
-        .onChange(of: page) { _, _ in
-            openPodcasts = []
-        }
         .usesSavedCaptionLanguage()
         .macBackup($backupRequest)
         // What the user starts shows itself, unless the panel is open on something that goes on.
@@ -126,7 +106,6 @@ struct MacWindow: View {
         }
         .confirmsDeletion(of: $pendingDeletion) { subscription in
             store.delete(subscription)
-            openPodcasts.removeAll { $0.id == subscription.id }
         }
     }
 
@@ -139,26 +118,13 @@ struct MacWindow: View {
         }
     }
 
-    /// A click on the page beside the panel closes it.
-    private var panelOverPage: some View {
-        HStack(spacing: 0) {
-            Color.clear
-                .contentShape(Rectangle())
-                .onTapGesture { panel = nil }
-            Divider()
-            panelView
-                .frame(width: 320)
-                .background(.regularMaterial)
-        }
-    }
-
     @ViewBuilder
-    private var pageView: some View {
+    private func pageView(showsPodcastNames: Bool) -> some View {
         switch page {
         case .stations:
             MacSubscriptionList(type: .radio, onSelect: player.playLive(subscription:))
         case .podcasts:
-            MacSubscriptionList(type: .podcast) { openPodcasts = [$0] }
+            MacPodcastsPage(showsNames: showsPodcastNames)
         case .favoriteTracks:
             MacFavoriteTracksPage()
         case .favoriteEpisodes:

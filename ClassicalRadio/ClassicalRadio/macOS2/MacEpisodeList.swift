@@ -1,7 +1,7 @@
 #if os(macOS)
 import SwiftUI
 
-/// The episodes of one podcast: its cover and name, then a row for each episode.
+/// The episodes of one podcast: its cover and name over a row for each episode.
 struct MacEpisodeList: View {
     let podcast: Subscription
 
@@ -16,7 +16,10 @@ struct MacEpisodeList: View {
     @State private var isShowingInfo = false
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            header
+            Divider()
+
             if isLoading && episodes.isEmpty {
                 ProgressView("正在加载分集...")
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -39,19 +42,14 @@ struct MacEpisodeList: View {
                     }
                 }
             } else {
-                List {
-                    header
-                        .listRowSeparator(.hidden)
-                    ForEach(episodes) { episode in
-                        MacEpisodeRow(episode: episode, podcast: podcast) {
-                            shownNotes = EpisodeNotesPayload(episode: episode, podcastName: podcast.name)
-                        }
+                List(episodes) { episode in
+                    MacEpisodeRow(episode: episode, podcast: podcast) {
+                        shownNotes = EpisodeNotesPayload(episode: episode, podcastName: podcast.name)
                     }
                 }
             }
         }
-        .navigationTitle(podcast.name)
-        // The page fetches the feed each time it opens. The menu fetches it again while it stays open.
+        // The feed is fetched each time the podcast is chosen. The menu fetches it again while it stays.
         .focusedSceneValue(\.macRefresh, isLoading ? nil : { Task { await load() } })
         .task {
             if episodes.isEmpty {
@@ -64,42 +62,50 @@ struct MacEpisodeList: View {
     }
 
     private var header: some View {
-        HStack(spacing: 16) {
+        HStack(spacing: 10) {
             CoverView(cover: Cover(name: podcast.name, imageURL: covers.url(for: podcast.id)))
-                .frame(width: 110, height: 110)
+                .frame(width: 44, height: 44)
 
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: podcast.name)
-                    .font(.title2.weight(.bold))
-                Text(verbatim: [author, "共 \(episodes.count) 集", isLoading ? "正在刷新…" : nil]
+                    .font(.headline)
+                Text(verbatim: [
+                    author,
+                    episodes.isEmpty ? nil : "共 \(episodes.count) 集",
+                    isLoading && !episodes.isEmpty ? "正在刷新…" : nil,
+                ]
                     .compactMap { $0 }
                     .joined(separator: " · "))
+                    .font(.callout)
                     .foregroundStyle(.secondary)
+            }
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
 
-                HStack {
-                    // A test podcast is not in the user's list, so it cannot be pinned.
-                    if let saved = store.subscriptions.first(where: { $0.id == podcast.id }) {
-                        Button {
-                            store.toggleStar(saved)
-                        } label: {
-                            Label(
-                                saved.starredAt == nil ? "置顶" : "取消置顶",
-                                systemImage: saved.starredAt == nil ? "pin" : "pin.fill"
-                            )
-                        }
-                    }
-                    Button {
-                        isShowingInfo = true
-                    } label: {
-                        Label("节目介绍", systemImage: "info.circle")
-                    }
-                    .popover(isPresented: $isShowingInfo, arrowEdge: .bottom) {
-                        MacSubscriptionInfo(subscription: podcast)
-                    }
+            // A test podcast is not in the user's list, so it cannot be pinned.
+            if let saved = store.subscriptions.first(where: { $0.id == podcast.id }) {
+                Button {
+                    store.toggleStar(saved)
+                } label: {
+                    Image(systemName: saved.starredAt == nil ? "pin" : "pin.fill")
                 }
-                .padding(.top, 4)
+                .help(saved.starredAt == nil ? "置顶" : "取消置顶")
+                .accessibilityLabel(saved.starredAt == nil ? "置顶" : "取消置顶")
+            }
+            Button {
+                isShowingInfo = true
+            } label: {
+                Image(systemName: "info.circle")
+            }
+            .help("节目介绍")
+            .accessibilityLabel("节目介绍")
+            .popover(isPresented: $isShowingInfo, arrowEdge: .bottom) {
+                MacSubscriptionInfo(subscription: podcast)
             }
         }
+        .buttonStyle(.borderless)
+        .imageScale(MacMetrics.rowSymbolScale)
+        .padding(.horizontal, 12)
         .padding(.vertical, 8)
     }
 

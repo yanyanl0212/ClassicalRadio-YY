@@ -4,6 +4,8 @@ import SwiftUI
 /// Where to go: the library, the user's own lists with how many each holds, and what was heard last.
 struct MacSidebar: View {
     @Binding var page: MacPage
+    /// False in a narrow window: the same places, as icons only.
+    let showsNames: Bool
 
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
@@ -15,22 +17,36 @@ struct MacSidebar: View {
     var body: some View {
         // A click on empty space would otherwise leave no page selected.
         List(selection: Binding<MacPage?>(get: { page }, set: { page = $0 ?? page })) {
-            Section("资料库") {
+            if showsNames {
+                Section("资料库") {
+                    ForEach(MacPage.library, id: \.self, content: row)
+                }
+                Section("我的") {
+                    ForEach(MacPage.mine, id: \.self, content: row)
+                }
+            } else {
                 ForEach(MacPage.library, id: \.self, content: row)
-            }
-            Section("我的") {
+                Divider()
                 ForEach(MacPage.mine, id: \.self, content: row)
             }
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            MacLastListenedCard()
+            MacLastListenedCard(isCompact: !showsNames)
         }
     }
 
+    @ViewBuilder
     private func row(for page: MacPage) -> some View {
-        Label(page.title, systemImage: page.systemImage)
-            .badge(count(of: page))
+        if showsNames {
+            Label(page.title, systemImage: page.systemImage)
+                .badge(count(of: page))
+        } else {
+            Image(systemName: page.systemImage)
+                .frame(maxWidth: .infinity)
+                .help(page.title)
+                .accessibilityLabel(page.title)
+        }
     }
 
     private func count(of page: MacPage) -> Int {

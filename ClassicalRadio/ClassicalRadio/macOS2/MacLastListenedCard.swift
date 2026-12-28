@@ -3,6 +3,9 @@ import SwiftUI
 
 /// The way back to what was heard before: the other kind while something plays, the last thing heard while nothing does.
 struct MacLastListenedCard: View {
+    /// The sidebar shows icons only: the card is its cover, and a click goes on listening.
+    var isCompact = false
+
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
 
@@ -19,7 +22,24 @@ struct MacLastListenedCard: View {
     }
 
     var body: some View {
-        if let target, target.key != putAwayKey {
+        if let target, target.key != putAwayKey, isCompact {
+            Button {
+                player.resume(target)
+            } label: {
+                CoverView(cover: cover(of: target))
+                    .frame(width: 32, height: 32)
+            }
+            .buttonStyle(.plain)
+            .help("\(actionTitle(of: target))：\(title(of: target))")
+            .accessibilityLabel("\(actionTitle(of: target))：\(title(of: target))")
+            .contextMenu {
+                Button("收起") {
+                    putAwayKey = target.key
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 10)
+        } else if let target, target.key != putAwayKey {
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("上次在听")
