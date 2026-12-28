@@ -28,7 +28,7 @@ extension LiveStreamTranscriber {
                 if let localURL = PodcastAudioCache.shared.localFile(for: url) {
                     self.startPodcastRecognition(localURL: localURL, remoteURL: url)
                 } else {
-                    self.updateHealth(.interrupted(downloads.errorMessage ?? "下载已取消"))
+                    self.updateHealth(.interrupted(downloads.errorMessage == nil ? "下载已取消" : "这一集没下载下来，字幕出不来"))
                     downloads.errorMessage = nil
                 }
             }
@@ -96,7 +96,8 @@ extension LiveStreamTranscriber {
             onError: { [weak self] message in
                 Task { @MainActor in
                     guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                    self.updateHealth(.interrupted("读取播客音频失败：\(message)"))
+                    print("[ClassicalRadio][Captions] \(message)")
+                    self.updateHealth(.interrupted("这一集的声音读不出来，字幕出不来"))
                 }
             }
         )

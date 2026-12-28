@@ -38,6 +38,7 @@ struct CaptionStatusView: View {
     private static let settingsAddress = UIApplication.openSettingsURLString
     #else
     private static let settingsAddress = "x-apple.systempreferences:com.apple.preference.security?Privacy_SpeechRecognition"
+    private static let dictationAddress = "x-apple.systempreferences:com.apple.Keyboard-Settings.extension?Dictation"
     #endif
 
     @Environment(\.openURL) private var openURL
@@ -55,7 +56,16 @@ struct CaptionStatusView: View {
 
             if status.canRetry {
                 HStack(spacing: 8) {
-                    if status.needsSettings {
+                    if status.needsDictation {
+                        // The phone has no address for that page. Its message says where it is.
+                        #if os(macOS)
+                        actionButton("去打开") {
+                            if let url = URL(string: Self.dictationAddress) {
+                                openURL(url)
+                            }
+                        }
+                        #endif
+                    } else if status.needsSettings {
                         actionButton("打开系统设置") {
                             if let url = URL(string: Self.settingsAddress) {
                                 openURL(url)

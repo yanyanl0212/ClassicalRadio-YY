@@ -219,6 +219,55 @@ final class CaptionsTests: XCTestCase {
         }
     }
 
+    func testCaptionStatus_Make_When_DictationIsOff_Then_SaysSoAndOffersTheSetting() {
+        let got = CaptionStatus.make(
+            isLoadingTranscript: false,
+            hasTranscript: false,
+            hasCurrentLine: false,
+            health: .interrupted(CaptionFailure.dictationOff.text),
+            needsSettings: false,
+            needsDictation: true,
+            hasPendingCaptions: false
+        )
+        XCTAssertEqual(
+            got,
+            CaptionStatus(text: "字幕需要先打开电脑的听写", canRetry: true, needsDictation: true)
+        )
+    }
+
+    func testCaptionFailure_Init() {
+        let dictation = "Siri and Dictation are disabled"
+        let cases: [(name: String, error: Error, want: CaptionFailure)] = [
+            ("When_SpeechSaysDictationIsOff_Then_DictationOff",
+             NSError(domain: "kLSRErrorDomain", code: 201, userInfo: [NSLocalizedDescriptionKey: dictation]), .dictationOff),
+            ("When_AnotherDomainSaysTheSame_Then_DictationOff",
+             NSError(domain: "kAFAssistantErrorDomain", code: 1, userInfo: [NSLocalizedDescriptionKey: dictation]), .dictationOff),
+            ("When_TheNetworkFails_Then_NoNetwork", URLError(.notConnectedToInternet), .noNetwork),
+            ("When_TheStationStreamIsBad_Then_ItsOwnWords", HLSError.badStatus(404), .stream(.badStatus(404))),
+            ("When_Unknown_Then_Unknown", NSError(domain: "kAFAssistantErrorDomain", code: 1107), .unknown)
+        ]
+        for testCase in cases {
+            let got = CaptionFailure(testCase.error)
+            XCTAssertEqual(got, testCase.want, testCase.name)
+        }
+        XCTAssertEqual(CaptionFailure.unknown.text, "字幕暂时出不来")
+        XCTAssertEqual(CaptionFailure.noNetwork.text, "网络不通，字幕停了")
+    }
+
+    func testLiveStreamTranscriber_LiveDelayForBuffer() {
+        let cases: [(name: String, buffer: Double?, want: Double?)] = [
+            ("When_ThePlayerCannotTell_Then_None", nil, nil),
+            ("When_TheBufferIsTooShortToTrust_Then_None", 0.6, nil),
+            ("When_NotANumber_Then_None", .nan, nil),
+            ("When_Short_Then_AtLeastTwoSeconds", 1.0, 2.0),
+            ("When_Usual_Then_OneSecondMore", 7.5, 8.5),
+            ("When_Long_Then_AtMostTwentyTwo", 40, 22)
+        ]
+        for testCase in cases {
+            XCTAssertEqual(LiveStreamTranscriber.liveDelay(forBuffer: testCase.buffer), testCase.want, testCase.name)
+        }
+    }
+
     func testCaptionSyncFix_DelayChange() {
         XCTAssertEqual(CaptionSyncFix.tooEarly.delayChange, 0.5, "captions that come too early are shown later")
         XCTAssertEqual(CaptionSyncFix.tooLate.delayChange, -0.5, "captions that come too late are shown sooner")

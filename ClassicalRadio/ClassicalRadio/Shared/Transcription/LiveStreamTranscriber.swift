@@ -18,6 +18,7 @@ final class LiveStreamTranscriber: ObservableObject {
     @Published private(set) var healthState: TranscriberHealthState = .idle
     @Published private(set) var statusMessage: String?
     @Published private(set) var needsSpeechSettingsAccess = false
+    @Published var needsDictation = false
     @Published var selectedLanguage: SpeechLanguage = .english
 
     static let defaultLiveDelaySeconds = 10.0
@@ -279,6 +280,7 @@ final class LiveStreamTranscriber: ObservableObject {
 
         isActive = true
         needsSpeechSettingsAccess = false
+        needsDictation = false
         let gen = sessionGeneration
         let currentStatus = SFSpeechRecognizer.authorizationStatus()
 
@@ -338,6 +340,7 @@ final class LiveStreamTranscriber: ObservableObject {
         isActive = false
         isPausedForPlayback = false
         awaitsFirstLiveDelay = false
+        needsDictation = false
         liveStationSessionID = UUID()
         clearLiveDisplayQueue()
         teardownActiveRecognitionPipeline(keepActiveFlag: false)

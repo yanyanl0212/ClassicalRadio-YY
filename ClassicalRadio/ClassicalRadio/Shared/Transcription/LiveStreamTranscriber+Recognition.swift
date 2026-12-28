@@ -104,11 +104,7 @@ extension LiveStreamTranscriber {
                         }
                         self.scheduleRestart(delay: 0.6, generation: gen, action: restartHandler)
                     } else {
-                        self.handleTaskError(
-                            message: error.localizedDescription,
-                            generation: gen,
-                            recoverable: true
-                        )
+                        self.handleTaskError(error, generation: gen, recoverable: true)
                     }
                 }
             }
@@ -173,8 +169,10 @@ extension LiveStreamTranscriber {
         }
     }
 
-    func handleTaskError(message: String, generation gen: UUID, recoverable: Bool) {
+    func handleTaskError(_ error: Error, generation gen: UUID, recoverable: Bool) {
         guard isActive, sessionGeneration == gen else { return }
+        let failure = CaptionFailure(error)
+        print("[ClassicalRadio][Captions] \(error)")
         if currentIsLive {
             commitLiveTrailingSentenceIfNeeded()
         } else {
@@ -182,15 +180,20 @@ extension LiveStreamTranscriber {
         }
         consecutiveErrorCount += 1
 
-        if recoverable && consecutiveErrorCount <= 4 {
+        if failure == .dictationOff {
+            // Trying again changes nothing until the user turns it on.
+            teardownActiveRecognitionPipeline(keepActiveFlag: true)
+            needsDictation = true
+            updateHealth(.interrupted(failure.text))
+        } else if recoverable && consecutiveErrorCount <= 4 {
             let backoff = min(Double(consecutiveErrorCount) * 1.2, 4.0)
-            updateHealth(.stalled("识别中断（\(message)），\(String(format: "%.0f", backoff)) 秒后自动重连…"))
+            updateHealth(.stalled("\(failure.text)，正在重连…"))
             scheduleRestart(delay: backoff, generation: gen) { [weak self] in
                 self?.rotateOrRecoverRecognition()
             }
         } else {
             teardownActiveRecognitionPipeline(keepActiveFlag: true)
-            updateHealth(.interrupted("识别已中断：\(message)，请点击“重试”恢复。"))
+            updateHealth(.interrupted("\(failure.text)，可以点「重试」。"))
         }
     }
 

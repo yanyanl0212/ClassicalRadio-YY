@@ -124,6 +124,7 @@ struct CaptionStatus: Equatable {
     var isListening = false
     var canRetry = false
     var needsSettings = false
+    var needsDictation = false
 
     static func make(
         isLoadingTranscript: Bool,
@@ -131,6 +132,7 @@ struct CaptionStatus: Equatable {
         hasCurrentLine: Bool,
         health: TranscriberHealthState,
         needsSettings: Bool,
+        needsDictation: Bool = false,
         hasPendingCaptions: Bool
     ) -> CaptionStatus? {
         if isLoadingTranscript {
@@ -140,7 +142,8 @@ struct CaptionStatus: Equatable {
             return CaptionStatus(
                 text: health.detailText ?? health.badgeTitle,
                 canRetry: true,
-                needsSettings: needsSettings
+                needsSettings: needsSettings,
+                needsDictation: needsDictation
             )
         }
         if hasCurrentLine {
@@ -161,6 +164,46 @@ struct CaptionStatus: Equatable {
                 return CaptionStatus(text: "字幕马上出来…")
             }
             return CaptionStatus(text: "正在听", isListening: true)
+        }
+    }
+}
+
+/// Why recognition stopped, in the listener's words. What the system said goes to the log, not to the screen.
+enum CaptionFailure: Equatable {
+    /// Recognition needs Siri or Dictation, and both are off.
+    case dictationOff
+    case noNetwork
+    case stream(HLSError)
+    case unknown
+
+    init(_ error: Error) {
+        let nsError = error as NSError
+        if (nsError.domain == "kLSRErrorDomain" && nsError.code == 201)
+            || nsError.localizedDescription.localizedCaseInsensitiveContains("Siri and Dictation are disabled") {
+            self = .dictationOff
+        } else if let hlsError = error as? HLSError {
+            self = .stream(hlsError)
+        } else if nsError.domain == NSURLErrorDomain {
+            self = .noNetwork
+        } else {
+            self = .unknown
+        }
+    }
+
+    var text: String {
+        switch self {
+        case .dictationOff:
+            #if os(iOS)
+            return "字幕需要先打开手机的听写（设置 › 通用 › 键盘 › 启用听写）"
+            #else
+            return "字幕需要先打开电脑的听写"
+            #endif
+        case .noNetwork:
+            return "网络不通，字幕停了"
+        case .stream(let error):
+            return error.errorDescription ?? CaptionFailure.unknown.text
+        case .unknown:
+            return "字幕暂时出不来"
         }
     }
 }

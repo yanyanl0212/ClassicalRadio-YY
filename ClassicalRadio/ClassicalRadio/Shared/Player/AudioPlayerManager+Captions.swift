@@ -181,6 +181,7 @@ extension AudioPlayerManager {
             hasCurrentLine: !displayedCurrentLine.isEmpty,
             health: transcriber.healthState,
             needsSettings: transcriber.needsSpeechSettingsAccess,
+            needsDictation: transcriber.needsDictation,
             hasPendingCaptions: transcriber.livePendingQueueCount > 0
         )
     }

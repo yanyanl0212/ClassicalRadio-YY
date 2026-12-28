@@ -75,10 +75,10 @@ extension LiveStreamTranscriber {
             onData: { [weak audioDecoder] data in
                 audioDecoder?.appendData(data)
             },
-            onError: { [weak self] message in
+            onError: { [weak self] error in
                 Task { @MainActor in
                     guard let self, self.isActive, self.sessionGeneration == gen else { return }
-                    self.handleTaskError(message: message, generation: gen, recoverable: true)
+                    self.handleTaskError(error, generation: gen, recoverable: true)
                 }
             }
         )
@@ -120,7 +120,7 @@ extension LiveStreamTranscriber {
                 Task { @MainActor in
                     guard let self, self.isActive, self.sessionGeneration == gen else { return }
                     self.handleTaskError(
-                        message: error.localizedDescription,
+                        error,
                         generation: gen,
                         recoverable: error as? HLSError != .unsupportedFormat
                     )

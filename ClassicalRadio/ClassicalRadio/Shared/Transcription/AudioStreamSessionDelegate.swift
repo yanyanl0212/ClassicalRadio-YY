@@ -5,12 +5,12 @@ import Foundation
 final class AudioStreamSessionDelegate: NSObject, URLSessionDataDelegate {
     private let onResponse: (URLResponse) -> Bool
     private let onData: (Data) -> Void
-    private let onError: (String) -> Void
+    private let onError: (Error) -> Void
 
     init(
         onResponse: @escaping (URLResponse) -> Bool,
         onData: @escaping (Data) -> Void,
-        onError: @escaping (String) -> Void
+        onError: @escaping (Error) -> Void
     ) {
         self.onResponse = onResponse
         self.onData = onData
@@ -34,6 +34,6 @@ final class AudioStreamSessionDelegate: NSObject, URLSessionDataDelegate {
         guard let error else { return }
         let nsError = error as NSError
         if nsError.code == NSURLErrorCancelled { return }
-        onError("音频字幕流连接失败：\(error.localizedDescription)")
+        onError(error)
     }
 }
