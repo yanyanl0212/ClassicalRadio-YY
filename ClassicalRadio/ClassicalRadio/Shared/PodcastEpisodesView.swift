@@ -16,6 +16,7 @@ struct PodcastEpisodesView: View {
     @ObservedObject private var downloads = PodcastDownloadStore.shared
     @ObservedObject private var covers = PodcastCoverStore.shared
     @State private var pendingDeletion: Subscription?
+    @State private var downloadToDelete: Episode?
     #endif
 
     @State private var episodes: [Episode] = []
@@ -129,6 +130,19 @@ struct PodcastEpisodesView: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("下载")
+        } else {
+            Button {
+                downloadToDelete = episode
+            } label: {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .frame(width: 28, height: 28)
+                    .background(Circle().fill(AppTheme.podcastIconTileActive))
+                    .foregroundStyle(AppTheme.podcastPrimary)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("已下载，轻点删除")
         }
     }
     #endif
@@ -180,12 +194,6 @@ struct PodcastEpisodesView: View {
                                 }
 
                                 #if os(iOS)
-                                if downloads.isDownloaded(episode) {
-                                    Text("已下载")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(AppTheme.podcastPrimary)
-                                }
-
                                 if !isCurrent,
                                    let position = player.resumePosition(subscriptionID: subscription.id, episodeID: episode.id) {
                                     Text("听到 \(AudioPlayerManager.formatTime(position))")
@@ -332,6 +340,23 @@ struct PodcastEpisodesView: View {
         }
         #if os(iOS)
         .showsDownloadErrors()
+        .alert(
+            "删除这一集的下载？",
+            isPresented: Binding(
+                get: { downloadToDelete != nil },
+                set: { if !$0 { downloadToDelete = nil } }
+            ),
+            presenting: downloadToDelete
+        ) { episode in
+            Button("取消", role: .cancel) {}
+            Button("删除", role: .destructive) {
+                downloads.delete(
+                    DownloadedEpisode(subscriptionID: subscription.id, podcastName: subscription.name, episode: episode)
+                )
+            }
+        } message: { _ in
+            Text("收藏和播放进度会保留。")
+        }
         .confirmsDeletion(of: $pendingDeletion) { subscription in
             store.delete(subscription)
             dismiss()
