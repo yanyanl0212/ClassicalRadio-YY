@@ -120,6 +120,21 @@
 		A200001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */; };
 		A100001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */; };
 		A200001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */; };
+		A100001000000000000000C2 /* LookAheadCueBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C2 /* LookAheadCueBuilder.swift */; };
+		A200001000000000000000C2 /* LookAheadCueBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C2 /* LookAheadCueBuilder.swift */; };
+		A100001000000000000000C3 /* CoveredRanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C3 /* CoveredRanges.swift */; };
+		A200001000000000000000C3 /* CoveredRanges.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C3 /* CoveredRanges.swift */; };
+		A100001000000000000000C4 /* LookAheadPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C4 /* LookAheadPlanner.swift */; };
+		A200001000000000000000C4 /* LookAheadPlanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C4 /* LookAheadPlanner.swift */; };
+		A100001000000000000000C5 /* QuietCut.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C5 /* QuietCut.swift */; };
+		A200001000000000000000C5 /* QuietCut.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C5 /* QuietCut.swift */; };
+		A100001000000000000000C6 /* LookAheadTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C6 /* LookAheadTranscript.swift */; };
+		A200001000000000000000C6 /* LookAheadTranscript.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C6 /* LookAheadTranscript.swift */; };
+		A100001000000000000000CE /* TimedWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CE /* TimedWord.swift */; };
+		A200001000000000000000CE /* TimedWord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CE /* TimedWord.swift */; };
+		A200001000000000000000D1 /* LookAheadCueBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */; };
+		A200001000000000000000D2 /* LookAheadPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D2 /* LookAheadPlannerTests.swift */; };
+		A200001000000000000000D3 /* LookAheadTranscriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D3 /* LookAheadTranscriptTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -209,6 +224,15 @@
 		B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LiveCaptions.swift"; sourceTree = "<group>"; };
 		B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Sentences.swift"; sourceTree = "<group>"; };
 		B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+Text.swift"; sourceTree = "<group>"; };
+		B100001000000000000000C2 /* LookAheadCueBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadCueBuilder.swift; sourceTree = "<group>"; };
+		B100001000000000000000C3 /* CoveredRanges.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoveredRanges.swift; sourceTree = "<group>"; };
+		B100001000000000000000C4 /* LookAheadPlanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadPlanner.swift; sourceTree = "<group>"; };
+		B100001000000000000000C5 /* QuietCut.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietCut.swift; sourceTree = "<group>"; };
+		B100001000000000000000C6 /* LookAheadTranscript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadTranscript.swift; sourceTree = "<group>"; };
+		B100001000000000000000CE /* TimedWord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimedWord.swift; sourceTree = "<group>"; };
+		B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadCueBuilderTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000D2 /* LookAheadPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadPlannerTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000D3 /* LookAheadTranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadTranscriptTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -282,6 +306,7 @@
 				B10000100000000000000088 /* Captions.swift */,
 				B10000100000000000000077 /* Music */,
 				B10000100000000000000090 /* Covers */,
+				B100001000000000000000C0 /* LookAhead */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -370,6 +395,9 @@
 				B10000100000000000000089 /* CaptionsTests.swift */,
 				B10000100000000000000096 /* CoverTests.swift */,
 				B10000100000000000000097 /* CoverImageLoaderTests.swift */,
+				B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */,
+				B100001000000000000000D2 /* LookAheadPlannerTests.swift */,
+				B100001000000000000000D3 /* LookAheadTranscriptTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -391,6 +419,19 @@
 				B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */,
 			);
 			path = Transcription;
+			sourceTree = "<group>";
+		};
+		B100001000000000000000C0 /* LookAhead */ = {
+			isa = PBXGroup;
+			children = (
+				B100001000000000000000C2 /* LookAheadCueBuilder.swift */,
+				B100001000000000000000C3 /* CoveredRanges.swift */,
+				B100001000000000000000C4 /* LookAheadPlanner.swift */,
+				B100001000000000000000C5 /* QuietCut.swift */,
+				B100001000000000000000C6 /* LookAheadTranscript.swift */,
+				B100001000000000000000CE /* TimedWord.swift */,
+			);
+			path = LookAhead;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -548,6 +589,12 @@
 				A100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */,
 				A100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */,
 				A100001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */,
+				A100001000000000000000C2 /* LookAheadCueBuilder.swift in Sources */,
+				A100001000000000000000C3 /* CoveredRanges.swift in Sources */,
+				A100001000000000000000C4 /* LookAheadPlanner.swift in Sources */,
+				A100001000000000000000C5 /* QuietCut.swift in Sources */,
+				A100001000000000000000C6 /* LookAheadTranscript.swift in Sources */,
+				A100001000000000000000CE /* TimedWord.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -599,6 +646,15 @@
 				A200001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift in Sources */,
 				A200001000000000000000BA /* LiveStreamTranscriber+Sentences.swift in Sources */,
 				A200001000000000000000BB /* LiveStreamTranscriber+Text.swift in Sources */,
+				A200001000000000000000C2 /* LookAheadCueBuilder.swift in Sources */,
+				A200001000000000000000C3 /* CoveredRanges.swift in Sources */,
+				A200001000000000000000C4 /* LookAheadPlanner.swift in Sources */,
+				A200001000000000000000C5 /* QuietCut.swift in Sources */,
+				A200001000000000000000C6 /* LookAheadTranscript.swift in Sources */,
+				A200001000000000000000CE /* TimedWord.swift in Sources */,
+				A200001000000000000000D1 /* LookAheadCueBuilderTests.swift in Sources */,
+				A200001000000000000000D2 /* LookAheadPlannerTests.swift in Sources */,
+				A200001000000000000000D3 /* LookAheadTranscriptTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
