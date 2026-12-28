@@ -91,6 +91,7 @@ struct MacTrackHistoryList: View {
                 Text(entry.timestamp, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute())
                     .font(.callout.monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .fixedSize()
                 CoverView(cover: Cover(name: entry.stationName, imageURL: entry.artworkURL))
                     .frame(width: 36, height: 36)
                 MacRowText(
@@ -108,19 +109,23 @@ struct MacTrackHistoryList: View {
                 }
             }
         } actions: { isHovered in
-            if isHovered {
-                Button {
-                    openInAppleMusic(entry)
-                } label: {
-                    Image(systemName: "arrow.up.right")
+            HStack(spacing: 8) {
+                if isHovered {
+                    Button {
+                        openInAppleMusic(entry)
+                    } label: {
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .help("在 Apple Music 中打开")
                 }
-                .help("在 Apple Music 中打开")
-            }
-            if isHovered || isSaved {
-                MacHeartButton(isSaved: isSaved, label: isSaved ? "取消收藏曲目" : "收藏曲目") {
-                    favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
+                if isHovered || isSaved {
+                    MacHeartButton(isSaved: isSaved, label: isSaved ? "取消收藏曲目" : "收藏曲目") {
+                        favorites.toggleFavorite(rawTitle: entry.title, stationName: entry.stationName)
+                    }
                 }
             }
+            // Room kept for both, so the station column stays in line whichever show.
+            .frame(width: 52, alignment: .trailing)
         }
         .contextMenu {
             Button(isSaved ? "取消收藏曲目" : "收藏曲目") {
