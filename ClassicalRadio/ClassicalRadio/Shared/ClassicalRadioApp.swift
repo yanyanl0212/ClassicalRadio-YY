@@ -7,15 +7,22 @@ import AppKit
 
 @main
 struct ClassicalRadioApp: App {
-    @StateObject private var store = SubscriptionStore()
+    @StateObject private var store: SubscriptionStore
     @StateObject private var player = AudioPlayerManager.shared
 
-    #if os(macOS) && MAC_UI_2
     init() {
+        let store = SubscriptionStore()
+        _store = StateObject(wrappedValue: store)
+        // The older Mac UI has one caption language for everything, chosen in its own picker.
+        #if os(iOS) || MAC_UI_2
+        // The player goes on with no window open, so it cannot leave this to a view.
+        AudioPlayerManager.shared.subscriptions = store
+        #endif
+        #if os(macOS) && MAC_UI_2
         // A second window in a tab would have its own panel, over the one player.
         NSWindow.allowsAutomaticWindowTabbing = false
+        #endif
     }
-    #endif
 
     var body: some Scene {
         // Two Mac UIs share this app. The MAC_UI_2 build condition picks the one in `macOS2/`.

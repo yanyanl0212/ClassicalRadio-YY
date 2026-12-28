@@ -95,6 +95,8 @@ final class AudioPlayerManager: ObservableObject {
     }
 
     let transcriber = LiveStreamTranscriber()
+    /// Where the caption language of what starts playing is saved. Set by the app.
+    var subscriptions: SubscriptionStore?
 
     var player: AVPlayer?
     var timeObserverToken: Any?
@@ -269,6 +271,9 @@ final class AudioPlayerManager: ObservableObject {
 
         itemStartedByItself = nil
         currentItem = item
+        if let subscriptions {
+            loadCaptionLanguage(for: item, from: subscriptions)
+        }
         if case .episode(let subID, _, let episode) = item {
             pendingResumePosition = resumePosition(subscriptionID: subID, episodeID: episode.id)
         } else {

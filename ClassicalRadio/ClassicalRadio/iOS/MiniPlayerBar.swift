@@ -50,7 +50,6 @@ struct MiniPlayerBar: View {
             }
         }
         .background(AppTheme.miniPlayerBackground)
-        .usesSavedCaptionLanguage()
         .sheet(item: $playerEntry) { entry in
             PlayerView(startsOnCaptions: entry == .captions, onShowFavoriteTracks: onShowFavoriteTracks)
         }

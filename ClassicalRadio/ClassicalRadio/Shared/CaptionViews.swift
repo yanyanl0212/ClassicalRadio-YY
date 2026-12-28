@@ -96,26 +96,6 @@ struct CaptionStatusView: View {
     }
 }
 
-extension View {
-    /// Captions of what starts playing are recognized in the language saved for its station or podcast.
-    func usesSavedCaptionLanguage() -> some View {
-        modifier(SavedCaptionLanguage())
-    }
-}
-
-private struct SavedCaptionLanguage: ViewModifier {
-    @EnvironmentObject private var store: SubscriptionStore
-    @EnvironmentObject private var player: AudioPlayerManager
-
-    func body(content: Content) -> some View {
-        content.onChange(of: player.currentItem) { _, item in
-            if let item {
-                player.loadCaptionLanguage(for: item, from: store)
-            }
-        }
-    }
-}
-
 /// Three dots lit in turn: the app is listening and has not stopped.
 private struct ListeningDots: View {
     var body: some View {

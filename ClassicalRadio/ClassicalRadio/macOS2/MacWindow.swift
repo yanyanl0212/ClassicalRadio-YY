@@ -71,7 +71,6 @@ struct MacWindow: View {
         // Esc is not a key of the menu item: there it would close the panel behind an open popover.
         // With no panel the key is left to the system.
         .onExitCommand(perform: shownPanel == nil ? nil : { panel = nil })
-        .usesSavedCaptionLanguage()
         .macBackup($backupRequest)
         // What the user starts shows itself, unless the panel is open on something that goes on.
         // An episode that follows by itself changes nothing.
