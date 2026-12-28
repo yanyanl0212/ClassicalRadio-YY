@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>第十四轮设计稿</title>
+<style>
+  :root { --slate:#2B3A55; --soft:#F1F4F8; --line:#E2E8F0; --dim:#8A94A6; --blue:#3B82C4; --coral:#E86A5A; --red:#E05A5A; --amber:#B7791F; }
+  * { box-sizing:border-box; }
+  body { font-family:"PingFang SC",system-ui,sans-serif; color:#1c2433; background:#f6f7f9; margin:0; padding:32px 40px 80px; line-height:1.6; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:56px 0 6px; padding-left:12px; border-left:5px solid var(--slate); }
+  h3 { font-size:15px; margin:26px 0 10px; color:var(--slate); }
+  p, li { font-size:14px; }
+  .lead { color:#556; margin:0 0 8px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0; max-width:1080px; }
+  .ask { background:#FFF8E8; border:1px solid #F0D9A0; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; margin:14px 0; }
+  .col { width:250px; }
+  .cap { font-size:13px; font-weight:600; margin:0 0 8px; text-align:center; }
+  .sub { font-size:12px; color:#667; margin:8px 2px 0; }
+  .phone { width:250px; height:520px; border:7px solid #1c2433; border-radius:34px; background:#fff; overflow:hidden; display:flex; flex-direction:column; font-size:11px; line-height:1.45; }
+  .nav { display:flex; align-items:center; justify-content:space-between; padding:10px 12px 6px; font-weight:600; font-size:12px; }
+  .ic { width:22px; height:22px; border-radius:50%; background:var(--soft); color:var(--slate); display:inline-flex; align-items:center; justify-content:center; font-size:11px; flex:none; }
+  .chips { display:flex; gap:5px; padding:6px 12px; align-items:center; flex-wrap:nowrap; }
+  .chip { background:var(--soft); color:var(--slate); border-radius:99px; padding:3px 8px; font-size:10px; white-space:nowrap; }
+  .chip.on { background:var(--slate); color:#fff; }
+  .hr { height:1px; background:var(--line); flex:none; }
+  .grow { flex:1; overflow:hidden; }
+  .hist { padding:5px 12px; display:flex; gap:8px; }
+  .hist .t { color:var(--dim); width:34px; flex:none; font-variant-numeric:tabular-nums; }
+  .card { margin:8px 12px; padding:10px; border-radius:10px; background:#EEF2F7; font-weight:700; font-size:13px; }
+  .gray { color:var(--dim); }
+  .center { text-align:center; padding:0 34px; }
+  .center div { margin:11px 0; color:#b3bac6; font-weight:500; }
+  .center .now { color:#1c2433; font-weight:700; font-size:14px; }
+  .lines { padding:10px 16px; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .lines.mid { justify-content:center; }
+  .lines div { margin:6px 0; color:#aab2bf; font-size:12px; font-weight:500; }
+  .lines .now { color:#1c2433; font-weight:700; font-size:15px; line-height:1.4; }
+  .lines .next { color:#cfd5de; }
+  .lines div[t]::before { content:attr(t); display:block; font-size:9px; font-weight:400; color:#b3bac6; line-height:1.2; }
+  .lines .status { color:var(--dim); font-size:12px; font-weight:500; }
+  .tag { display:inline-block; font-size:10px; padding:1px 6px; border-radius:4px; background:#FDECEC; color:#C0392B; margin-left:4px; }
+  .bar { border-top:1px solid var(--line); background:#FAFBFC; padding:8px 12px; flex:none; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; padding:4px 6px; }
+  .play { width:38px; height:38px; border-radius:50%; background:var(--slate); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .mini { display:flex; align-items:center; gap:9px; }
+  .cover { background:linear-gradient(135deg,#7C93B8,#2B3A55); border-radius:6px; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .cover.pod { background:linear-gradient(135deg,#F2A08F,#C4503F); }
+  .cover.app { background:linear-gradient(135deg,#9FB7D6,#5B7FAE); }
+  .prog { height:3px; background:var(--line); border-radius:2px; margin:6px 0 2px; position:relative; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; width:38%; background:var(--slate); border-radius:2px; }
+  .grab { width:34px; height:4px; border-radius:2px; background:#cfd5de; margin:6px auto 2px; flex:none; }
+  .list { padding:8px 12px; color:#99a; }
+  .list div { padding:7px 0; border-bottom:1px solid var(--line); }
+  .arrow { align-self:center; font-size:12px; color:var(--slate); text-align:center; width:70px; line-height:1.4; }
+  table { border-collapse:collapse; background:#fff; font-size:13px; max-width:1080px; }
+  td, th { border:1px solid var(--line); padding:7px 11px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .lock { width:250px; height:250px; border-radius:26px; background:linear-gradient(160deg,#30405f,#141b2b); color:#fff; padding:16px; font-size:11px; }
+</style>
+</head>
+<body>
+
+<h1>第十四轮设计稿</h1>
+<p class="lead">第十三轮装到手机后你提的 11 条。只是设计，没有改代码。每条写了：现在怎样、我建议怎样。最后是要你定的。</p>
+
+<h2>一、播放页里的小改动</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">① 定时：往上弹，和录音换位置</p>
+    <div class="phone" style="height:330px">
+      <div class="grow"></div>
+      <div style="margin:0 10px 6px auto;width:150px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 4px 14px rgba(0,0,0,.1)"><span class="gray">（里面的内容和文字<br>和现在一样，不改）</span></div>
+      <div class="ctl" style="padding:6px 22px"><span class="gray">曲目列表</span><span class="play" style="width:44px;height:44px">❚❚</span><span style="color:var(--slate);font-weight:700">定时</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>识曲</span><span>录音</span></div>
+    </div>
+    <p class="sub">现在点「定时」，小窗往下弹，被屏幕底边挤住。改成往上弹。<br>电台页「定时」挪到第一行（和播放一组），「录音」挪到第二行（和字幕、识曲一组）。播客页不变。<br>首页右上角、节目页右上角的那两个定时按钮去掉，定时只在播放页里。</p>
+  </div>
+  <div class="col">
+    <p class="cap">② 电台的 LIVE</p>
+    <div class="phone" style="height:330px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="display:flex;justify-content:center;padding:6px 0"><div class="cover" style="width:110px;height:110px;border-radius:12px;font-size:13px;font-weight:700;text-align:center;line-height:1.2">BBC<br>Radio 3</div></div>
+      <div style="padding:8px 18px"><b style="font-size:14px">BBC Radio 3</b> <span class="tag">● LIVE</span><br><span class="gray">Mozart – Clarinet Concerto</span></div>
+      <div class="grow"></div>
+      <div class="bar"><div class="mini"><div class="cover" style="width:30px;height:30px"></div><div style="flex:1"><b>BBC Radio 3</b> <span class="tag">● LIVE</span><br><span class="gray">Mozart – Clarinet Concerto</span></div><span class="play" style="width:26px;height:26px;font-size:10px">❚❚</span></div></div>
+    </div>
+    <p class="sub">红色小 LIVE 回到电台名字旁边，小条和播放页都一样。<b>暂停时变成灰色的「已暂停」</b>，没有红点。「正在直播 · 」这几个字去掉。没有曲名时第二行写「暂时没有曲目信息」。</p>
+  </div>
+  <div class="col">
+    <p class="cap">③「⋯」浮在字幕右上角</p>
+    <div class="phone" style="height:330px">
+      <div class="nav" style="justify-content:flex-start;gap:8px"><span class="ic">‹</span><div class="cover" style="width:28px;height:28px"></div><div style="font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>BBC Radio 3</b> <span class="tag">● LIVE</span><br><span class="gray">Mozart – Clarinet Concerto, K. 622</span></div></div>
+      <div class="hr"></div>
+      <div class="grow" style="position:relative"><span class="ic" style="position:absolute;right:10px;top:8px;width:28px;height:28px;box-shadow:0 2px 8px rgba(0,0,0,.15);background:#fff">⋯</span><div class="lines">
+        <div t="14:02">Played by Martin Fröst.</div>
+        <div t="14:03">You're listening to Radio 3.</div>
+        <div class="now" t="14:03">Coming up next, a symphony by Haydn.</div>
+        <div style="height:14px"></div>
+      </div></div>
+    </div>
+    <p class="sub">现在「⋯」在标题那一行的右边，看着像名字太长被省略了。挪到字幕区的右上角，带白底和阴影，翻字幕时它不动。</p>
+  </div>
+  <div class="col">
+    <p class="cap">④「对不上」那一行</p>
+    <div class="phone" style="height:330px">
+      <div style="margin:10px;border:1px solid var(--line);border-radius:10px;padding:10px;font-size:11px;box-shadow:0 4px 14px rgba(0,0,0,.08)">
+        <div style="padding:2px 0 9px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between"><span>字幕语言</span><span class="gray">英语 (UK) ›</span></div>
+        <div style="padding:9px 0;border-bottom:1px solid var(--line)">复制全部字幕</div>
+        <div style="padding:9px 0 6px">字幕调整<span class="gray">（当前延后 <b style="color:#1c2433">2.5</b> 秒）</span></div>
+        <div style="display:flex;gap:6px"><span class="chip" style="flex:1;text-align:center;padding:6px 2px">字幕太早</span><span class="chip" style="flex:1;text-align:center;padding:6px 2px">字幕太迟</span><span class="chip" style="flex:1;text-align:center;padding:6px 2px">自动</span></div>
+      </div>
+      <div class="grow"></div>
+    </div>
+    <p class="sub">标题改成「字幕调整（当前延后 X 秒）」，按钮是「字幕太早」「字幕太迟」「自动」。每点一下，括号里的数就变，变的时候闪一下。原来那句「已把字幕调晚半秒」去掉。<br>数字永远是「延后」：字幕只能比识别出来时晚 0 到 25 秒出现，没法提前。</p>
+  </div>
+</div>
+
+<h2>二、「上次在听」那一条</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">现在</p>
+    <div class="phone" style="height:200px">
+      <div class="grow"></div>
+      <div style="background:var(--slate);color:#fff;padding:5px 8px 5px 14px;display:flex;align-items:center;gap:8px;font-size:10px"><span style="flex:1">上次在听 <b>France Musique</b></span><b>回到直播</b><span style="opacity:.7">✕</span></div>
+      <div class="bar"><div class="mini"><div class="cover pod" style="width:30px;height:30px"></div><div style="flex:1"><b>Late Beethoven, part 2</b><br><span class="gray">Composer of the Week</span></div><span class="play" style="width:26px;height:26px;font-size:10px">❚❚</span></div></div>
+    </div>
+    <p class="sub">深色的一条，和下面的小条不是一个风格；「回到直播」和 ✕ 挨得太近；收起后变成左边一个竖条，又是第三种样子。</p>
+  </div>
+  <div class="col">
+    <p class="cap">定下来的：展开时</p>
+    <div class="phone" style="height:200px">
+      <div class="grow"></div>
+      <div class="bar" style="padding:6px 4px 6px 12px;background:#fff"><div class="mini" style="gap:6px"><div class="cover" style="width:24px;height:24px;font-size:5px;font-weight:700;text-align:center;line-height:1.1;background:#3B6E8F">France<br>Musique</div><div style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="gray">上次在听</span> <b>France Musique</b></div><span class="chip" style="padding:4px 10px">回到直播</span><span class="gray" style="width:26px;text-align:center;font-size:14px;margin-left:8px">‹</span></div></div>
+      <div class="bar"><div class="mini"><div class="cover pod" style="width:30px;height:30px"></div><div style="flex:1"><b>Late Beethoven, part 2</b><br><span class="gray">Composer of the Week</span></div><span class="play" style="width:26px;height:26px;font-size:10px">❚❚</span></div></div>
+    </div>
+    <p class="sub">浅色，和小条一个风格。最右边是向左的小箭头（代替 ✕），它和「回到直播」之间空开一段。「回到直播」是个带底色的按钮，箭头只是个图标，两个长得不一样，不会点错。</p>
+  </div>
+  <div class="col">
+    <p class="cap">定下来的：点箭头收起后</p>
+    <div class="phone" style="height:200px">
+      <div class="grow" style="position:relative"><span style="position:absolute;left:0;bottom:8px;width:18px;height:40px;border-radius:0 10px 10px 0;background:#fff;border:1px solid var(--line);border-left:none;box-shadow:0 2px 6px rgba(0,0,0,.14);display:flex;align-items:center;justify-content:center;color:var(--slate);font-size:13px">›</span></div>
+      <div class="bar"><div class="mini"><div class="cover pod" style="width:30px;height:30px"></div><div style="flex:1"><b>Late Beethoven, part 2</b><br><span class="gray">Composer of the Week</span></div><span class="play" style="width:26px;height:26px;font-size:10px">❚❚</span></div></div>
+    </div>
+    <p class="sub">收到屏幕左边，就是现在那个向右的小竖条，点它再展开。小条里不加任何图标。</p>
+  </div>
+</div>
+
+<h2>三、电台和节目的星星改成「置顶」</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">现在</p>
+    <div class="phone" style="height:170px"><div class="grow" style="padding:8px 12px">
+      <div class="mini" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="cover" style="width:30px;height:30px"></div><div style="flex:1"><b>BBC Radio 3</b></div><span style="color:#E0A82E;font-size:15px">★</span><span class="ic">ⓘ</span></div>
+      <div class="mini" style="padding:6px 0"><div class="cover" style="width:30px;height:30px;background:#3B6E8F"></div><div style="flex:1"><b>France Musique</b></div><span class="gray" style="font-size:15px">☆</span><span class="ic">ⓘ</span></div>
+    </div></div>
+    <p class="sub">星星其实只做一件事：把这个台排到最前面。但曲目和单集的「收藏」是红心，两个容易混。</p>
+  </div>
+  <div class="col">
+    <p class="cap">建议</p>
+    <div class="phone" style="height:170px"><div class="grow" style="padding:8px 12px">
+      <div class="mini" style="padding:6px 0;border-bottom:1px solid var(--line)"><div class="cover" style="width:30px;height:30px"></div><div style="flex:1"><b>BBC Radio 3</b> <span class="gray" style="font-size:9px">已置顶</span></div><span style="color:var(--slate);font-size:13px">⤒</span><span class="ic">ⓘ</span></div>
+      <div class="mini" style="padding:6px 0"><div class="cover" style="width:30px;height:30px;background:#3B6E8F"></div><div style="flex:1"><b>France Musique</b></div><span class="gray" style="font-size:13px">⤒</span><span class="ic">ⓘ</span></div>
+    </div></div>
+    <p class="sub">图标换成「置顶」（真做时用系统的图钉图标），颜色用 App 的蓝灰色，不用黄色。功能和现在完全一样：点一下排到最前，再点一下取消。「我的」页里相应的文字也改叫置顶。</p>
+  </div>
+</div>
+
+<h2>四、动画：用系统原生的，不自己做</h2>
+<div class="note">
+  <b>定了：</b>播放页继续用系统自带的弹出页，不自己写跟手的那一层。原则是简单、和系统保持一致。<br>
+  <b>系统原生的手感是这样：</b>往下拉收起时跟手；从小条往上提时不跟手，划完才弹出来。这个改不了，接受。<br>
+  <b>我会顺手查的：</b>电台 / 播客 / 我的 三页左右滑，系统原生是跟手的，但我们在上面多加了一段自己的动画，可能就是它让滑动发涩。我去掉它试试，只用系统自带的。其他地方自己加的动画也照这个原则过一遍，能用系统默认的就用默认的。
+</div>
+
+<h2>五、两个不是界面的问题</h2>
+<div class="note">
+  <ul>
+    <li><b>测试电台、测试播客没了：</b>是我这次装的时候漏了一个开关，不是代码改坏了。已经重新装了一遍，现在应该回来了。</li>
+    <li><b>播客的字幕为什么还是一句一句出：</b>不带字幕的播客，这一轮按我们说好的只统一了样子，还是「放到哪认到哪」。「提前认后面 10 分钟」是说好的下一步，还没做。自带字幕的播客应该一打开就是整篇；如果你听的那个节目自带字幕却还是一句一句出，告诉我是哪个节目，那就是毛病。</li>
+  </ul>
+</div>
+
+<h2>六、播放页中间空着的地方</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">电台 · 现在</p>
+    <div class="phone" style="height:500px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="display:flex;justify-content:center;padding:6px 0"><div class="cover" style="width:130px;height:130px;border-radius:12px;font-size:26px">♪</div></div>
+      <div style="padding:8px 18px"><b style="font-size:14px">Radio Swiss Classic</b> ⓘ<br><span class="gray">♪ Rondo für Violine und Orchester B-Dur… ›</span> ♡</div>
+      <div class="grow"></div>
+      <div class="ctl" style="padding:6px 22px"><span class="gray">曲目列表</span><span class="play" style="width:44px;height:44px">❚❚</span><span class="gray">录音</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>识曲</span><span>定时</span></div>
+    </div>
+    <p class="sub">曲名被截断，要点一下才展开。下面一大片是空的。</p>
+  </div>
+  <div class="col">
+    <p class="cap">电台 · 认出了曲子</p>
+    <div class="phone" style="height:500px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="position:relative;height:170px;flex:none">
+        <div style="position:absolute;left:50%;top:6px;margin-left:-78px;width:156px;height:156px;border-radius:50%;background:radial-gradient(circle,#222 0 61%,#111 61% 64%,#2a2a2a 64% 67%,#111 67% 72%,#2a2a2a 72% 75%,#111 75% 82%,#2a2a2a 82% 85%,#111 85% 100%);box-shadow:0 4px 14px rgba(0,0,0,.25)"></div>
+        <div class="cover" style="position:absolute;left:50%;top:36px;margin-left:-48px;width:96px;height:96px;border-radius:50%;font-size:22px">♪</div>
+        <div style="position:absolute;left:50%;top:79px;margin-left:-5px;width:10px;height:10px;border-radius:50%;background:#fff"></div>
+        <div class="cover" style="position:absolute;left:18px;top:2px;width:44px;height:44px;border-radius:9px;background:#3B6E8F;font-size:7px;font-weight:700;text-align:center;line-height:1.15;box-shadow:0 2px 8px rgba(0,0,0,.2)">Radio<br>Swiss<br>Classic</div>
+        <div class="gray" style="position:absolute;right:14px;top:64px;font-size:16px">↻</div>
+      </div>
+      <div style="padding:6px 18px 4px"><b style="font-size:14px">Radio Swiss Classic</b> <span class="tag">● LIVE</span> ⓘ</div>
+      <div style="margin:4px 12px;padding:10px 12px;border-radius:10px;background:#EEF2F7">
+        <div style="display:flex;gap:8px"><div style="flex:1"><b style="font-size:12px;line-height:1.35">Rondo für Violine und Orchester B-Dur KV 269</b><br><span class="gray">Wolfgang Amadeus Mozart</span></div><span style="font-size:14px">♡</span></div>
+        <div style="display:flex;gap:10px;margin-top:8px;color:var(--blue)"><span>在 Apple Music 打开 ›</span><span class="gray">ⓘ</span><span style="flex:1"></span><span class="gray">复制曲名</span></div>
+      </div>
+      <div style="margin:-2px 12px 0 60px;position:relative;background:#fff;color:#1c2433;border-radius:8px;padding:7px 9px;font-size:10px;line-height:1.4;box-shadow:0 3px 14px rgba(0,0,0,.22)"><span style="position:absolute;left:64px;top:-5px;width:10px;height:10px;background:#fff;transform:rotate(45deg)"></span>封面与链接取自 Apple Music 中的同名曲目，可能与电台播放的版本不同。</div>
+      <div class="grow"></div>
+      <div class="ctl" style="padding:6px 22px"><span class="gray">曲目列表</span><span class="play" style="width:44px;height:44px">❚❚</span><span class="gray">定时</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>识曲</span><span>录音</span></div>
+    </div>
+    <p class="sub">按你画的：专辑封面放在一张黑胶唱片中间，播放时慢慢转，暂停就停。电台的色块缩成小方块，放在左上角。卡片里只有完整曲名、作曲家、「在 Apple Music 打开」和复制。点小 ⓘ，冒出一个带小尖角的气泡，写着那句说明；点一下别处它就消失，没有关闭按钮。这是系统自带的样式：浅色模式下是白底，深色模式下自动变成深底。</p>
+  </div>
+  <div class="col">
+    <p class="cap">电台 · 没认出曲子</p>
+    <div class="phone" style="height:500px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="display:flex;justify-content:center;padding:6px 0"><div class="cover" style="width:150px;height:150px;border-radius:14px;background:#3B6E8F;font-size:17px;font-weight:700;text-align:center;line-height:1.2">Radio<br>Swiss<br>Classic</div></div>
+      <div style="padding:8px 18px 4px"><b style="font-size:14px">Radio Swiss Classic</b> <span class="tag">● LIVE</span> ⓘ</div>
+      <div style="margin:4px 12px;padding:10px 12px;border-radius:10px;background:#EEF2F7">
+        <div style="display:flex;gap:8px"><div style="flex:1"><b style="font-size:12px;line-height:1.35">Symphony No. 94 in G major "Surprise"</b><br><span class="gray">Joseph Haydn</span></div><span style="font-size:14px">♡</span></div>
+        <div style="display:flex;gap:12px;margin-top:8px;color:var(--blue)"><span>在 Apple Music 找找 ›</span><span class="gray">复制曲名</span></div>
+      </div>
+      <div class="grow"></div>
+      <div class="ctl" style="padding:6px 22px"><span class="gray">曲目列表</span><span class="play" style="width:44px;height:44px">❚❚</span><span class="gray">定时</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>识曲</span><span>录音</span></div>
+    </div>
+    <p class="sub">没有专辑封面时没有唱片，还是电台的大色块，不转。有曲名就照样显示卡片；电台连曲名都没给时，卡片不出现，只写一行「暂时没有曲目信息」。</p>
+  </div>
+  <div class="col">
+    <p class="cap">播客 · 现在</p>
+    <div class="phone" style="height:500px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="display:flex;justify-content:center;padding:6px 0"><div class="cover pod" style="width:130px;height:130px;border-radius:12px;font-size:26px">◉</div></div>
+      <div style="padding:8px 18px"><b style="font-size:14px">Late Beethoven, part 2 ⌄</b> ♡<br><span class="gray">Composer of the Week</span></div>
+      <div style="padding:0 18px"><div class="prog"><i></i></div><div class="gray" style="display:flex;justify-content:space-between"><span>12:40</span><span>33:05</span></div></div>
+      <div class="grow"></div>
+      <div class="ctl" style="padding:6px 16px"><span class="gray">列表</span><span>↺15</span><span class="play" style="width:44px;height:44px">❚❚</span><span>15↻</span><span class="gray">下一集</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>1.0x</span><span>定时</span></div>
+    </div>
+    <p class="sub">介绍要点标题旁的小箭头才出来。进度条跟着标题在上面，离播放键很远。</p>
+  </div>
+  <div class="col">
+    <p class="cap">播客 · 建议</p>
+    <div class="phone" style="height:500px">
+      <div class="nav"><span class="ic">⌄</span><span></span><span class="chip">投送</span></div>
+      <div style="display:flex;justify-content:center;padding:6px 0"><div class="cover pod" style="width:130px;height:130px;border-radius:12px;font-size:26px">◉</div></div>
+      <div style="padding:8px 18px 4px"><div style="display:flex"><b style="font-size:14px;flex:1">Late Beethoven, part 2</b><span style="font-size:14px">♡</span></div><span class="gray">Composer of the Week · 12月25日</span></div>
+      <div style="margin:4px 12px;padding:10px 12px;border-radius:10px;background:#EEF2F7">Donald Macleod explores the final years of Beethoven's life, when deafness had closed in and the late quartets took shape… <span style="color:var(--blue)">展开</span></div>
+      <div class="grow"></div>
+      <div style="padding:0 18px"><div class="prog"><i></i></div><div class="gray" style="display:flex;justify-content:space-between"><span>12:40</span><span>33:05</span></div></div>
+      <div class="ctl" style="padding:6px 16px"><span class="gray">列表</span><span>↺15</span><span class="play" style="width:44px;height:44px">❚❚</span><span>15↻</span><span class="gray">下一集</span></div>
+      <div class="ctl gray" style="padding:10px 26px 16px"><span>字幕</span><span>1.0x</span><span>定时</span></div>
+    </div>
+    <p class="sub">介绍直接露出三四行，点「展开」看全文（里面能复制）。进度条挪到播放键正上方，和快退快进是一组。</p>
+  </div>
+</div>
+<div class="note">
+  <b>唱片的三点说明：</b>
+  <ul>
+    <li><b>只在播放页是圆的、会转。</b>小条、列表、锁屏上还是方的静止的封面。</li>
+    <li><b>手机开了「减弱动态效果」的人，唱片不转。</b>这是系统的设置，照它的来。</li>
+    <li><b>上架前要查一条：</b>苹果对专辑封面有使用规定，我印象里不允许裁剪或改动封面，圆形加旋转可能算。这一条我没查原文，现在自己用没问题，上架前要确认；不行的话退回方形。</li>
+  </ul>
+  <b>和字幕怎么共处：</b>中间这块地方同一时间只放一样东西。没开字幕时放上面画的卡片；开了字幕就让给字幕那一块，曲目和介绍缩回成一行（点一下可以看）。这样不管哪种情况，封面和按钮的位置都不动。
+</div>
+
+<div class="note ask">
+  <b>到现在为止说过的，都在上面了。</b>一共 15 条：
+  <ol>
+    <li>定时小窗往上弹，里面文字不改</li>
+    <li>首页、节目页右上角的定时去掉，只留播放页里的</li>
+    <li>电台页「定时」和「录音」换位置</li>
+    <li>红色 LIVE 回到名字旁边；暂停时变灰色「已暂停」</li>
+    <li>「⋯」浮在字幕右上角</li>
+    <li>「字幕调整（当前延后 X 秒）」，按钮「字幕太早 / 字幕太迟 / 自动」</li>
+    <li>「上次在听」：浅色条，右边的箭头收起，收成原来的小竖条</li>
+    <li>星星改成置顶</li>
+    <li>动画用系统原生的；去掉我们自己加在左右滑上的那段动画</li>
+    <li>电台播放页：曲目卡片直接摊开，只留曲名、作曲家、打开、复制</li>
+    <li>认出曲子时是转动的唱片，电台小方块在左上角；没认出是大色块</li>
+    <li>卡片里的小 ⓘ，点了冒出带尖角的小气泡</li>
+    <li>播客播放页：介绍直接露出三四行</li>
+    <li>播客进度条挪到播放键上方</li>
+    <li>开字幕时，中间让给字幕，卡片和介绍缩回一行</li>
+  </ol>
+  <b>另外一件不是界面的：</b>不带字幕的播客「提前认后面 10 分钟」。做之前先在你手机上量耗时。<br><br>
+  <b>你说「开始做」我才动代码。</b>
+</div>
+</body></html>

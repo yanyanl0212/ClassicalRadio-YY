@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Mac 第二轮设计稿</title>
+<style>
+:root{--slate:#2B3A55;--soft:#F1F4F8;--line:#E2E8F0;--dim:#8A94A6;--blue:#3B82C4;--coral:#E86A5A;--amber:#B7791F;--red:#E05A5A}
+*{box-sizing:border-box}
+body{font-family:"PingFang SC",system-ui,sans-serif;color:#1c2433;background:#f6f7f9;margin:0;padding:32px 40px 80px;line-height:1.6}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:20px;margin:48px 0 6px;padding-left:12px;border-left:5px solid var(--slate)}
+p,li{font-size:14px}.lead{color:#556;margin:0 0 8px}
+.note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0;max-width:1000px}
+.ask{background:#FFF8E8;border:1px solid #F0D9A0}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
+.cap{font-size:13px;font-weight:600;margin:0 0 6px}.sub{font-size:12px;color:#667;margin:8px 2px 0;max-width:480px}
+.win{border:1px solid #c9d1dc;border-radius:10px;background:#fff;overflow:hidden;font-size:11px;box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.gray{color:var(--dim)}.cv{width:26px;height:26px;border-radius:5px;background:linear-gradient(135deg,#7C93B8,#2B3A55);flex:none}
+.cv.p{background:linear-gradient(135deg,#F2A08F,#C4503F)}
+.btn{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:7px;padding:4px 9px;font-size:10.5px;color:var(--slate)}
+.btn.on{background:var(--blue);color:#fff}
+.bar{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:9px 12px;background:#FAFBFC}
+.play{width:30px;height:30px;border-radius:50%;background:var(--slate);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px}
+.tr{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line)}
+.tr .t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr .src{width:120px;color:#667}.tr .tm{width:78px;color:var(--dim);font-variant-numeric:tabular-nums}.tr .act{width:60px;text-align:right;color:var(--dim)}
+.hd{color:var(--dim);font-size:10px;padding-top:5px;padding-bottom:5px;background:#FAFBFC}
+table{border-collapse:collapse;background:#fff;font-size:13px;max-width:1000px}
+td,th{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}th{background:var(--soft)}
+.hl{outline:2px solid var(--red);outline-offset:2px;border-radius:8px}
+</style></head><body>
+<h1>Mac 第二轮设计稿</h1>
+<p class="lead">你在 Mac 新界面上试用后提的几条，加上我从截图里看到的。只是设计，没有改代码。你点头了再做。</p>
+
+<h2>一、点一个电台，右边自己打开；去掉右下角那个按钮</h2>
+<div class="row">
+<div><p class="cap">现在</p>
+<div class="win" style="width:440px"><div style="display:flex;height:120px"><div style="width:90px;background:var(--soft);padding:8px" class="gray">电台<br>播客</div><div style="flex:1;padding:8px"><div class="tr" style="padding:6px 0"><div class="cv"></div><b style="color:var(--blue)">Radio Swiss Classic</b></div><span class="gray">点了电台，右边什么都不出来</span></div></div>
+<div class="bar"><div class="cv"></div><div style="flex:1"><b>Radio Swiss Classic</b><br><span class="gray">Lacrimosa…</span></div><div class="play">❚❚</div><div style="flex:1"></div><span class="btn">字幕</span><span class="btn">曲目列表</span><span class="btn hl">▯</span></div></div>
+<p class="sub">红框里那个只有图标的按钮，才是打开「正在播放」的，看不出来是干什么的。</p></div>
+<div><p class="cap">建议</p>
+<div class="win" style="width:440px"><div style="display:flex;height:120px"><div style="width:90px;background:var(--soft);padding:8px" class="gray">电台<br>播客</div><div style="flex:1;padding:8px"><div class="tr" style="padding:6px 0"><div class="cv"></div><b style="color:var(--blue)">Radio Swiss Classic</b></div></div><div style="width:130px;border-left:1px solid var(--line);padding:8px;text-align:center"><b>正在播放</b> <span class="gray" style="float:right">✕</span><div style="width:54px;height:54px;border-radius:50%;background:#1c2433;margin:10px auto 6px"></div><span class="gray">Lacrimosa…</span></div></div>
+<div class="bar"><div class="hl" style="display:flex;gap:10px;align-items:center;flex:1"><div class="cv"></div><div><b>Radio Swiss Classic</b><br><span class="gray">Lacrimosa…</span></div></div><div class="play">❚❚</div><div style="flex:1"></div><span class="btn">字幕</span><span class="btn">曲目列表</span></div></div>
+<p class="sub">点电台或点一集，右边的「正在播放」自己打开。关掉以后想再看，点左下角的封面和名字（红框）。右下角只剩两个带字的按钮。</p></div>
+</div>
+<div class="note"><ul>
+<li><b>右边已经开着字幕或曲目列表时，不换。</b>不抢你正在看的东西。</li>
+<li><b>一集播完自动接下一集时，不弹。</b>只有你自己点了才弹。</li>
+<li>你用叉关掉之后，下次再点别的电台，它还会打开。</li>
+</ul></div>
+
+<h2>二、「我的」里四页，用同一种行</h2>
+<div class="row"><div><p class="cap">建议：收藏曲目、收藏单集、听过的曲目、听过的播客都长这样</p>
+<div class="win" style="width:760px">
+<div class="tr hd"><div style="width:26px"></div><div class="t">名字</div><div class="src">来源</div><div class="tm">时间</div><div class="act"></div></div>
+<div class="tr"><div class="cv"></div><div class="t"><b>Lacrimosa aus dem Requiem d-moll KV 626</b><br><span class="gray">Wolfgang Amadeus Mozart</span></div><div class="src">Radio Swiss Classic</div><div class="tm">19:00</div><div class="act"></div></div>
+<div class="tr" style="background:#F6F8FB"><div class="cv"></div><div class="t"><b>Violin Concerto No.1 In D, Op.6 - Rondo</b><br><span class="gray">Chloe Chua, Singapore Symphony Orchestra</span></div><div class="src">Symphony 924</div><div class="tm">18:21</div><div class="act">↗ ♡</div></div>
+<div class="tr"><div class="cv p"></div><div class="t"><b>How to enjoy winter</b><br><span class="gray">听到 5:58</span></div><div class="src">6 Minute English</div><div class="tm">12月28日</div><div class="act"></div></div>
+</div>
+<p class="sub" style="max-width:760px">来源单独一列：曲目写电台，单集写播客。时间单独一列。名字下面那行只写它自己的事：曲目写演奏者，单集写听到哪。四页列宽一样。窗口窄了先缩名字。鼠标移上去才出现的按钮（第二行右边）预留了位置，出现时别的东西不挪动。</p></div></div>
+<div class="note">现在的毛病：「听过的曲目」电台是一列，「收藏曲目」电台挤在第二行，播客两页又是另一种。另外时间被截成「19:0」，鼠标指着的那行封面会歪，这两个是 bug，一起修。</div>
+
+<h2>三、几处小的</h2>
+<table>
+<tr><th style="width:190px">哪里</th><th>现在</th><th>建议</th></tr>
+<tr><td>「上次在听」卡片</td><td>没有办法收起</td><td>右上角加一个小叉。收起后，等「上次在听」换了内容再出现</td></tr>
+<tr><td>播客页右上角的圆箭头</td><td>没有字，不知道干什么的。它是「看看有没有新的单集」</td><td>每次点进播客本来就会取最新的，就去掉它，只在菜单栏留「刷新 ⌘R」。如果查下来确实会出现旧列表，就留着，改成带「刷新」两个字的按钮</td></tr>
+<tr><td>字幕认不了时</td><td>显示英文原话「Siri and Dictation are disabled」，还不停重试</td><td>一句大白话：「字幕需要先打开电脑的听写」，下面一个按钮「去打开」，直接到系统设置那一页。不重试。其他系统报错也不再原样显示</td></tr>
+<tr><td>字幕往回翻着看时</td><td>5 秒后自己跳回当前这句</td><td>鼠标还在字幕上就不跳。移开 5 秒后才回，或点「回到现在这句」。手机不变</td></tr>
+<tr><td>字幕自己乱动</td><td>原因还没查清</td><td>先查。怀疑是后面的字幕一句句认出来加进列表时，把你正看的地方挤动了。查清后告诉你改法</td></tr>
+<tr><td>听过的曲目</td><td>删不掉</td><td>右键「删除」；页面上一个「清空」，点了先问。手机上是左滑删除和「清空」</td></tr>
+<tr><td>听过的播客</td><td>Mac 上没有清空</td><td>加「清空」，点了先问</td></tr>
+<tr><td>备份和恢复</td><td>Mac 新界面没有</td><td>放在菜单栏「文件」里：「备份…」「恢复…」。恢复前先问</td></tr>
+</table>
+
+<h2>四、不是界面的（之前你同意修的）</h2>
+<div class="note"><ul>
+<li><b>电台字幕一开始比声音快。</b>你没手动调过的台，开字幕时自动对一次。手动调过的不动。手机也受益。</li>
+<li><b>Mac 上收藏曲目后，马上去 Apple Music 找</b>，不用等打开「收藏曲目」页。</li>
+<li><b>Mac 记住每个台的字幕语言。</b></li>
+<li><b>又一条不是曲子的漏过来了：</b>「MAIN / ENGLISH NEWS HEADLINES」是新闻提要。演奏者那一栏里出现 NEWS 或 HEADLINES 的不算曲子。</li>
+</ul></div>
+
+<div class="note ask"><b>要你定的：</b>
+<ol>
+<li>第一节：点了自动弹出、去掉右下角按钮、点左下角封面开关，行不行。</li>
+<li>第二节：四页统一成这种行，行不行。</li>
+<li>第三节的表，有没有不同意的。</li>
+<li>第四节这四条不改界面，是不是可以和界面一起做。</li>
+</ol>
+<b>你说「开始做」我才动代码。</b></div>
+</body></html>

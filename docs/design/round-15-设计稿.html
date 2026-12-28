@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>第十五轮设计稿</title>
+<style>
+  :root { --slate:#2B3A55; --soft:#F1F4F8; --line:#E2E8F0; --dim:#8A94A6; --blue:#3B82C4; --coral:#E86A5A; --red:#E05A5A; --amber:#B7791F; }
+  * { box-sizing:border-box; }
+  body { font-family:"PingFang SC",system-ui,sans-serif; color:#1c2433; background:#f6f7f9; margin:0; padding:32px 40px 80px; line-height:1.6; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:56px 0 6px; padding-left:12px; border-left:5px solid var(--slate); }
+  h3 { font-size:15px; margin:26px 0 10px; color:var(--slate); }
+  p, li { font-size:14px; }
+  .lead { color:#556; margin:0 0 8px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0; max-width:1080px; }
+  .ask { background:#FFF8E8; border:1px solid #F0D9A0; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; margin:14px 0; }
+  .col { width:250px; }
+  .cap { font-size:13px; font-weight:600; margin:0 0 8px; text-align:center; }
+  .sub { font-size:12px; color:#667; margin:8px 2px 0; }
+  .phone { width:250px; height:520px; border:7px solid #1c2433; border-radius:34px; background:#fff; overflow:hidden; display:flex; flex-direction:column; font-size:11px; line-height:1.45; }
+  .nav { display:flex; align-items:center; justify-content:space-between; padding:10px 12px 6px; font-weight:600; font-size:12px; }
+  .ic { width:22px; height:22px; border-radius:50%; background:var(--soft); color:var(--slate); display:inline-flex; align-items:center; justify-content:center; font-size:11px; flex:none; }
+  .chips { display:flex; gap:5px; padding:6px 12px; align-items:center; flex-wrap:nowrap; }
+  .chip { background:var(--soft); color:var(--slate); border-radius:99px; padding:3px 8px; font-size:10px; white-space:nowrap; }
+  .chip.on { background:var(--slate); color:#fff; }
+  .hr { height:1px; background:var(--line); flex:none; }
+  .grow { flex:1; overflow:hidden; }
+  .hist { padding:5px 12px; display:flex; gap:8px; }
+  .hist .t { color:var(--dim); width:34px; flex:none; font-variant-numeric:tabular-nums; }
+  .card { margin:8px 12px; padding:10px; border-radius:10px; background:#EEF2F7; font-weight:700; font-size:13px; }
+  .gray { color:var(--dim); }
+  .center { text-align:center; padding:0 34px; }
+  .center div { margin:11px 0; color:#b3bac6; font-weight:500; }
+  .center .now { color:#1c2433; font-weight:700; font-size:14px; }
+  .lines { padding:10px 16px; display:flex; flex-direction:column; justify-content:flex-end; height:100%; }
+  .lines.mid { justify-content:center; }
+  .lines div { margin:6px 0; color:#aab2bf; font-size:12px; font-weight:500; }
+  .lines .now { color:#1c2433; font-weight:700; font-size:15px; line-height:1.4; }
+  .lines .next { color:#cfd5de; }
+  .lines div[t]::before { content:attr(t); display:block; font-size:9px; font-weight:400; color:#b3bac6; line-height:1.2; }
+  .lines .status { color:var(--dim); font-size:12px; font-weight:500; }
+  .tag { display:inline-block; font-size:10px; padding:1px 6px; border-radius:4px; background:#FDECEC; color:#C0392B; margin-left:4px; }
+  .bar { border-top:1px solid var(--line); background:#FAFBFC; padding:8px 12px; flex:none; }
+  .ctl { display:flex; align-items:center; justify-content:space-between; padding:4px 6px; }
+  .play { width:38px; height:38px; border-radius:50%; background:var(--slate); color:#fff; display:flex; align-items:center; justify-content:center; font-size:14px; }
+  .mini { display:flex; align-items:center; gap:9px; }
+  .cover { background:linear-gradient(135deg,#7C93B8,#2B3A55); border-radius:6px; flex:none; display:flex; align-items:center; justify-content:center; color:#fff; }
+  .cover.pod { background:linear-gradient(135deg,#F2A08F,#C4503F); }
+  .cover.app { background:linear-gradient(135deg,#9FB7D6,#5B7FAE); }
+  .prog { height:3px; background:var(--line); border-radius:2px; margin:6px 0 2px; position:relative; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; width:38%; background:var(--slate); border-radius:2px; }
+  .grab { width:34px; height:4px; border-radius:2px; background:#cfd5de; margin:6px auto 2px; flex:none; }
+  .list { padding:8px 12px; color:#99a; }
+  .list div { padding:7px 0; border-bottom:1px solid var(--line); }
+  .arrow { align-self:center; font-size:12px; color:var(--slate); text-align:center; width:70px; line-height:1.4; }
+  table { border-collapse:collapse; background:#fff; font-size:13px; max-width:1080px; }
+  td, th { border:1px solid var(--line); padding:7px 11px; text-align:left; vertical-align:top; }
+  th { background:var(--soft); }
+  .lock { width:250px; height:250px; border-radius:26px; background:linear-gradient(160deg,#30405f,#141b2b); color:#fff; padding:16px; font-size:11px; }
+</style>
+</head>
+<body>
+
+<h1>第十五轮设计稿</h1>
+<p class="lead">第十四轮和「提前认」装到手机后你提的几条。只是设计，没有改代码。</p>
+
+<h2>一、拖动字幕时的虚线和「从这里播放」</h2>
+<p class="lead">这个 App 以前没有虚线，一直是长按一句才出「从这里播放」。长按是藏着的，不懂的人发现不了，所以加上。</p>
+<div class="row">
+  <div class="col">
+    <p class="cap">平时：跟着播放走</p>
+    <div class="phone" style="height:420px">
+      <div class="nav" style="justify-content:flex-start;gap:8px"><span class="ic">‹</span><div class="cover pod" style="width:28px;height:28px"></div><div style="font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>The Players' Box</b><br><span class="gray">Holiday mini episode</span></div></div>
+      <div class="hr"></div>
+      <div class="grow" style="position:relative">
+      <div class="lines mid"><div t="00:46">Regifting a present to the same person who originally gave it to you.</div>
+<div t="00:58">You always have to remember who gave you what.</div>
+<div class="now" t="01:12">Buying a gift for your significant other using his own credit card.</div>
+<div class="next" t="01:19">Now naughty, that's just women in STEM.</div>
+<div class="next" t="01:34">Looking through your partner's phone to figure out what they bought you.</div></div></div>
+    </div>
+    <p class="sub">和现在一样，没有虚线。</p>
+  </div>
+  <div class="arrow">手一拖<br>→</div>
+  <div class="col">
+    <p class="cap">拖动时：中间出虚线</p>
+    <div class="phone" style="height:420px">
+      <div class="nav" style="justify-content:flex-start;gap:8px"><span class="ic">‹</span><div class="cover pod" style="width:28px;height:28px"></div><div style="font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>The Players' Box</b><br><span class="gray">Holiday mini episode</span></div></div>
+      <div class="hr"></div>
+      <div class="grow" style="position:relative">
+      <div class="lines mid"><div t="01:12">Buying a gift for your significant other using his own credit card.</div>
+<div class="next" t="01:19">Now naughty, that's just women in STEM.</div>
+<div class="next" style="color:#1c2433"><span style="display:flex;align-items:center;gap:6px;margin-right:-8px"><span style="font-size:9px;font-weight:400;color:var(--slate)">01:34</span><span style="flex:1;border-top:1.5px dashed #9aa6b8"></span><span class="play" style="width:26px;height:26px;font-size:9px;box-shadow:0 2px 8px rgba(0,0,0,.18)">▶</span></span>Looking through your partner's phone to figure out what they bought you.</div>
+<div class="next" t="01:45">I used to go searching for presents in my parents' closet.</div>
+<div class="next" t="01:56">You realize you ruined it because now you have to act surprised.</div></div></div>
+    </div>
+    <p class="sub">离屏幕中间最近的那一句，字变深，它上面那行时间后面拉出一条虚线，最右边是播放按钮。继续拖，虚线换到新的那一句上。点按钮，从这一句开始播，虚线消失。</p>
+  </div>
+</div>
+<div class="note">
+  <ul>
+    <li><b>什么时候消失：</b>点了播放按钮；或者点「回到当前」；或者停手 5 秒，自动回到跟随播放。</li>
+    <li><b>哪些地方有：</b>只在全部字幕页，而且只在能跳的内容上：带字幕的播客、提前认出来的播客、录音。</li>
+    <li><b>电台没有。</b>直播没法往回跳。</li>
+    <li><b>一句一句实时出的播客（法语、德语）也有，</b>但只能跳回已经出过的句子。</li>
+    <li><b>长按菜单保留，</b>里面还有「复制这句」。</li>
+    <li><b>播放页里那两三行的小字幕块不加，</b>地方太小。</li>
+  </ul>
+</div>
+
+<h2>二、自动识别的字幕加一句提示</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">自动识别的字幕</p>
+    <div class="phone" style="height:420px">
+      <div class="nav" style="justify-content:flex-start;gap:8px"><span class="ic">‹</span><div class="cover pod" style="width:28px;height:28px"></div><div style="font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>The Players' Box</b><br><span class="gray">Holiday mini episode</span></div></div>
+      <div class="hr"></div>
+      <div class="grow" style="position:relative"><span style="position:absolute;left:10px;top:11px;font-size:9.5px;color:var(--dim);background:#fff;border-radius:99px;padding:3px 8px;box-shadow:0 2px 8px rgba(0,0,0,.12)">英语 · 自动生成 ⌄</span>
+      <div class="lines mid">
+<div t="00:58">You always have to remember who gave you what.</div>
+<div class="now" t="01:12">Buying a gift for your significant other using his own credit card.</div>
+<div class="next" t="01:19">Now naughty, that's just women in STEM.</div>
+<div class="next" t="01:34">Looking through your partner's phone to figure out what they bought you.</div></div></div>
+    </div>
+    <p class="sub">左上角一个灰色小字的胶囊，白底。翻字幕时它不动，字幕从它下面滚过去。点一下换语言。</p>
+  </div>
+  <div class="col">
+    <p class="cap">节目方自带的字幕</p>
+    <div class="phone" style="height:420px">
+      <div class="nav" style="justify-content:flex-start;gap:8px"><span class="ic">‹</span><div class="cover pod" style="width:28px;height:28px"></div><div style="font-weight:400;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b>The Players' Box</b><br><span class="gray">Holiday mini episode</span></div></div>
+      <div class="hr"></div>
+      <div class="grow" style="position:relative">
+      <div class="lines mid"><div t="00:46">Regifting a present to the same person who originally gave it to you.</div>
+<div t="00:58">You always have to remember who gave you what.</div>
+<div class="now" t="01:12">Buying a gift for your significant other using his own credit card.</div>
+<div class="next" t="01:19">Now naughty, that's just women in STEM.</div>
+<div class="next" t="01:34">Looking through your partner's phone to figure out what they bought you.</div></div></div>
+    </div>
+    <p class="sub">不加。这是节目方给的稿子。</p>
+  </div>
+</div>
+<div class="note">
+  <ul>
+    <li><b>文字：</b>「英语 · 自动生成」。「自动生成」是 YouTube 这类产品的通用说法，本身就带着「不是人写的，别全信」的意思，不用再写「可能有误」。不写「本机」，那是技术细节。</li>
+    <li><b>为什么带上语言：</b>字幕最常见的毛病是语言选错了，比如法语节目按英语认，出来一堆看不懂的字。写着语言，人一眼就知道问题在哪，点一下就能换。</li>
+    <li><b>只能认一种语言。</b>节目里两种语言混着说，另一种会认成乱字。没有双语字幕，也不翻译。</li>
+    <li><b>电台的实时字幕也加，</b>它也是识别出来的。节目方自带的字幕不加。</li>
+    <li><b>点一下换语言。</b>弹出系统自带的语言列表，选了就用新语言重新认。「⋯」里的「字幕语言」去掉。</li>
+    <li><b>播客没有「⋯」了。</b>「复制全部字幕」挪进长按一句的菜单，和「复制这句」「从这里播放」在一起。</li>
+    <li><b>电台的「⋯」保留，</b>里面是「字幕调整」和「复制全部字幕」。</li>
+  </ul>
+</div>
+
+<h2>三、播客不加「字幕太早 / 字幕太迟」</h2>
+<div class="note">
+  <table>
+    <tr><th></th><th>字幕的时间从哪来</th><th>会不会整体偏</th><th>要不要调节</th></tr>
+    <tr><td>电台</td><td>声音是直播，认字要花时间，字幕天生比声音晚，每个台晚得不一样</td><td>会</td><td>要，现在有</td></tr>
+    <tr><td>播客</td><td>每个词的时间是从音频文件里量出来的，和声音是同一把尺子</td><td>不会。量过，98% 以上的词误差不到 1 秒</td><td>不要。加了，人一调，对的反而变成不对的</td></tr>
+  </table>
+  <p><b>一个例外：</b>第一次听、还没下载完就拖进度条，字幕可能整体偏一点。这个还没验证。真遇到了，要修的是这个原因，不是加调节。</p>
+</div>
+
+<h2>四、下载完的那个按钮</h2>
+<div class="row">
+  <div class="col">
+    <p class="cap">现在</p>
+    <div class="phone" style="height:150px"><div class="list">
+      <div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b style="color:#1c2433">Holiday mini episode</b><br><span class="gray">12月24日 · 20 分钟</span></div><span class="ic" style="width:26px;height:26px;">↓</span></div>
+      <div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b style="color:#1c2433">Holiday mini episode</b><br><span class="gray">12月24日 · 20 分钟 · <b style="color:var(--coral)">已下载</b></span></div></div>
+    </div></div>
+    <p class="sub">下载完，按钮整个消失，日期旁边多出「已下载」三个字。</p>
+  </div>
+  <div class="col">
+    <p class="cap">建议</p>
+    <div class="phone" style="height:150px"><div class="list">
+      <div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b style="color:#1c2433">Holiday mini episode</b><br><span class="gray">12月24日 · 20 分钟</span></div><span class="ic" style="width:26px;height:26px;">↓</span></div>
+      <div style="display:flex;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)"><div style="flex:1"><b style="color:#1c2433">Holiday mini episode</b><br><span class="gray">12月24日 · 20 分钟</span></div><span class="ic" style="width:26px;height:26px;background:#FCE9E5;color:var(--coral);font-weight:700">✓</span></div>
+    </div></div>
+    <p class="sub">下载完，原位置换成珊瑚色的打勾。「已下载」三个字去掉，图标已经说了。</p>
+  </div>
+  <div class="col">
+    <p class="cap">点一下打勾</p>
+    <div class="phone" style="height:150px;justify-content:center"><div style="margin:0 22px;border:1px solid var(--line);border-radius:12px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.1)"><div style="padding:10px 8px"><b>删除这一集的下载？</b><br><span class="gray">收藏和播放进度会保留。</span></div><div style="display:flex;border-top:1px solid var(--line)"><span style="flex:1;padding:7px;border-right:1px solid var(--line);color:var(--blue)">取消</span><span style="flex:1;padding:7px;color:var(--red)">删除</span></div></div></div>
+    <p class="sub">系统自带的确认框。点「删除」后变回向下箭头。「我的 → 已下载」里照旧也能删。</p>
+  </div>
+</div>
+
+<h2>五、从中间开始听，前面的字幕是空的：不改</h2>
+<div class="note">
+  我们只认「你听到的地方往后」的内容，没听过的前面不认，为的是不让手机一口气认完一整集而发烫。从头听过的、认过的部分一直都在。<br>
+  想看前面的：把进度条拖回去，那一段几秒内就认出来，之后一直留着。不为这个另加按钮。
+</div>
+
+<div class="note ask">
+  <b>已经定了的：</b>虚线按画的做，停手 5 秒自动回到跟随；胶囊写「英语 · 自动生成 ⌄」，点了换语言；播客去掉「⋯」，「复制全部字幕」进长按菜单；播客不加「太早 / 太迟」；下载完换成打勾，点一下问要不要删。<br><br>
+  <b>你说「开始做」我才动代码。</b>
+</div>
+</body></html>

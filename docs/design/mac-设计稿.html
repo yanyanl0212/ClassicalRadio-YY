@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Mac 版设计稿</title>
+<style>
+  :root { --slate:#2B3A55; --soft:#F1F4F8; --line:#E2E8F0; --dim:#8A94A6; --blue:#3B82C4; --coral:#E86A5A; --red:#E05A5A; --amber:#B7791F; }
+  * { box-sizing:border-box; }
+  body { font-family:"PingFang SC",system-ui,sans-serif; color:#1c2433; background:#f6f7f9; margin:0; padding:32px 40px 80px; line-height:1.6; }
+  h1 { font-size:26px; margin:0 0 4px; }
+  h2 { font-size:21px; margin:56px 0 6px; padding-left:12px; border-left:5px solid var(--slate); }
+  h3 { font-size:15px; margin:30px 0 10px; color:var(--slate); }
+  p, li { font-size:14px; }
+  .lead { color:#556; margin:0 0 8px; max-width:1080px; }
+  .note { background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px 18px; margin:12px 0; max-width:1080px; }
+  .note ul, .note ol { margin:4px 0; padding-left:20px; }
+  .ask { background:#FFF8E8; border:1px solid #F0D9A0; }
+  .row { display:flex; gap:28px; flex-wrap:wrap; align-items:flex-start; margin:14px 0; }
+  .cap { font-size:13px; font-weight:600; margin:18px 0 8px; }
+  .sub { font-size:12.5px; color:#667; margin:8px 2px 0; max-width:960px; }
+  table.t { border-collapse:collapse; background:#fff; font-size:13px; max-width:1080px; }
+  table.t td, table.t th { border:1px solid var(--line); padding:7px 11px; text-align:left; vertical-align:top; }
+  table.t th { background:var(--soft); white-space:nowrap; }
+  .k { white-space:nowrap; }
+  .keep { color:#2F7D4F; font-weight:600; white-space:nowrap; }
+  .chg { color:var(--blue); font-weight:600; white-space:nowrap; }
+  .mov { color:var(--amber); font-weight:600; white-space:nowrap; }
+  .no { color:#99a; font-weight:600; white-space:nowrap; }
+  .del { color:var(--red); font-weight:600; white-space:nowrap; }
+  kbd { font-family:inherit; font-size:12px; background:var(--soft); border:1px solid var(--line); border-radius:5px; padding:1px 6px; white-space:nowrap; }
+  .gray { color:var(--dim); }
+
+  /* desktop window */
+  .mw { width:960px; border:1px solid #bfc7d2; border-radius:11px; background:#fff; overflow:hidden; display:flex; flex-direction:column; font-size:12px; line-height:1.45; box-shadow:0 10px 30px rgba(20,30,50,.16); position:relative; }
+  .mbody { flex:1; display:flex; min-height:0; }
+  .sb { width:186px; flex:none; background:#EEF1F5; border-right:1px solid #dfe4eb; display:flex; flex-direction:column; padding:0 8px 8px; }
+  .lights { display:flex; gap:7px; padding:14px 6px 16px; }
+  .lights i { width:11px; height:11px; border-radius:50%; background:#FF5F57; display:block; }
+  .lights i:nth-child(2) { background:#FEBC2E; } .lights i:nth-child(3) { background:#28C840; }
+  .sb h6 { margin:10px 8px 3px; font-size:10.5px; color:#8793a5; font-weight:600; }
+  .sb .it { display:flex; align-items:center; gap:8px; padding:5px 8px; border-radius:6px; color:#1c2433; }
+  .sb .it span.n { margin-left:auto; color:#8793a5; font-size:11px; }
+  .sb .it.on { background:#D9E1EC; font-weight:600; }
+  .sb .it i { font-style:normal; width:16px; text-align:center; color:var(--slate); }
+  .last { margin-top:auto; background:#fff; border:1px solid #dfe4eb; border-radius:9px; padding:8px; }
+  .main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  .tbar { height:46px; flex:none; display:flex; align-items:center; gap:10px; padding:0 14px; border-bottom:1px solid var(--line); }
+  .tbar b { font-size:14px; }
+  .tb { height:26px; min-width:30px; padding:0 8px; border-radius:6px; display:inline-flex; align-items:center; justify-content:center; gap:5px; color:var(--slate); font-size:13px; }
+  .tb.bd { background:#F1F4F8; font-size:12px; }
+  .cont { flex:1; overflow:hidden; position:relative; }
+  .hd { display:flex; color:#8793a5; font-size:11px; padding:5px 16px; border-bottom:1px solid var(--line); gap:12px; }
+  .r { display:flex; align-items:center; gap:12px; padding:7px 16px; border-bottom:1px solid #EEF1F5; min-height:52px; }
+  .r.sel { background:#DCE7F5; } .r.hov { background:#F4F6F9; } .r.cur b.nm { color:var(--blue); } .r.curp b.nm { color:var(--coral); }
+  .r .g { flex:1; min-width:0; } .r .g > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .r b.nm { font-size:13px; font-weight:600; }
+  .w1 { width:78px; flex:none; color:#667; } .w2 { width:62px; flex:none; color:#667; } .w3 { width:112px; flex:none; display:flex; gap:6px; justify-content:flex-end; align-items:center; }
+  .tile { width:40px; height:40px; border-radius:7px; flex:none; color:#fff; font-size:7.5px; font-weight:700; display:flex; align-items:flex-end; padding:4px; line-height:1.1; position:relative; }
+  .c1 { background:#3F5B86; } .c2 { background:#7A5A86; } .c3 { background:#4E7D74; } .c4 { background:#9A6A4B; } .c5 { background:#5E6E8E; }
+  .pod { background:linear-gradient(135deg,#F2A08F,#C4503F); } .pod2 { background:linear-gradient(135deg,#8FC9B8,#2F7D6E); } .alb { background:linear-gradient(135deg,#C9B48A,#6E5A3A); } .alb2 { background:linear-gradient(135deg,#9FB7D6,#44608A); }
+  .ov { position:absolute; inset:0; border-radius:7px; background:rgba(20,28,44,.55); display:flex; align-items:center; justify-content:center; font-size:14px; color:#fff; padding:0; }
+  .ib { width:28px; height:28px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; color:var(--slate); font-size:14px; flex:none; }
+  .ib.bg { background:#E9EDF3; } .ib.on { background:var(--slate); color:#fff; } .ib.ok { background:#FCE9E5; color:var(--coral); font-weight:700; }
+  .ib.lb { width:auto; padding:0 9px; gap:5px; font-size:12px; }
+  .live { color:var(--red); font-weight:700; font-size:10.5px; white-space:nowrap; }
+  .kind { font-size:10.5px; color:#8793a5; letter-spacing:.5px; }
+  .pl { width:38px; height:38px; border-radius:50%; background:var(--slate); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:14px; flex:none; }
+  .pl.s { width:26px; height:26px; font-size:10px; }
+  .pz { display:inline-block; width:10px; height:12px; border-left:3.5px solid #fff; border-right:3.5px solid #fff; }
+  .pl.s .pz { width:8px; height:9px; border-width:2.5px; }
+  /* player bar */
+  .pb { height:74px; flex:none; border-top:1px solid #d9dee6; background:#F7F8FA; display:flex; align-items:center; padding:0 14px; gap:12px; }
+  .pb .lft { width:250px; flex:none; display:flex; align-items:center; gap:10px; min-width:0; }
+  .pb .lft .g { min-width:0; flex:1; } .pb .lft .g > * { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block; }
+  .pb .mid { flex:1; display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+  .pb .tr { display:flex; align-items:center; gap:16px; font-size:15px; color:var(--slate); }
+  .pb .sc { display:flex; align-items:center; gap:8px; width:100%; max-width:380px; font-size:10.5px; color:#8793a5; font-variant-numeric:tabular-nums; }
+  .prog { height:4px; background:#dfe4eb; border-radius:2px; position:relative; flex:1; }
+  .prog i { position:absolute; left:0; top:0; bottom:0; width:38%; background:var(--slate); border-radius:2px; }
+  .prog u { position:absolute; left:38%; top:-4px; width:12px; height:12px; margin-left:-6px; border-radius:50%; background:#fff; border:1px solid #b8c0cc; box-shadow:0 1px 2px rgba(0,0,0,.15); }
+  .pb .rgt { flex:none; display:flex; align-items:center; gap:4px; }
+  .sepv { width:1px; height:22px; background:#d9dee6; margin:0 5px; }
+  /* panel */
+  .pn { flex:none; width:330px; border-left:1px solid #dfe4eb; background:#FBFCFD; display:flex; flex-direction:column; min-height:0; position:relative; }
+  .pn.wide { width:380px; }
+  .pn.solo { border:1px solid #bfc7d2; border-radius:11px; box-shadow:0 8px 24px rgba(20,30,50,.12); font-size:12px; line-height:1.45; overflow:hidden; }
+  .pnh { height:46px; flex:none; display:flex; align-items:center; padding:0 14px; gap:8px; border-bottom:1px solid var(--line); font-weight:600; font-size:13px; }
+  .pnb { flex:1; padding:16px 18px; display:flex; flex-direction:column; align-items:center; gap:10px; overflow:hidden; min-height:0; }
+  .big { width:170px; height:170px; border-radius:14px; flex:none; color:#fff; font-weight:700; font-size:15px; display:flex; align-items:flex-end; padding:14px; }
+  .vinyl { width:176px; height:176px; border-radius:50%; flex:none; background:radial-gradient(circle,#333 0 2%,#111 3% 34%,#1d1d1d 35% 36%,#111 37% 60%,#222 61% 62%,#111 63%); display:flex; align-items:center; justify-content:center; }
+  .vinyl i { width:80px; height:80px; border-radius:50%; background:linear-gradient(135deg,#C9B48A,#6E5A3A); display:block; }
+  .tc { width:100%; background:#F1F4F8; border-radius:10px; padding:11px 13px; }
+  .tc b { font-size:13.5px; }
+  .btn { display:inline-flex; align-items:center; height:24px; padding:0 10px; border-radius:6px; background:#fff; border:1px solid #cfd6e0; color:#1c2433; font-size:12px; box-shadow:0 1px 1px rgba(0,0,0,.04); white-space:nowrap; }
+  .btn.pri { background:var(--slate); border-color:var(--slate); color:#fff; }
+  .lines { padding:14px 20px; display:flex; flex-direction:column; justify-content:center; height:100%; }
+  .lines div { margin:7px 0; color:#a3acba; font-size:13.5px; font-weight:500; }
+  .lines .now { color:#1c2433; font-weight:700; font-size:17px; line-height:1.4; }
+  .lines .next { color:#cdd3dc; }
+  .lines div[t]::before { content:attr(t); display:block; font-size:10px; font-weight:400; color:#b3bac6; line-height:1.3; }
+  .float { position:absolute; left:12px; top:10px; font-size:11.5px; color:#667; background:#fff; border-radius:99px; padding:4px 11px; box-shadow:0 2px 8px rgba(0,0,0,.13); z-index:2; }
+  .float.rr { left:auto; right:12px; }
+  .back { position:absolute; left:50%; transform:translateX(-50%); bottom:12px; background:var(--slate); color:#fff; border-radius:99px; padding:5px 14px; font-size:12px; white-space:nowrap; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+  .menu { background:#fff; border:1px solid #d0d6df; border-radius:8px; box-shadow:0 10px 28px rgba(20,30,50,.22); padding:5px; font-size:12.5px; width:200px; line-height:1.45; }
+  .menu div { padding:3px 10px; border-radius:5px; white-space:nowrap; display:flex; justify-content:space-between; gap:18px; }
+  .menu div span { color:#8793a5; }
+  .menu .sel { background:var(--blue); color:#fff; }
+  .menu hr { border:0; border-top:1px solid var(--line); margin:4px 8px; }
+  .menu .d { color:var(--red); }
+  .abs { position:absolute; z-index:5; }
+  .pop { background:#fff; border:1px solid #d0d6df; border-radius:10px; box-shadow:0 10px 28px rgba(20,30,50,.22); padding:12px 14px; font-size:12.5px; }
+  /* old mac mock */
+  .win { border:1px solid #c9d0da; border-radius:10px; background:#fff; overflow:hidden; display:flex; flex-direction:column; font-size:11px; line-height:1.45; box-shadow:0 6px 20px rgba(20,30,50,.12); width:290px; height:470px; }
+  .otb { display:flex; align-items:center; gap:8px; padding:7px 10px; background:#F3F5F8; border-bottom:1px solid var(--line); flex:none; min-height:34px; }
+  .seg { display:inline-flex; background:#E4E8EE; border-radius:6px; padding:2px; gap:1px; margin:0 auto; }
+  .seg span { padding:2px 10px; border-radius:5px; color:#556; white-space:nowrap; }
+  .seg .on { background:#fff; color:#1c2433; font-weight:600; box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .li { display:flex; align-items:center; gap:9px; padding:7px 12px; border-bottom:1px solid #EEF1F5; }
+  .li .t { flex:1; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sym { width:30px; height:30px; border-radius:7px; flex:none; background:#E8F1FA; color:var(--blue); display:flex; align-items:center; justify-content:center; font-size:12px; }
+  .chip { background:var(--soft); color:var(--slate); border-radius:99px; padding:2px 8px; font-size:9.5px; white-space:nowrap; display:inline-block; }
+  .chip.on { background:var(--slate); color:#fff; }
+  .chips { display:flex; gap:5px; padding:6px 12px; flex-wrap:wrap; align-items:center; }
+  .livebox { background:var(--red); color:#fff; font-weight:700; font-size:8px; border-radius:99px; padding:1px 5px; white-space:nowrap; }
+  .col { width:290px; }
+</style>
+</head>
+<body>
+
+<h1>Mac 版设计稿</h1>
+<p class="lead">第二版。按电脑软件重新设计，不再是把手机页面放大。只是设计，没有改代码。图是照着代码和设计画的示意图，没有打开真 App 截图。</p>
+
+<div class="note">
+  <b>一句话的方案：</b>做成 Apple Music 那样的电脑软件。左边一条<b>侧边栏</b>选去哪，中间是<b>列表</b>，最下面一条<b>一直在的播放条</b>，右边一块<b>可以开关的面板</b>放「正在播放」「字幕」「曲目列表」。字幕开着的时候照样能在左边挑台、翻节目。<br>
+  手机上定下来的东西一样不少：同样的字、同样的字幕规矩、同样的封面。变的只是摆法。
+</div>
+
+<h2>一、现在的 Mac 版是什么样</h2>
+<p class="lead">这条分支上的 Mac 版，从手机开始改版以来没有动过。</p>
+
+<div class="row">
+  <div class="col">
+    <p class="cap" style="text-align:center;margin-top:0">首页</p>
+    <div class="win">
+      <div class="otb"><div class="lights" style="padding:0;gap:5px"><i style="width:9px;height:9px"></i><i style="width:9px;height:9px"></i><i style="width:9px;height:9px"></i></div><b>电台</b><span style="flex:1"></span><span class="chip">♥ 收藏曲目 (12)</span><span>☾</span></div>
+      <div style="text-align:center;padding:6px 0 4px"><span class="seg"><span class="on">电台</span><span>播客</span></span></div>
+      <div style="flex:1;position:relative;overflow:hidden">
+        <div class="li" style="background:#EFF6FC"><div class="sym">◉</div><div class="t"><b style="color:var(--blue)">BBC Radio 3</b><br><span class="gray">stream.live.vc.bbcmedia.co.uk</span></div><span style="color:var(--blue)">🔊</span></div>
+        <div class="li"><div class="sym">◉</div><div class="t"><b>France Musique</b><br><span class="gray">icecast.radiofrance.fr</span></div></div>
+        <div class="li"><div class="sym">◉</div><div class="t"><b>WQXR</b><br><span class="gray">stream.wqxr.org</span></div></div>
+        <div class="li"><div class="sym">◉</div><div class="t"><b>Classic FM</b><br><span class="gray">media-ice.musicradio.com</span></div></div>
+        <span style="position:absolute;right:12px;bottom:10px;background:var(--blue);color:#fff;border-radius:99px;padding:5px 11px;font-weight:600;box-shadow:0 4px 10px rgba(59,130,196,.35)">◉⁺ 添加电台</span>
+      </div>
+      <div style="background:#F3F6FA;padding:7px 12px;border-top:1px solid var(--line);display:flex;gap:8px"><div style="flex:1"><span class="gray">That was the Adagio.</span><br><b>You're listening to Radio 3.</b></div><span>🔒</span></div>
+      <div style="border-top:1px solid var(--line);background:#FAFBFC;padding:7px 12px;display:flex;align-items:center;gap:9px"><div class="t" style="flex:1;min-width:0"><span class="livebox">● LIVE</span> <b>BBC Radio 3</b><br><span class="gray">♪ Mozart – Clarinet Concerto</span></div><span>♡</span><span>💬</span><span>▤</span><span>⌔</span><b>❚❚</b></div>
+    </div>
+    <p class="sub">默认是一个手机形状的窗口（460 × 740）。顶上两个页签，没有「我的」。行前面是图标不是封面，第二行是网址。右下角浮着添加按钮。播放条上六个小图标。</p>
+  </div>
+  <div class="col">
+    <p class="cap" style="text-align:center;margin-top:0">点开详情（弹出层）· 电台</p>
+    <div class="win">
+      <div class="otb"><span>ⓧ</span><b style="margin:0 auto">实时字幕与曲目</b><span></span></div>
+      <div style="padding:7px 12px 2px;display:flex;gap:6px;align-items:center"><span class="livebox">● LIVE</span><b style="flex:1">BBC Radio 3</b><span>⌔</span><b>❚❚</b></div>
+      <div class="chips"><span class="chip" style="background:#E3F3EA;color:#2F7D4F">● 聆听中</span><span class="chip">英语 (UK) ⌄</span><span class="chip on">停止口播字幕</span><span class="chip">🔓 锁定句</span></div>
+      <div style="margin:0 12px;background:#F4F6F9;border-radius:7px;padding:4px 8px;display:flex;gap:5px;align-items:center"><span class="gray" style="flex:1">同步延迟：2.5s</span><span class="chip">-0.5s</span><span class="chip">+0.5s</span><span class="chip">自动</span></div>
+      <div style="padding:9px 12px;border-top:1px solid var(--line);margin-top:7px"><b style="color:var(--slate)">♫ 曲目参考</b><br><b>Mozart – Clarinet Concerto</b><div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap"><span class="chip">♡ 收藏当前曲目</span><span class="chip">↗ 在 Apple Music 中打开</span><span class="chip">复制曲名</span></div></div>
+      <div style="margin:4px 12px 8px;background:#F3F6FA;border-radius:9px;padding:8px 10px"><span class="gray">That was the Adagio.</span><br><b style="font-size:13px">You're listening to Radio 3.</b></div>
+      <div style="text-align:center"><span class="seg"><span class="on">字幕历史 (14)</span><span>曲目历史 (6)</span></span></div>
+      <div class="chips" style="justify-content:flex-end"><span class="chip">⇅ 倒序</span><span class="chip">复制全文</span></div>
+      <div style="padding:0 12px"><div class="gray">20:15　You're listening to Radio 3.</div><div class="gray">20:14　Played by Martin Fröst.</div></div>
+    </div>
+    <p class="sub">手机第十三轮之前的样子：开关、语言、小锁、「同步延迟 -0.5s / +0.5s」、正序倒序，全摆在一页上。这一层盖住主窗口，开着它就不能挑别的台。</p>
+  </div>
+  <div class="col">
+    <p class="cap" style="text-align:center;margin-top:0">点开详情 · 没带字幕的播客</p>
+    <div class="win">
+      <div class="otb"><span>ⓧ</span><b style="margin:0 auto">播客字幕</b><span></span></div>
+      <div style="padding:7px 12px 4px"><div style="display:flex;gap:6px;align-items:center"><div style="flex:1"><b>Late Beethoven, part 2</b><br><span class="gray">Composer of the Week</span></div><span>⌔</span><span>↺15</span><b>❚❚</b><span>15↻</span><span>⏭</span></div><div class="prog" style="margin-top:8px;height:3px"><i></i></div><div style="display:flex;justify-content:space-between;color:var(--dim);font-size:9px"><span>12:40</span><span>33:05</span></div></div>
+      <div style="text-align:center;padding-bottom:6px"><span class="seg"><span class="on">实时字幕</span><span>单集介绍</span></span></div>
+      <div class="chips" style="border-top:1px solid var(--line)"><span class="chip">◔ 1x</span><span class="chip">🔓 锁定句</span><span class="chip">☰ 播放列表(2)</span></div>
+      <div class="chips" style="border-top:1px solid var(--line)"><span class="chip">英语 (US) ⌄</span><span class="chip on">停止转写</span><span class="chip">复制全文</span></div>
+      <div style="margin:2px 0;background:#F3F6FA;padding:8px 14px"><span class="gray">He was already deaf.</span><br><b style="font-size:13px">And yet the music keeps reaching out.</b></div>
+      <div style="padding:6px 12px"><span class="gray">字幕历史记录（点击任意一句跳转回听）</span><div class="gray">12:40　He was already deaf.</div><div class="gray">12:31　The quartets were written in two years.</div></div>
+    </div>
+    <p class="sub">现在这句在上面的卡片里，历史在下面，新的在上。倍速只有 0.5 到 1.5 五档。</p>
+  </div>
+</div>
+<div class="note">
+  <b>不像电脑软件的地方：</b>
+  <ul>
+    <li><b>窗口是手机的形状。</b>再拉宽也只是把一列东西拉长。</li>
+    <li><b>要看字幕、曲目，得弹出一层盖住主窗口。</b>开着它就不能做别的。弹出层最窄 520，比主窗口（460）还宽。</li>
+    <li><b>屏幕顶上的菜单栏是空的，</b>没有一个快捷键，空格也不能暂停。</li>
+    <li><b>没有封面、没有「我的」、没有置顶、没有电台介绍。</b>删除订阅右键一点就删，不问。</li>
+  </ul>
+</div>
+
+<h2>二、设计原则</h2>
+<div class="note">
+  <b>和手机一样的（说法和规矩）</b>
+  <ul>
+    <li><b>每个按钮、每句提示用手机上的那一句。</b>同一个东西两边叫法不一样，人会以为是两个功能。</li>
+    <li><b>字幕只有一种。</b>靠左一列，带时间，现在这句最大最黑；一翻就停住，中间出虚线和「从这里播放」，停手 5 秒或点「回到现在这句」回去；识别出来的字幕带「语言 · 自动生成」胶囊；电台有「字幕太早 / 字幕太迟 / 自动」，播客没有。</li>
+    <li><b>封面那一套。</b>电台色块、播客封面、认出曲子时的专辑和转动的唱片、黄字的「找到的版本可能不同」。</li>
+    <li><b>LIVE / 已暂停、置顶、上次在听、电台 / 播客 / 录音 的小标、下载好了打勾、删除前先问。</b></li>
+    <li><b>能用系统自带的就用系统自带的。</b>侧边栏、列表、菜单、气泡、确认框都是 Mac 自己的。</li>
+  </ul>
+  <b>因为是电脑才这样做的</b>
+  <ul>
+    <li><b>侧边栏代替底下的标签。</b>Mac 的窗口宽，去哪儿放在左边一列，「我的」里的每一项直接摆出来，少点一层。</li>
+    <li><b>播放条一直在，不用「点开、收起」。</b>播放、进度、定时、投送任何时候都在同一个地方。</li>
+    <li><b>右边的面板代替整页和弹出层。</b>字幕、曲目列表在旁边开着，不挡列表。</li>
+    <li><b>大小按电脑的来。</b>正文 13 号字；列表一行 52 高、封面 40；播放条 74 高、播放键 38；其余按钮 28 见方，图标都带字或者鼠标停一下出说明。</li>
+    <li><b>鼠标：</b>指到一行才出现的按钮（播放、置顶、ⓘ、下载）；右键菜单代替长按。</li>
+    <li><b>键盘和菜单栏：</b>空格播放暂停；每个功能在屏幕顶上的菜单里都找得到。</li>
+    <li><b>小东西用气泡。</b>电台介绍、节目介绍、定时、字幕调整，从按钮旁边冒出来。</li>
+    <li><b>不做的：</b>屏幕右上角的小图标、单独的设置窗口、搜索、App 自己的音量条（用系统音量和投送）。现在没有，这次也不加。</li>
+  </ul>
+</div>
+
+<h2>三、建议的设计</h2>
+<p class="lead">图按接近真实的大小画（窗口默认 1040 × 680，图略缩了一点），按钮多大可以直接看。</p>
+
+<h3>1. 整体：侧边栏 + 列表 + 播放条 + 右边面板</h3>
+<p class="cap">电台，正在放 BBC Radio 3，认出了曲子</p>
+<div class="mw" style="height:600px"><div class="mbody"><div class="sb"><div class="lights"><i></i><i></i><i></i></div><h6>资料库</h6><div class="it on"><i>◉</i>电台<span class="n">9</span></div><div class="it"><i>🎙</i>播客<span class="n">6</span></div><h6>我的</h6><div class="it"><i>♥</i>收藏曲目<span class="n">12</span></div><div class="it"><i>♥</i>收藏单集<span class="n">3</span></div><div class="it"><i>♫</i>听过的曲目<span class="n">86</span></div><div class="it"><i>↺</i>听过的播客<span class="n">14</span></div><div class="it"><i>●</i>电台录音<span class="n">2</span></div><div class="last"><div class="gray" style="font-size:10.5px">上次在听</div><div style="display:flex;gap:7px;align-items:center;margin-top:4px"><div class="tile pod" style="width:28px;height:28px"></div><div style="min-width:0;flex:1"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">Late Beethoven, part 2</div><div class="gray" style="font-size:10.5px">停在 12:40</div></div></div><div style="margin-top:7px"><span class="btn">接着听</span></div></div></div><div class="main"><div class="tbar"><span class="tb">◧</span><b>电台</b><span style="flex:1"></span><span class="tb bd">＋ 添加</span></div><div class="cont"><div class="r cur sel"><div class="tile c1">BBC Radio 3</div><div class="g"><b class="nm">BBC Radio 3</b><span class="gray">伦敦 · 英语</span></div><span class="gray">已置顶 📌</span><span style="color:var(--blue);margin-left:8px">🔊</span></div><div class="r hov"><div class="tile c2">France Musique<span class="ov">▶</span></div><div class="g"><b class="nm">France Musique</b><span class="gray">巴黎 · 法语</span></div><span class="ib bg" title="置顶">📌</span><span class="ib bg" title="电台介绍">ⓘ</span></div><div class="r "><div class="tile c3">WQXR</div><div class="g"><b class="nm">WQXR</b><span class="gray">纽约 · 英语</span></div></div><div class="r "><div class="tile c4">Classic FM</div><div class="g"><b class="nm">Classic FM</b><span class="gray">伦敦 · 英语</span></div></div><div class="r "><div class="tile c5">WFMT</div><div class="g"><b class="nm">WFMT</b><span class="gray">芝加哥 · 英语</span></div></div><div class="r "><div class="tile c3">Radio Swiss Classic</div><div class="g"><b class="nm">Radio Swiss Classic</b><span class="gray">伯尔尼 · 德语</span></div></div><div class="r "><div class="tile c2">RTHK Radio 4</div><div class="g"><b class="nm">RTHK Radio 4</b><span class="gray">香港 · 粤语</span></div></div><div class="r "><div class="tile c1">Venice Classic</div><div class="g"><b class="nm">Venice Classic Radio</b><span class="gray">威尼斯 · 意大利语</span></div></div></div></div><div class="pn"><div class="pnh">正在播放<span style="flex:1"></span><span class="gray">✕</span></div><div class="pnb"><div style="position:relative;margin-top:4px"><div class="vinyl"><i></i></div><div class="tile c1" style="position:absolute;left:-62px;top:0;width:44px;height:44px">BBC Radio 3</div></div><div style="text-align:center"><span class="kind">电台</span><br><b style="font-size:15px">BBC Radio 3</b> <span class="live">● LIVE</span> <span class="gray" style="font-size:14px">ⓘ</span></div><div class="tc"><div style="display:flex;gap:8px"><div style="flex:1"><b>Clarinet Concerto in A, K. 622</b><br><span class="gray">Wolfgang Amadeus Mozart</span></div><span class="ib" style="font-size:16px">♡</span></div><div style="margin-top:9px;display:flex;gap:7px;align-items:center"><span class="btn">在 Apple Music 打开 ›</span><span class="btn">复制曲名</span><span class="gray" style="font-size:14px">ⓘ</span></div></div></div></div></div><div class="pb"><div class="lft" ><div class="tile alb" style="width:48px;height:48px"></div><div class="g"><span class="kind">电台</span><span><b style="font-size:13px">BBC Radio 3</b> <span class="live">● LIVE</span></span><span class="gray">Mozart – Clarinet Concerto in A, K. 622</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span class="pl"><i class="pz"></i></span></div></div><div class="rgt"><span class="ib" title="定时">☾</span><span class="ib" title="录音">●</span><span class="ib" title="投送">⌔</span><span class="sepv"></span><span class="ib lb bg">💬 字幕</span><span class="ib lb bg">☰ 曲目列表</span><span class="ib on" title="正在播放">◨</span></div></div></div>
+<p class="sub">鼠标指着 France Musique 那一行：封面上出现播放键，右边出现置顶和 ⓘ。BBC Radio 3 是选中的那一行（蓝底），也是正在放的（小喇叭）。</p>
+<div class="note">
+  <ul>
+    <li><b>侧边栏：</b>资料库（电台、播客）和我的（收藏曲目、收藏单集、听过的曲目、听过的播客、电台录音）。右边的数字是有多少。最下面是「上次在听」，点「接着听」/「回到直播」。</li>
+    <li><b>列表怎么点：</b>单击选中，双击播放；或者指上去点封面上的 ▶。选中后按回车也是播放，按上下键换行。（见「要你定的」第 2 条。）</li>
+    <li><b>播放条为什么在底部：</b>Mac 窗口顶上那一条只有 46 高，已经放了标题、返回、添加；播客要放进度条和时间，底部能占满一整行，位置也和手机的小条一样。</li>
+    <li><b>播放条从左到右：</b>封面、小标（电台 / 播客 / 录音）、名字和 LIVE、曲名、收藏 ♡ ｜ 播放键 ｜ 定时、录音、投送 ｜ 字幕、曲目列表、正在播放。右边三个是开关右侧面板的，亮着的就是开着的那个。</li>
+    <li><b>右边面板「正在播放」：</b>就是手机播放页的上半部分。唱片在转（点一下停转），电台色块缩在左上角，下面是曲目卡片。小 ⓘ 冒出「封面与链接取自 Apple Music…」那句。面板的边可以拖宽拖窄。</li>
+    <li><b>没在放东西时：</b>播放条写「选择电台或播客开始收听」，右边面板不出现。</li>
+  </ul>
+</div>
+
+<h3>2. 一个播客的单集</h3>
+<div class="mw" style="height:600px"><div class="mbody"><div class="sb"><div class="lights"><i></i><i></i><i></i></div><h6>资料库</h6><div class="it"><i>◉</i>电台<span class="n">9</span></div><div class="it on"><i>🎙</i>播客<span class="n">6</span></div><h6>我的</h6><div class="it"><i>♥</i>收藏曲目<span class="n">12</span></div><div class="it"><i>♥</i>收藏单集<span class="n">3</span></div><div class="it"><i>♫</i>听过的曲目<span class="n">86</span></div><div class="it"><i>↺</i>听过的播客<span class="n">14</span></div><div class="it"><i>●</i>电台录音<span class="n">2</span></div><div class="last"><div class="gray" style="font-size:10.5px">上次在听</div><div style="display:flex;gap:7px;align-items:center;margin-top:4px"><div class="tile pod" style="width:28px;height:28px"></div><div style="min-width:0;flex:1"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">Late Beethoven, part 2</div><div class="gray" style="font-size:10.5px">停在 12:40</div></div></div><div style="margin-top:7px"><span class="btn">接着听</span></div></div></div><div class="main"><div class="tbar"><span class="tb">◧</span><span class="tb">‹</span><b>Composer of the Week</b><span style="flex:1"></span><span class="tb" title="刷新">↻</span></div><div class="cont"><div style="display:flex;gap:18px;padding:16px;align-items:center"><div class="big pod" style="width:112px;height:112px;border-radius:12px"></div><div style="flex:1"><div style="font-size:20px;font-weight:700">Composer of the Week</div><div class="gray">BBC Radio 3 · 共 48 集</div><div style="margin-top:10px;display:flex;gap:8px"><span class="btn">📌 置顶</span><span class="btn">ⓘ 节目介绍</span></div></div></div><div class="hd"><span style="flex:1">标题</span><span class="w1">日期</span><span class="w2">时长</span><span class="w1" style="width:92px">进度</span><span class="w3"></span></div><div class="r curp sel" style="min-height:58px"><div class="g"><b class="nm">Late Beethoven, part 2</b><span class="gray">Donald Macleod explores the final years of Beethoven's life…</span></div><div class="w1">12月25日</div><div class="w2">33 分钟</div><div class="w1" style="width:92px"><b style="color:var(--coral)">正在播放</b></div><div class="w3"><span class="ib ok" title="已下载，点一下删除">✓</span><span class="pl s" style="background:var(--coral)"><i class="pz"></i></span></div></div><div class="r hov" style="min-height:58px"><div class="g"><b class="nm">Late Beethoven, part 1</b><span class="gray">The Ninth Symphony is behind him. What comes next is stranger…</span></div><div class="w1">12月24日</div><div class="w2">31 分钟</div><div class="w1" style="width:92px"><b style="color:var(--coral)">听到 12:40</b></div><div class="w3"><span class="ib bg" title="下载">↓</span><span class="ib bg" title="添加到播放列表">＋</span><span class="pl s">▶</span></div></div><div class="r " style="min-height:58px"><div class="g"><b class="nm">Clara Schumann, part 5</b><span class="gray">Her last decades: teaching in Frankfurt, editing Robert's works…</span></div><div class="w1">12月20日</div><div class="w2">29 分钟</div><div class="w1" style="width:92px"><span style="color:var(--coral)">下一集播放</span></div><div class="w3"></div></div><div class="r " style="min-height:58px"><div class="g"><b class="nm">Clara Schumann, part 4</b><span class="gray">After Robert's death Clara returns to the concert stage…</span></div><div class="w1">12月19日</div><div class="w2">30 分钟</div><div class="w1" style="width:92px"></div><div class="w3"></div></div><div class="r " style="min-height:58px"><div class="g"><b class="nm">Clara Schumann, part 3</b><span class="gray">The Düsseldorf years and the arrival of the young Brahms…</span></div><div class="w1">12月18日</div><div class="w2">28 分钟</div><div class="w1" style="width:92px"><span class="gray">已听完</span></div><div class="w3"><span class="ib ok">✓</span></div></div></div></div></div><div class="pb"><div class="lft"><div class="tile pod" style="width:48px;height:48px"></div><div class="g"><span class="kind">播客</span><b style="font-size:13px">Late Beethoven, part 2</b><span class="gray">Composer of the Week</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span>↺<small>15</small></span><span class="pl"><i class="pz"></i></span><span><small>15</small>↻</span><span>⏭</span></div><div class="sc"><span>12:40</span><div class="prog"><i></i><u></u></div><span>33:05</span></div></div><div class="rgt"><span class="ib lb">1.0×</span><span class="ib">☾</span><span class="ib">⌔</span><span class="sepv"></span><span class="ib lb bg">💬 字幕</span><span class="ib lb bg">☰ 播放列表</span><span class="ib bg">◨</span></div></div></div>
+<p class="sub">真正的表格：标题、日期、时长、进度各一列。正在放的那一集是珊瑚色。鼠标指着第二行：下载、添加到播放列表、播放。下载好的打勾一直在，点它问「删除这一集的下载？」。</p>
+<div class="note">
+  <ul>
+    <li><b>顶上：</b>大封面、名字、作者、共多少集，两个按钮「置顶」「节目介绍」（气泡）。窗口顶栏左边是返回，右边是刷新。</li>
+    <li><b>点一行：</b>单击选中，双击播放。单集介绍每行先露一句；想看全的，右键「查看单集介绍」，或者播放后在右边面板里点「展开」。</li>
+    <li><b>播客的播放条：</b>中间是快退 15、播放、快进 15、下一集，下面一条能拖的进度条和时间；右边是倍速、定时、投送，再是字幕、播放列表、正在播放。</li>
+    <li><b>对应手机：</b>手机的单集列表 + 播放页下半截的按钮。</li>
+  </ul>
+</div>
+
+<h3>3. 播客的「正在播放」，和「我的」里的一页</h3>
+<div class="mw" style="height:600px"><div class="mbody"><div class="sb"><div class="lights"><i></i><i></i><i></i></div><h6>资料库</h6><div class="it"><i>◉</i>电台<span class="n">9</span></div><div class="it"><i>🎙</i>播客<span class="n">6</span></div><h6>我的</h6><div class="it on"><i>♥</i>收藏曲目<span class="n">12</span></div><div class="it"><i>♥</i>收藏单集<span class="n">3</span></div><div class="it"><i>♫</i>听过的曲目<span class="n">86</span></div><div class="it"><i>↺</i>听过的播客<span class="n">14</span></div><div class="it"><i>●</i>电台录音<span class="n">2</span></div><div class="last"><div class="gray" style="font-size:10.5px">上次在听</div><div style="display:flex;gap:7px;align-items:center;margin-top:4px"><div class="tile pod" style="width:28px;height:28px"></div><div style="min-width:0;flex:1"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600">Late Beethoven, part 2</div><div class="gray" style="font-size:10.5px">停在 12:40</div></div></div><div style="margin-top:7px"><span class="btn">接着听</span></div></div></div><div class="main"><div class="tbar"><span class="tb">◧</span><b>收藏曲目</b><span style="flex:1"></span><span class="gray">12 首</span></div><div class="cont"><div class="r " style="min-height:58px"><div class="tile alb"></div><div class="g"><b class="nm">Clarinet Concerto in A, K. 622</b><span class="gray">Mozart · BBC Radio 3 · 今天</span></div><span style="color:#2F7D4F;font-size:11px;white-space:nowrap">Apple Music 里找到了</span></div><div class="r hov" style="min-height:58px"><div class="tile c4">Classic FM</div><div class="g"><b class="nm">Symphony No. 94 "Surprise"</b><span class="gray">Haydn · Classic FM · 昨天</span></div><span class="btn">去 Apple Music 看 ›</span><span class="ib bg" title="复制曲名">⧉</span></div><div class="r " style="min-height:58px"><div class="tile alb2"></div><div class="g"><b class="nm">Gymnopédie No. 1</b><span class="gray">Satie · France Musique · 12月22日</span></div><span style="color:#2F7D4F;font-size:11px;white-space:nowrap">Apple Music 里找到了</span></div><div class="r " style="min-height:58px"><div class="tile c3">WQXR</div><div class="g"><b class="nm">Vltava (Má vlast)</b><span class="gray">Smetana · WQXR · 12月20日</span></div><span class="gray" style="font-size:11px;white-space:nowrap">Apple Music 里没找到</span></div><div class="r " style="min-height:58px"><div class="tile c1">BBC Radio 3</div><div class="g"><b class="nm">Spiegel im Spiegel</b><span class="gray">Arvo Pärt · BBC Radio 3 · 12月18日</span></div><span style="color:var(--amber);font-size:11px;white-space:nowrap">找到的版本可能不同</span></div></div></div><div class="pn"><div class="pnh">正在播放<span style="flex:1"></span><span class="gray">✕</span></div><div class="pnb"><div class="big pod" style="width:150px;height:150px;margin-top:2px"></div><div style="text-align:center"><span class="kind">播客</span><br><b style="font-size:15px">Late Beethoven, part 2</b> <span style="font-size:15px">♡</span><br><span class="gray">Composer of the Week · 12月25日</span></div><div style="width:100%;color:#556">Donald Macleod explores the final years of Beethoven's life, when deafness had closed in and the late quartets took shape… <b style="color:var(--blue)">展开</b></div><div class="tc" style="background:#fff;border:1px solid var(--line)"><span class="gray">The quartets were written in two years.</span><br><b style="font-size:14px">He was already completely deaf.</b><div class="gray" style="font-size:10.5px;margin-top:5px">点一下看全部字幕</div></div></div></div></div><div class="pb"><div class="lft"><div class="tile pod" style="width:48px;height:48px"></div><div class="g"><span class="kind">播客</span><b style="font-size:13px">Late Beethoven, part 2</b><span class="gray">Composer of the Week</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span>↺<small>15</small></span><span class="pl"><i class="pz"></i></span><span><small>15</small>↻</span><span>⏭</span></div><div class="sc"><span>12:40</span><div class="prog"><i></i><u></u></div><span>33:05</span></div></div><div class="rgt"><span class="ib lb">1.0×</span><span class="ib">☾</span><span class="ib">⌔</span><span class="sepv"></span><span class="ib lb on">💬 字幕</span><span class="ib lb bg">☰ 播放列表</span><span class="ib on">◨</span></div></div></div>
+<p class="sub">左边是「收藏曲目」（原来是个弹窗，现在是侧边栏里的一页）。右边面板是播客：封面、名字、介绍露出几行 +「展开」。字幕开着，所以下面多一块两句的字幕，点它换到全部字幕。</p>
+<div class="note">
+  <ul>
+    <li><b>收藏曲目每一行：</b>封面（当时认出了就是专辑，没有就是那个台的色块）、曲名、作曲家 · 电台 · 日期、找没找到。鼠标指上去（图里第二行）出现「去 Apple Music 看」和复制；右键里还有「换词重搜」（现在就有，保留）。</li>
+    <li><b>「我的」的其他几页</b>（收藏单集、听过的曲目、听过的播客、电台录音）都是同样的列表。备份、恢复、写邮件、关于，放进屏幕顶上的菜单栏，Mac 的习惯是这样。</li>
+  </ul>
+</div>
+
+<h3>4. 字幕：开在右边，跟着播放走</h3>
+<div class="mw" style="height:600px"><div class="mbody"><div class="sb"><div class="lights"><i></i><i></i><i></i></div><h6>资料库</h6><div class="it"><i>◉</i>电台<span class="n">9</span></div><div class="it on"><i>🎙</i>播客<span class="n">6</span></div><h6>我的</h6><div class="it"><i>♥</i>收藏曲目<span class="n">12</span></div><div class="it"><i>♥</i>收藏单集<span class="n">3</span></div><div class="it"><i>♫</i>听过的曲目<span class="n">86</span></div><div class="it"><i>↺</i>听过的播客<span class="n">14</span></div><div class="it"><i>●</i>电台录音<span class="n">2</span></div></div><div class="main"><div class="tbar"><span class="tb">◧</span><b>播客</b><span style="flex:1"></span><span class="tb bd">＋ 添加</span></div><div class="cont"><div class="r curp"><div class="tile pod"></div><div class="g"><b class="nm">Composer of the Week</b><span class="gray">BBC Radio 3</span></div><span class="gray">已置顶 📌</span></div><div class="r "><div class="tile alb"></div><div class="g"><b class="nm">Sticky Notes</b><span class="gray">Joshua Weilerstein</span></div></div><div class="r "><div class="tile pod2"></div><div class="g"><b class="nm">Record Review</b><span class="gray">BBC Radio 3</span></div></div><div class="r "><div class="tile alb2"></div><div class="g"><b class="nm">The Players' Box</b><span class="gray">Classical Classroom</span></div></div><div class="r "><div class="tile c2"></div><div class="g"><b class="nm">Aria Code</b><span class="gray">WQXR & The Met</span></div></div></div></div><div class="pn wide"><div class="pnh">字幕<span style="flex:1"></span><span class="gray">✕</span></div><div style="flex:1;position:relative;min-height:0;overflow:hidden"><span class="float">英语 · 自动生成 ⌄</span><div class="lines"><div t="12:22">Today we look at late Beethoven.</div><div t="12:31">The quartets were written in two years.</div><div class="now" t="12:40">He was already completely deaf.</div><div class="next" t="12:47">And yet the music keeps reaching out.</div><div class="next" t="12:55">Listen to the opening of opus 131.</div><div class="next" t="13:06">Seven movements, played without a break.</div></div></div></div></div><div class="pb"><div class="lft"><div class="tile pod" style="width:48px;height:48px"></div><div class="g"><span class="kind">播客</span><b style="font-size:13px">Late Beethoven, part 2</b><span class="gray">Composer of the Week</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span>↺<small>15</small></span><span class="pl"><i class="pz"></i></span><span><small>15</small>↻</span><span>⏭</span></div><div class="sc"><span>12:40</span><div class="prog"><i></i><u></u></div><span>33:05</span></div></div><div class="rgt"><span class="ib lb">1.0×</span><span class="ib">☾</span><span class="ib">⌔</span><span class="sepv"></span><span class="ib lb on">💬 字幕</span><span class="ib lb bg">☰ 播放列表</span><span class="ib bg">◨</span></div></div></div>
+<p class="sub">点播放条上的「字幕」，右边面板变成字幕，左边照样能翻播客。面板可以拖宽，想专心读就拉到半个窗口。左上角的胶囊只有识别出来的字幕才有，点它出系统的语言菜单，选了就用新语言重新认。</p>
+
+<h3>5. 字幕：往回翻，中间出虚线</h3>
+<div class="mw" style="height:600px"><div class="mbody"><div class="sb"><div class="lights"><i></i><i></i><i></i></div><h6>资料库</h6><div class="it"><i>◉</i>电台<span class="n">9</span></div><div class="it on"><i>🎙</i>播客<span class="n">6</span></div><h6>我的</h6><div class="it"><i>♥</i>收藏曲目<span class="n">12</span></div><div class="it"><i>♥</i>收藏单集<span class="n">3</span></div><div class="it"><i>♫</i>听过的曲目<span class="n">86</span></div><div class="it"><i>↺</i>听过的播客<span class="n">14</span></div><div class="it"><i>●</i>电台录音<span class="n">2</span></div></div><div class="main"><div class="tbar"><span class="tb">◧</span><b>播客</b><span style="flex:1"></span><span class="tb bd">＋ 添加</span></div><div class="cont"><div class="r curp"><div class="tile pod"></div><div class="g"><b class="nm">Composer of the Week</b><span class="gray">BBC Radio 3</span></div><span class="gray">已置顶 📌</span></div><div class="r "><div class="tile alb"></div><div class="g"><b class="nm">Sticky Notes</b><span class="gray">Joshua Weilerstein</span></div></div><div class="r "><div class="tile pod2"></div><div class="g"><b class="nm">Record Review</b><span class="gray">BBC Radio 3</span></div></div><div class="r "><div class="tile alb2"></div><div class="g"><b class="nm">The Players' Box</b><span class="gray">Classical Classroom</span></div></div><div class="r "><div class="tile c2"></div><div class="g"><b class="nm">Aria Code</b><span class="gray">WQXR & The Met</span></div></div></div></div><div class="pn wide"><div class="pnh">字幕<span style="flex:1"></span><span class="gray">✕</span></div><div style="flex:1;position:relative;min-height:0;overflow:hidden"><span class="float">英语 · 自动生成 ⌄</span><div class="lines"><div t="11:39">Vienna was changing around him.</div><div t="11:48">He moved lodgings four times that year.</div><div style="color:#1c2433;font-size:14.5px;font-weight:600"><span style="display:flex;align-items:center;gap:8px;margin-right:-8px"><span style="flex:1;border-top:1.5px dashed #c3cbd8"></span><span class="pl s" style="box-shadow:0 2px 8px rgba(0,0,0,.2)">▶</span></span>His nephew Karl was a constant worry.</div><div t="12:08">The publishers were waiting in Mainz.</div><div t="12:22">Today we look at late Beethoven.</div><div t="12:31">The quartets were written in two years.</div></div><span class="back">↓ 回到现在这句</span></div></div></div><div class="pb"><div class="lft"><div class="tile pod" style="width:48px;height:48px"></div><div class="g"><span class="kind">播客</span><b style="font-size:13px">Late Beethoven, part 2</b><span class="gray">Composer of the Week</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span>↺<small>15</small></span><span class="pl"><i class="pz"></i></span><span><small>15</small>↻</span><span>⏭</span></div><div class="sc"><span>12:40</span><div class="prog"><i></i><u></u></div><span>33:05</span></div></div><div class="rgt"><span class="ib lb">1.0×</span><span class="ib">☾</span><span class="ib">⌔</span><span class="sepv"></span><span class="ib lb on">💬 字幕</span><span class="ib lb bg">☰ 播放列表</span><span class="ib bg">◨</span></div></div><div class="menu abs" style="right:22px;top:300px;width:170px"><div class="sel">复制这句</div><div>从这里播放</div><hr><div>复制全部字幕</div></div></div>
+<p class="sub">用滚轮或触控板一翻，字幕不再自己走，面板正中出现一条不动的虚线和播放键，虚线上的那一句变深。点播放键从那一句开始播。停手 5 秒，或点「回到现在这句」，回到跟随。图里还画了右键一句出来的菜单。</p>
+<div class="note">
+  <ul>
+    <li><b>「字幕」按钮就是开关，</b>和手机一样。一开，右边面板自动换到字幕。之后把面板换到「正在播放」或关掉，字幕还开着：「正在播放」里有那块两句的字幕。再点一次「字幕」才是关。</li>
+    <li><b>右键一句</b>（代替长按）：复制这句 / 从这里播放 / 复制全部字幕。电台是直播，没有「从这里播放」，也没有虚线。</li>
+    <li><b>双击一句 = 从这里播放。</b>单击不跳，免得点一下窗口就跳走（第 4 条）。</li>
+    <li><b>没带字幕的播客，</b>和手机一样提前把后面的认出来。这套东西两边共用，Mac 不另写。</li>
+    <li><b>提示语出现在「现在这句」的位置：</b>正在放音乐、正在准备、出错了 + 重试、要去系统设置里允许。</li>
+  </ul>
+</div>
+
+<h3>6. 面板的另外几种样子</h3>
+<div class="row">
+  <div><p class="cap" style="margin-top:0">电台的字幕：「⋯」里的字幕调整</p><div class="pn solo" style="height:430px"><div class="pnh">字幕<span style="flex:1"></span><span class="gray">✕</span></div><div style="flex:1;position:relative;overflow:hidden"><span class="float">英语 · 自动生成 ⌄</span><span class="float rr">⋯</span><div class="lines" style="justify-content:flex-end;padding-bottom:70px"><div t="20:14">That was the Adagio from Mozart's Clarinet Concerto.</div><div t="20:14">Played by Martin Fröst.</div><div class="now" t="20:15">You're listening to Radio 3.</div></div><div class="pop abs" style="right:12px;top:44px;width:250px"><b>字幕调整</b> <span class="gray">（当前延后 2.5 秒）</span><div style="display:flex;gap:6px;margin-top:8px"><span class="btn">字幕太早</span><span class="btn">字幕太迟</span><span class="btn">自动</span></div><hr style="border:0;border-top:1px solid var(--line);margin:10px 0 8px"><div>复制全部字幕</div></div></div></div><p class="sub" style="width:330px">只有电台有「⋯」。说的是毛病（太早、太迟），不是秒数；每点一下挪半秒，括号里的数跟着变。</p></div>
+  <div><p class="cap" style="margin-top:0">电台：只找到近似的 / 暂停了</p><div class="pn solo" style="height:430px"><div class="pnh">正在播放<span style="flex:1"></span><span class="gray">✕</span></div><div class="pnb"><div class="big c2">France Musique</div><div style="text-align:center"><span class="kind">电台</span><br><b style="font-size:15px">France Musique</b> <span class="gray">已暂停　ⓘ</span></div><div class="tc"><div style="display:flex;gap:8px"><div style="flex:1"><b>Symphony No. 94 "Surprise"</b><br><span class="gray">Joseph Haydn</span></div><span class="ib" style="font-size:16px">♡</span></div><div style="margin-top:7px;color:var(--amber)">找到的版本可能不同</div><div style="margin-top:7px;display:flex;gap:7px"><span class="btn">去 Apple Music 看 ›</span><span class="btn">复制曲名</span></div></div></div></div><p class="sub" style="width:330px">没有专辑就是大色块，不转。暂停时 LIVE 变灰色「已暂停」。电台连曲名都没给时，卡片不出现，写一行「暂时没有曲目信息」。</p></div>
+  <div><p class="cap" style="margin-top:0">曲目列表</p><div class="pn solo" style="height:430px"><div class="pnh">曲目列表<span style="flex:1"></span><span class="gray">✕</span></div><div style="padding:10px 14px 6px;display:flex;align-items:center"><span class="seg" style="margin:0"><span class="on">这个台</span><span>全部听过</span></span><span style="flex:1"></span><span class="btn">复制列表</span></div><div class="r" style="padding:6px 14px;min-height:46px"><span class="gray" style="width:34px;font-variant-numeric:tabular-nums">20:16</span><div class="g"><b class="nm" style="font-size:12.5px">Clarinet Concerto in A, K. 622</b><span class="gray">Mozart</span></div><span class="ib" style="color:var(--red)">♥</span></div><div class="r" style="padding:6px 14px;min-height:46px"><span class="gray" style="width:34px;font-variant-numeric:tabular-nums">19:48</span><div class="g"><b class="nm" style="font-size:12.5px">String Quartet Op. 76 No. 3</b><span class="gray">Haydn</span></div><span class="ib bg">♡</span><span class="ib bg">↗</span></div><div class="r" style="padding:6px 14px;min-height:46px"><span class="gray" style="width:34px;font-variant-numeric:tabular-nums">19:21</span><div class="g"><b class="nm" style="font-size:12.5px">Pavane pour une infante défunte</b><span class="gray">Ravel</span></div></div><div class="r" style="padding:6px 14px;min-height:46px"><span class="gray" style="width:34px;font-variant-numeric:tabular-nums">18:57</span><div class="g"><b class="nm" style="font-size:12.5px">Cello Suite No. 1 in G</b><span class="gray">J. S. Bach</span></div></div><div class="r" style="padding:6px 14px;min-height:46px"><span class="gray" style="width:34px;font-variant-numeric:tabular-nums">18:30</span><div class="g"><b class="nm" style="font-size:12.5px">Nocturne Op. 9 No. 2</b><span class="gray">Chopin</span></div></div></div><p class="sub" style="width:330px">手机上的「曲目列表」页，放进面板。「这个台 / 全部听过」两档。指到一行出现收藏和去 Apple Music。播客时这个位置是「播放列表」，能拖着排顺序。</p></div>
+</div>
+
+<h3>7. 窗口拉窄</h3>
+<div class="mw" style="width:620px;height:500px"><div class="mbody"><div class="main"><div class="tbar"><div class="lights" style="padding:0 6px 0 0"><i></i><i></i><i></i></div><span class="tb">◧</span><b>电台</b><span style="flex:1"></span><span class="tb bd">＋ 添加</span></div><div class="cont"><div class="r cur sel"><div class="tile c1">BBC Radio 3</div><div class="g"><b class="nm">BBC Radio 3</b><span class="gray">伦敦 · 英语</span></div><span class="gray">已置顶 📌</span><span style="color:var(--blue);margin-left:8px">🔊</span></div><div class="r hov"><div class="tile c2">France Musique<span class="ov">▶</span></div><div class="g"><b class="nm">France Musique</b><span class="gray">巴黎 · 法语</span></div><span class="ib bg" title="置顶">📌</span><span class="ib bg" title="电台介绍">ⓘ</span></div><div class="r "><div class="tile c3">WQXR</div><div class="g"><b class="nm">WQXR</b><span class="gray">纽约 · 英语</span></div></div><div class="r "><div class="tile c4">Classic FM</div><div class="g"><b class="nm">Classic FM</b><span class="gray">伦敦 · 英语</span></div></div><div class="r "><div class="tile c5">WFMT</div><div class="g"><b class="nm">WFMT</b><span class="gray">芝加哥 · 英语</span></div></div><div class="r "><div class="tile c3">Radio Swiss Classic</div><div class="g"><b class="nm">Radio Swiss Classic</b><span class="gray">伯尔尼 · 德语</span></div></div><div class="r "><div class="tile c2">RTHK Radio 4</div><div class="g"><b class="nm">RTHK Radio 4</b><span class="gray">香港 · 粤语</span></div></div><div class="r "><div class="tile c1">Venice Classic</div><div class="g"><b class="nm">Venice Classic Radio</b><span class="gray">威尼斯 · 意大利语</span></div></div></div></div></div><div class="pb"><div class="lft" style=width:210px><div class="tile alb" style="width:48px;height:48px"></div><div class="g"><span class="kind">电台</span><span><b style="font-size:13px">BBC Radio 3</b> <span class="live">● LIVE</span></span><span class="gray">Mozart – Clarinet Concerto in A, K. 622</span></div><span class="ib">♡</span></div><div class="mid"><div class="tr"><span class="pl"><i class="pz"></i></span></div></div><div class="rgt"><span class="ib lb bg">💬 字幕</span><span class="ib bg">◨</span><span class="ib">⋯</span></div></div></div>
+<p class="sub">这是 620 宽。</p>
+<div class="note">
+  <ul>
+    <li><b>窄于 900 左右：</b>右边面板不再挤占列表，改成浮在列表上面，点别处收回去。</li>
+    <li><b>窄于 760 左右：</b>侧边栏自己收起来，点左上角的 ◧ 临时拉出来（Mac 自带的做法）。</li>
+    <li><b>播放条：</b>先把右边的定时、录音、投送、列表收进一个「⋯」，留下字幕和正在播放；播客的进度条一直留着。</li>
+    <li><b>最小 640 × 440。</b>不会变成手机那种一列的样子。App 记住上次的窗口大小。</li>
+  </ul>
+</div>
+
+<h3>8. 右键菜单</h3>
+<div class="row">
+  <div><p class="cap" style="margin-top:0">电台那一行</p><div class="menu" style="width:170px"><div class="">播放<span></span></div><div class="">置顶<span></span></div><div class="">电台介绍<span></span></div><div class="">复制电台地址<span></span></div><hr><div class="d">删除电台…<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">播客那一行</p><div class="menu" style="width:170px"><div class="">打开<span></span></div><div class="">置顶<span></span></div><div class="">节目介绍<span></span></div><div class="">复制订阅地址<span></span></div><hr><div class="d">删除播客…<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">一集</p><div class="menu" style="width:170px"><div class="">播放<span></span></div><div class="">添加到播放列表<span></span></div><div class="">插队到下一集<span></span></div><hr><div class="">查看单集介绍<span></span></div><div class="">收藏单集<span></span></div><div class="">下载<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">一句字幕</p><div class="menu" style="width:170px"><div class="">复制这句<span></span></div><div class="">从这里播放<span></span></div><hr><div class="">复制全部字幕<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">一首曲子</p><div class="menu" style="width:190px"><div class="">收藏曲目<span></span></div><div class="">在 Apple Music 打开<span></span></div><div class="">换词重搜<span></span></div><div class="">复制曲名<span></span></div></div></div>
+</div>
+<p class="sub" style="max-width:1080px">带「…」的先问一句再删（系统自带的确认框）。已经置顶的显示「取消置顶」，已经下载的显示「删除下载…」，依此类推。</p>
+
+<h3>9. 菜单栏和快捷键</h3>
+<div class="row">
+  <div><p class="cap" style="margin-top:0">文件</p><div class="menu" style="width:190px"><div class="">添加电台…<span>⌘N</span></div><div class="">添加播客…<span></span></div><hr><div class="">备份…<span></span></div><div class="">从备份恢复…<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">显示</p><div class="menu" style="width:210px"><div class="">显示 / 隐藏边栏<span>⌃⌘S</span></div><hr><div class="">正在播放<span></span></div><div class="">字幕<span></span></div><div class="">曲目列表 / 播放列表<span></span></div><hr><div class="">刷新<span>⌘R</span></div></div></div>
+  <div><p class="cap" style="margin-top:0">控制</p><div class="menu" style="width:210px"><div class="">播放 / 暂停<span>空格</span></div><div class="">快进 15 秒<span>⇧⌘→</span></div><div class="">快退 15 秒<span>⇧⌘←</span></div><div class="">下一集<span></span></div><hr><div class="">播放倍速　▸<span></span></div><div class="">定时关闭　▸<span></span></div><hr><div class="">开始录音<span></span></div><div class="">回到上次在听<span></span></div></div></div>
+  <div><p class="cap" style="margin-top:0">帮助</p><div class="menu" style="width:150px"><div class="">写邮件反馈…<span></span></div></div></div>
+</div>
+<table class="t">
+  <tr><th>按键</th><th>做什么</th><th>有多确定</th></tr>
+  <tr><td><kbd>空格</kbd></td><td>播放 / 暂停</td><td>确定。所有播放器都是</td></tr>
+  <tr><td><kbd>回车</kbd> / 双击</td><td>播放选中的那一行</td><td>确定</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>在列表里换行</td><td>确定。系统列表自带</td></tr>
+  <tr><td><kbd>⌘N</kbd></td><td>添加电台</td><td>确定。Mac 上「新建」都是它</td></tr>
+  <tr><td><kbd>⌘R</kbd></td><td>刷新单集列表</td><td>确定。和浏览器一样</td></tr>
+  <tr><td><kbd>⌘C</kbd></td><td>字幕面板里：复制虚线上（或现在）那一句</td><td>确定</td></tr>
+  <tr><td><kbd>⌘⌫</kbd></td><td>删除选中的订阅（先问）</td><td>确定。访达里删除就是它</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>关掉气泡和确认框</td><td>确定</td></tr>
+  <tr><td><kbd>⌃⌘S</kbd></td><td>显示 / 隐藏边栏</td><td>确定。系统自带</td></tr>
+  <tr><td><kbd>⇧⌘→</kbd> <kbd>⇧⌘←</kbd></td><td>快进 / 快退 15 秒</td><td><b>不确定。</b>凭印象照苹果的播客 App，做之前要对一遍</td></tr>
+  <tr><td>开关右边面板</td><td>正在播放 / 字幕 / 列表</td><td><b>先不给快捷键。</b>没有大家公认的按法，只放在菜单里</td></tr>
+  <tr><td>键盘上的 ⏯ 键、耳机线控、控制中心</td><td>播放 / 暂停，显示封面</td><td>应该已经能用（和手机锁屏是同一套），做的时候确认</td></tr>
+</table>
+
+<h2>四、功能对照表</h2>
+<p class="lead"><span class="keep">留着</span>　<span class="chg">改 / 加</span>　<span class="mov">挪</span> 换地方　<span class="no">待定 / 没有</span>　<span class="del">去掉</span> 现在 Mac 上有、建议去掉，要你点头</p>
+<table class="t">
+  <tr><th>功能</th><th>手机</th><th>我们的 Mac 现在</th><th>建议</th><th>放在哪、为什么</th></tr>
+  <tr><td>去哪儿</td><td>底下三个标签</td><td>顶上两个页签</td><td class="chg">改</td><td>侧边栏；「我的」各项直接摆出来</td></tr>
+  <tr><td>添加订阅</td><td>右上角 ＋</td><td>右下角浮着的按钮</td><td class="mov">挪</td><td>窗口顶栏「＋ 添加」，⌘N。添加页补上「主持人说什么语言」</td></tr>
+  <tr><td>列表里的封面</td><td>有</td><td>图标</td><td class="chg">加</td><td>同一套封面</td></tr>
+  <tr><td>行的第二行</td><td>地点 · 语言 / 作者</td><td>网址</td><td class="chg">改</td><td>网址是技术细节</td></tr>
+  <tr><td>点一行电台</td><td>点一下就播</td><td>点一下就播</td><td class="chg">改</td><td>单击选中、双击播放、指上去点 ▶（第 2 条）</td></tr>
+  <tr><td>置顶</td><td>图钉</td><td>没有</td><td class="chg">加</td><td>指上去出现；右键里也有</td></tr>
+  <tr><td>电台介绍、节目介绍 ⓘ</td><td>整页</td><td>没有</td><td class="chg">加</td><td>气泡。里面有复制地址、删除</td></tr>
+  <tr><td>删除订阅</td><td>先问</td><td>直接删</td><td class="chg">改</td><td>先问</td></tr>
+  <tr><td>上次在听</td><td>小条上面一条</td><td>没有</td><td class="chg">加</td><td>侧边栏最下面；菜单栏「控制」里也有</td></tr>
+  <tr><td>播放、暂停、快进快退、进度条</td><td>小条 + 播放页</td><td>播放条 + 弹出层里又一份</td><td class="chg">改</td><td>只在底部播放条，一份</td></tr>
+  <tr><td>LIVE / 已暂停</td><td>红字 / 灰字</td><td>红底小标，暂停不变</td><td class="chg">改</td><td>同手机</td></tr>
+  <tr><td>电台 / 播客 / 录音 小标</td><td>有</td><td>没有</td><td class="chg">加</td><td>播放条和面板里，名字上面</td></tr>
+  <tr><td>曲目卡片、唱片、Apple Music</td><td>播放页</td><td>弹出层里的「曲目参考」</td><td class="chg">改</td><td>右边面板「正在播放」</td></tr>
+  <tr><td>收藏当前曲目 / 单集</td><td>曲名旁</td><td>播放条上（只有曲目）</td><td class="keep">留着</td><td>播放条上和面板里各一个；补上收藏单集</td></tr>
+  <tr><td>投送</td><td>右上角</td><td>播放条上</td><td class="keep">留着</td><td>播放条右边</td></tr>
+  <tr><td>定时</td><td>播放页，1～120 分钟</td><td>顶栏，15 / 30 / 60</td><td class="mov">挪</td><td>播放条上，气泡里 1～120 分钟；菜单栏也有</td></tr>
+  <tr><td>倍速</td><td>按钮</td><td>弹出层里，五档</td><td class="mov">挪</td><td>播放条上；档位用手机那一套</td></tr>
+  <tr><td>曲目列表（这个台 / 全部听过）</td><td>一页</td><td>弹出层里的「曲目历史」</td><td class="mov">挪</td><td>右边面板；「全部听过」也在侧边栏「听过的曲目」</td></tr>
+  <tr><td>播放列表（待播，能排顺序）</td><td>一页</td><td>弹窗</td><td class="mov">挪</td><td>右边面板</td></tr>
+  <tr><td>播客播放历史</td><td>我的 → 听过的播客</td><td>播放列表弹窗的第二页</td><td class="mov">挪</td><td>侧边栏「听过的播客」</td></tr>
+  <tr><td>单集介绍</td><td>露出几行 + 展开</td><td>弹出层里的一个页签；列表里一个按钮</td><td class="chg">改</td><td>面板里露出几行 + 展开；列表里右键</td></tr>
+  <tr><td>字幕开关</td><td>「字幕」</td><td>播放条上的图标 + 弹出层里「开启口播字幕」</td><td class="chg">改</td><td>播放条上「字幕」一个</td></tr>
+  <tr><td>字幕列表</td><td>一种</td><td>三种</td><td class="chg">改</td><td>手机那一种，放在右边面板</td></tr>
+  <tr><td>虚线、从这里播放、回到现在这句</td><td>有</td><td>只有带字幕的播客有「回到当前」</td><td class="chg">加</td><td>同手机</td></tr>
+  <tr><td>点一句跳过去</td><td>没有（用虚线或长按）</td><td>单击</td><td class="chg">改</td><td>双击（第 4 条）</td></tr>
+  <tr><td>换字幕语言</td><td>胶囊</td><td>一排按钮里的下拉</td><td class="chg">改</td><td>胶囊</td></tr>
+  <tr><td>电台字幕调整</td><td>太早 / 太迟 / 自动</td><td>同步延迟 -0.5s / +0.5s / 自动</td><td class="chg">改</td><td>同手机，在「⋯」的气泡里</td></tr>
+  <tr><td>复制全部字幕</td><td>长按菜单；电台在「⋯」</td><td>「复制全文」按钮</td><td class="mov">挪</td><td>右键菜单；电台的「⋯」里也有</td></tr>
+  <tr><td>播放条上面的小字幕卡片</td><td>一行</td><td>有，带小锁</td><td class="mov">挪</td><td>变成「正在播放」面板里那块两句的字幕</td></tr>
+  <tr><td>字幕历史（单独一栏，能选最新在前）</td><td>没有</td><td>有</td><td class="del">去掉</td><td>字幕面板往上翻就是以前的</td></tr>
+  <tr><td>「锁定句」小锁</td><td>去掉了</td><td>有</td><td class="del">去掉</td><td>「一翻就停住」代替了它</td></tr>
+  <tr><td>「聆听中」彩色状态小标</td><td>没有</td><td>有</td><td class="del">去掉</td><td>状态写在「现在这句」的位置</td></tr>
+  <tr><td>字幕里用鼠标选中几个字</td><td>没有</td><td>有</td><td class="keep">留着</td><td>Mac 比手机好：选中能查词、翻译（系统自带）。和右键菜单能不能并存，做的时候试</td></tr>
+  <tr><td>收藏曲目列表、换词重搜</td><td>我的 → 收藏曲目</td><td>弹窗</td><td class="mov">挪</td><td>侧边栏里的一页。小标的说法换成手机的（找到了 / 版本可能不同 / 没找到）</td></tr>
+  <tr><td>收藏单集</td><td>有</td><td>没有</td><td class="chg">加</td><td>数据两边本来就共用</td></tr>
+  <tr><td>听到 12:40、已听完</td><td>有</td><td>没有</td><td class="chg">加</td><td>单集表格的「进度」一列</td></tr>
+  <tr><td>下一集播放 / 队列第几</td><td>有</td><td>有</td><td class="keep">留着</td><td>「进度」一列</td></tr>
+  <tr><td>刷新单集</td><td>下拉</td><td>顶栏按钮</td><td class="keep">留着</td><td>加 ⌘R</td></tr>
+  <tr><td>录音、电台录音</td><td>有</td><td>没有</td><td class="no">待定</td><td>第 5 条。图里按「做」画的</td></tr>
+  <tr><td>下载、缓存播客</td><td>有</td><td>没有</td><td class="no">待定</td><td>第 5 条。单集表格里按「做」画了下载和打勾</td></tr>
+  <tr><td>识曲</td><td>按钮（还没开通）</td><td>没有</td><td class="no">没有</td><td>开通了再加，不放一个点了没用的按钮</td></tr>
+  <tr><td>备份和恢复、写邮件、关于</td><td>我的 → 关于和反馈</td><td>没有</td><td class="chg">加</td><td>菜单栏：文件、帮助、App 名字那一栏的「关于」</td></tr>
+  <tr><td>锁屏 / 控制中心上的封面和按键</td><td>有</td><td>应该已有</td><td class="keep">留着</td><td>两边共用，做的时候确认</td></tr>
+  <tr><td>「加入歌单」</td><td>有</td><td>没有</td><td class="no">没有</td><td>苹果只在手机上给这个能力</td></tr>
+  <tr><td>测试电台、测试播客</td><td>有（特别的装法才出现）</td><td>同</td><td class="keep">留着</td><td>不动</td></tr>
+</table>
+
+<h2>五、分几步做</h2>
+<p class="lead">每一步都能单独装上用。第 1 步最小；第 2 步是地基，做完窗口就像电脑软件了。</p>
+<table class="t">
+  <tr><th>#</th><th>做什么</th><th>大小</th><th>用手机现成的</th><th>要挪的、要另做的、可能出的问题</th></tr>
+  <tr><td>1</td><td><b>文字和小毛病。</b>删除前先问；LIVE / 已暂停；第二行不写网址；错的提示改掉</td><td>小</td><td>文字</td><td>基本没有</td></tr>
+  <tr><td>2</td><td><b>新骨架。</b>侧边栏、列表、底部播放条，默认窗口改成 1040 × 680。字幕暂时还开旧的弹出层</td><td>中到大</td><td>播放、定时、倍速的逻辑</td><td>Mac 首页和播放条等于重写。老用户的窗口大小是记住的，要处理第一次打开还是手机形状的情况</td></tr>
+  <tr><td>3</td><td><b>菜单栏和快捷键</b></td><td>小</td><td></td><td>空格不能和输入框抢（在添加页里打空格不能变成暂停）</td></tr>
+  <tr><td>4</td><td><b>封面。</b>列表、播放条、收藏曲目</td><td>小到中</td><td>找图、存图、色块，全在共用的地方</td><td><b>显示封面的那一小块（CoverView）现在在手机的文件夹里，要挪到共用的地方。</b>会碰到手机的文件，但只是搬家</td></tr>
+  <tr><td>5</td><td><b>右边面板：正在播放、曲目列表、播放列表。</b>旧弹出层里这几样搬过来</td><td>中</td><td>找 Apple Music、曲目记录、待播</td><td><b>转动的唱片（VinylRecord）也在手机的文件夹里，要挪到共用的地方。</b>面板和列表抢宽度时怎么收，要调</td></tr>
+  <tr><td>6</td><td><b>字幕面板。</b>列表、虚线、胶囊、字幕调整、提前认。做完，旧弹出层整个删掉</td><td>大</td><td>字幕怎么整理、怎么跟随、状态提示、提前认、字幕调整的算法，全部共用</td><td><b>手机是靠「手指在拖」知道人在翻字幕，Mac 上滚轮和触控板不算拖，这一块要给 Mac 另做</b>（列表本身也是 Mac 自己的一份）。提前认在 Mac 上的速度没量过</td></tr>
+  <tr><td>7</td><td><b>置顶、ⓘ 介绍、右键菜单、指上去出现的按钮</b></td><td>中</td><td>置顶、介绍的内容</td><td>指上去才出现的按钮不好发现，所以右键和菜单栏里都要有一份</td></tr>
+  <tr><td>8</td><td><b>「我的」的几页；备份和恢复</b></td><td>中</td><td>数据和备份逻辑全部现成</td><td>页数多，不难</td></tr>
+  <tr><td>9</td><td><b>上次在听；窗口拉窄时怎么收</b></td><td>小到中</td><td>上次在听的逻辑</td><td>拖窗口在宽窄之间来回时，开着的面板不能丢</td></tr>
+  <tr><td>10</td><td>（定了才做）<b>录音、下载</b></td><td>各一个中</td><td>录音和下载的逻辑</td><td>Mac 上文件存哪、怎么让人拿到，要想清楚</td></tr>
+</table>
+
+<h2>六、现在 Mac 代码里的毛病</h2>
+<div class="note">
+  <p style="margin:0 0 4px">看代码时发现的，只报告，没有改。前三条第 1 步就能顺手修。</p>
+  <ul>
+    <li><b>删除不问。</b>右键「删除电台 / 删除播客」一点就删。</li>
+    <li><b>提示写错。</b>字幕那里写着「可用上方 -2s / +2s 微调」，按钮其实是 -0.5s / +0.5s。</li>
+    <li><b>提示是手机的。</b>单集列表空着时写「下拉刷新」，Mac 上没有下拉。</li>
+    <li><b>弹出层比窗口宽。</b>字幕弹出层最窄 520，主窗口默认 460、最窄 400。</li>
+    <li><b>没带字幕的播客，提前认出来的字幕在 Mac 上可能显示不出来。</b>Mac 的旧页面读的是另一份数据。没在真机上验证。换成新字幕面板后这个问题自然没了。</li>
+    <li><b>倍速和定时各有两套。</b>Mac 自己写死了五档倍速和 15 / 30 / 60 分钟，和手机不是一份。</li>
+    <li><b>Mac 的添加页没有「主持人说什么语言」。</b></li>
+    <li><b>菜单栏是空的，</b>没有任何快捷键。</li>
+    <li><b>说明文档过时。</b>ARCHITECTURE.md 里还写着已经不存在的文件。</li>
+  </ul>
+</div>
+
+<h2>七、和她的 Mac 版有什么不同</h2>
+<p class="lead">她在 main 上的 Mac 版是另一套，各做各的。这里只是列出来，方便你们对着看。</p>
+<table class="t">
+  <tr><th></th><th>她的（main）</th><th>我们的（这份设计）</th></tr>
+  <tr><td class="k">窗口</td><td>小窗口，460 × 740，像放在桌面一角的小播放器</td><td>普通大小的窗口，1040 × 680</td></tr>
+  <tr><td class="k">去哪儿</td><td>顶上一个彩色的「电台 / 播客」切换</td><td>左边侧边栏，多了「我的」</td></tr>
+  <tr><td class="k">播放</td><td>底下一条小条，点开是盖住窗口的一整页</td><td>底下一条一直在的播放条 + 右边能开关的面板</td></tr>
+  <tr><td class="k">字幕</td><td>播放页里两句；点开是歌词式的大字幕，没有时间</td><td>右边面板，带时间，能停住翻、能从某一句播</td></tr>
+  <tr><td class="k">语言、延迟</td><td>齿轮里：语言下拉 + 0 到 25 秒的滑杆</td><td>胶囊换语言；「字幕太早 / 字幕太迟 / 自动」</td></tr>
+  <tr><td class="k">按钮</td><td>纯图标，字幕是方框「CC」</td><td>带字，或鼠标停一下出说明；写「字幕」</td></tr>
+  <tr><td class="k">封面</td><td>图标</td><td>封面、唱片</td></tr>
+  <tr><td class="k">定时</td><td>气泡里滑杆选 1 到 120 分钟</td><td>一样，这个做法直接照用</td></tr>
+  <tr><td class="k">播放列表</td><td>弹窗，能拖着排</td><td>右边面板，一样能拖着排</td></tr>
+</table>
+
+<h2>八、要你定的</h2>
+<div class="note ask">
+  <ol>
+    <li><b>播放条放底部。</b>推荐。能放下进度条，位置和手机的小条一样。另一种是像 Apple Music 放在窗口顶上，更「苹果」，但顶上会很挤。</li>
+    <li><b>列表：单击选中，双击播放，指上去点 ▶ 也能播。</b>推荐，这是 Mac 列表的习惯，也才能用键盘上下选、回车播、右键、删除。另一种是保持现在的「点一下就播」，更直接，但就没有「选中」了。</li>
+    <li><b>「字幕」按钮是开关，一开右边面板自动换到字幕。</b>推荐。另一种是字幕面板开着就是开、关了就是关，少一个概念，但那样就不能一边看「正在播放」一边留着字幕。</li>
+    <li><b>点一句字幕：双击才跳。</b>推荐。另一种是单击就跳（现在的做法，苹果的播客 App 也是）。</li>
+    <li><b>Mac 要不要录音和下载？</b>推荐：录音要，下载先不要（Mac 一般连着网）。两样都放最后做。图里两样都画了，不做的话那几个按钮和侧边栏的「电台录音」就没有。</li>
+    <li><b>默认窗口 1040 × 680，最小 640 × 440。</b>推荐。</li>
+    <li><b>不做 App 自己的音量条。</b>推荐，现在也没有，用系统音量。想要的话放在播放条投送的旁边。</li>
+    <li><b>电台用列表。</b>推荐，你说左边的列表不错。另一种是 Apple Music 那样一格一格的大色块，好看，但置顶、语言这些信息放不下。</li>
+    <li><b>要去掉的三样，点个头：</b>单独的「字幕历史」和最新在前的排法、小锁、「聆听中」小标。</li>
+  </ol>
+  <br><b>你说「开始做」我才动代码。</b>
+</div>
+
+</body></html>
