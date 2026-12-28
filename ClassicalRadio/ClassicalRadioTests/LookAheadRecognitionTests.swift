@@ -61,6 +61,18 @@ final class LookAheadRecognitionTests: XCTestCase {
         XCTAssertTrue(collector.words.allSatisfy { $0.end >= $0.start })
     }
 
+    func testSpeechUtteranceCollector_Add_When_LastWordHasTimeZero_Then_UtteranceKept() {
+        var collector = SpeechUtteranceCollector()
+        let second = [segment("And", 6.0), segment("then.", 0)]
+
+        collector.add([segment("We", 4.0), segment("begin.", 4.3)])
+        collector.add(second)
+        collector.add(second)
+
+        XCTAssertEqual(collector.words.map(\.text), ["We", "begin.", "And", "then."])
+        XCTAssertEqual(collector.words.map(\.start), [4.0, 4.3, 6.0, 6.3])
+    }
+
     // MARK: - Audio
 
     /// A stereo 44.1 kHz file whose sample values rise from 0 to 1, so a sample tells where in the file it is from.
