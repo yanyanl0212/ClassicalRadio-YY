@@ -1,0 +1,75 @@
+name: Release the Mac app
+
+# A tag like polish-v0.1.0 builds the Mac app and puts it on a draft GitHub Release.
+# The release is published by hand, after a look at it.
+
+on:
+  push:
+    tags: ["polish-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Use the newest Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_*.app | grep -vi beta | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
+
+      - name: Test
+        working-directory: ClassicalRadio
+        run: |
+          xcodebuild -project ClassicalRadio.xcodeproj -scheme ClassicalRadio \
+            -destination 'platform=macOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO test
+
+      # Signed ad hoc: no Apple account is involved, and the sandbox still applies.
+      - name: Build
+        working-directory: ClassicalRadio
+        run: |
+          xcodebuild -project ClassicalRadio.xcodeproj -scheme ClassicalRadio \
+            -configuration Release -destination 'generic/platform=macOS' -derivedDataPath build \
+            CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
+            MARKETING_VERSION="${GITHUB_REF_NAME#polish-v}" \
+            CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER}" \
+            build
+
+      - name: Zip
+        run: |
+          ditto -c -k --keepParent \
+            ClassicalRadio/build/Build/Products/Release/ClassicalRadio.app \
+            "ClassicalRadio-mac-${GITHUB_REF_NAME#polish-}.zip"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: ClassicalRadio ${{ github.ref_name }}
+          files: ClassicalRadio-mac-*.zip
+          body: |
+            ## 下载
+
+            下面的 `ClassicalRadio-mac-….zip`，适用于 macOS 14 及以上，苹果芯片和 Intel 的 Mac 都能用。
+
+            ## 安装
+
+            1. 双击下载好的 zip，得到 ClassicalRadio。
+            2. 把它拖进「应用程序」。
+
+            ## 第一次打开
+
+            这个 App 没有经过苹果的公证，第一次打开会被系统拦住，放行一次就可以：
+
+            1. 双击打开，看到「无法打开」的提示后点「完成」。
+            2. 打开「系统设置 → 隐私与安全性」，往下找到「已阻止 ClassicalRadio」，点「仍要打开」。
+
+            之后正常双击打开。
+
+            ## 字幕
+
+            字幕在电脑上识别，需要先打开听写：「系统设置 → 键盘 → 听写」。不开也不影响听电台和播客。
