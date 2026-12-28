@@ -135,6 +135,9 @@
 		A200001000000000000000D1 /* LookAheadCueBuilderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */; };
 		A200001000000000000000D2 /* LookAheadPlannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D2 /* LookAheadPlannerTests.swift */; };
 		A200001000000000000000D3 /* LookAheadTranscriptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D3 /* LookAheadTranscriptTests.swift */; };
+		A100001000000000000000C7 /* LookAheadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C7 /* LookAheadStore.swift */; };
+		A200001000000000000000C7 /* LookAheadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C7 /* LookAheadStore.swift */; };
+		A200001000000000000000D6 /* LookAheadStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D6 /* LookAheadStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -233,6 +236,8 @@
 		B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadCueBuilderTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000D2 /* LookAheadPlannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadPlannerTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000D3 /* LookAheadTranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadTranscriptTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000C7 /* LookAheadStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadStore.swift; sourceTree = "<group>"; };
+		B100001000000000000000D6 /* LookAheadStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -398,6 +403,7 @@
 				B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */,
 				B100001000000000000000D2 /* LookAheadPlannerTests.swift */,
 				B100001000000000000000D3 /* LookAheadTranscriptTests.swift */,
+				B100001000000000000000D6 /* LookAheadStoreTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -430,6 +436,7 @@
 				B100001000000000000000C5 /* QuietCut.swift */,
 				B100001000000000000000C6 /* LookAheadTranscript.swift */,
 				B100001000000000000000CE /* TimedWord.swift */,
+				B100001000000000000000C7 /* LookAheadStore.swift */,
 			);
 			path = LookAhead;
 			sourceTree = "<group>";
@@ -595,6 +602,7 @@
 				A100001000000000000000C5 /* QuietCut.swift in Sources */,
 				A100001000000000000000C6 /* LookAheadTranscript.swift in Sources */,
 				A100001000000000000000CE /* TimedWord.swift in Sources */,
+				A100001000000000000000C7 /* LookAheadStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -655,6 +663,8 @@
 				A200001000000000000000D1 /* LookAheadCueBuilderTests.swift in Sources */,
 				A200001000000000000000D2 /* LookAheadPlannerTests.swift in Sources */,
 				A200001000000000000000D3 /* LookAheadTranscriptTests.swift in Sources */,
+				A200001000000000000000C7 /* LookAheadStore.swift in Sources */,
+				A200001000000000000000D6 /* LookAheadStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

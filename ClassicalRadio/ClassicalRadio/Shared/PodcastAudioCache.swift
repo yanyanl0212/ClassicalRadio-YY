@@ -91,7 +91,7 @@ struct PodcastAudioCache {
         return directory.appendingPathComponent("\(Self.stableFilenameHash(remoteURL.absoluteString)).\(fileExtension)")
     }
 
-    private static func stableFilenameHash(_ string: String) -> String {
+    static func stableFilenameHash(_ string: String) -> String {
         var hash: UInt64 = 14695981039346656037
         for byte in string.utf8 {
             hash ^= UInt64(byte)
