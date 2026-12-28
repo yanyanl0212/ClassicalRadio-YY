@@ -21,7 +21,7 @@ final class CoverImageLoader {
 
     init(folder: URL) {
         self.folder = folder
-        memory.countLimit = 60
+        memory.totalCostLimit = 30 * 1024 * 1024
         Task.detached(priority: .utility) {
             Self.deleteOldFiles(in: folder)
         }
@@ -48,7 +48,7 @@ final class CoverImageLoader {
         let image = await task.value
         loading[url] = nil
         if let image {
-            memory.setObject(image, forKey: url as NSURL)
+            memory.setObject(image, forKey: url as NSURL, cost: image.bytesPerRow * image.height)
         }
         return image
     }

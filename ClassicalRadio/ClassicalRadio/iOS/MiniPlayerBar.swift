@@ -5,6 +5,7 @@ struct MiniPlayerBar: View {
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     /// The kind of subscription the page behind the bar lists. Nil when it lists none.
     var page: SourceType?
@@ -59,6 +60,15 @@ struct MiniPlayerBar: View {
         }
         .sheet(isPresented: $showingPodcastQueueSheet) {
             PodcastQueueAndHistoryView()
+        }
+        // The player page shows this itself while it is open. A recording can stop after it has been closed.
+        .alert("录音", isPresented: Binding(
+            get: { recorder.errorMessage != nil && playerEntry == nil },
+            set: { if !$0 { recorder.errorMessage = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(recorder.errorMessage ?? "")
         }
     }
 

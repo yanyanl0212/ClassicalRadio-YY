@@ -33,9 +33,12 @@ final class PodcastCoverStore: ObservableObject {
 
     /// Reads the feed of each podcast whose cover is not known, so the list has it before the podcast is opened.
     /// Each feed is asked once while the app runs: one without a cover would be read again and again.
+    /// A read that was cancelled does not count, or the podcasts after it would stay without a cover.
     func fetchMissing(for podcasts: [Subscription]) async {
-        for podcast in podcasts where urls[podcast.id] == nil && askedFeeds.insert(podcast.id).inserted {
+        for podcast in podcasts where urls[podcast.id] == nil && !askedFeeds.contains(podcast.id) {
             let feed = try? await RSSFeedService.shared.fetchFeed(from: podcast.urlString)
+            guard !Task.isCancelled else { return }
+            askedFeeds.insert(podcast.id)
             set(feed?.artworkURL, for: podcast.id)
         }
     }

@@ -99,6 +99,11 @@ final class AudioPlayerManager: ObservableObject {
     #endif
 
     private init() {
+        // A podcast's cover can be learned after its episode has started.
+        podcastCoverObserver = PodcastCoverStore.shared.$urls
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.updateCover() }
         transcriber.playbackTimeProvider = { [weak self] in
             self?.currentTime ?? 0
         }
@@ -1352,6 +1357,7 @@ final class AudioPlayerManager: ObservableObject {
 
     private var nowPlayingArtwork: MPMediaItemArtwork?
     private var artworkLoading: Task<Void, Never>?
+    private var podcastCoverObserver: AnyCancellable?
 
     /// Asks Apple Music once for each new track. The answer is kept under the track's name,
     /// so one that comes after the track has changed does not show.
