@@ -9,6 +9,8 @@ struct MacPlayerBar: View {
 
     @EnvironmentObject private var player: AudioPlayerManager
 
+    @State private var isHoveringNowPlaying = false
+
     var body: some View {
         HStack(spacing: 12) {
             if let item = player.currentItem {
@@ -30,30 +32,47 @@ struct MacPlayerBar: View {
         .background(.bar)
     }
 
+    /// The cover and the name open and close the now playing panel. The heart beside them acts on its own.
     private func nowPlaying(_ item: PlaybackItem) -> some View {
-        HStack(spacing: 10) {
-            if let cover = player.currentCover {
-                CoverView(cover: cover)
-                    .frame(width: 48, height: 48)
-            }
-
-            VStack(alignment: .leading, spacing: 1) {
-                Text(item.kindName)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                HStack(spacing: 6) {
-                    Text(verbatim: item.title)
-                        .fontWeight(.semibold)
-                    if item.isLive {
-                        MacLiveTag()
+        HStack(spacing: 6) {
+            Button {
+                panel = panel == .nowPlaying ? nil : .nowPlaying
+            } label: {
+                HStack(spacing: 10) {
+                    if let cover = player.currentCover {
+                        CoverView(cover: cover)
+                            .frame(width: 48, height: 48)
                     }
+
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(item.kindName)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                        HStack(spacing: 6) {
+                            Text(verbatim: item.title)
+                                .fontWeight(.semibold)
+                            if item.isLive {
+                                MacLiveTag()
+                            }
+                        }
+                        Text(verbatim: player.errorMessage ?? player.nowPlayingLine)
+                            .font(.callout)
+                            .foregroundStyle(player.errorMessage == nil ? AppTheme.textSecondary : AppTheme.destructive)
+                    }
+                    .lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Text(verbatim: player.errorMessage ?? player.nowPlayingLine)
-                    .font(.callout)
-                    .foregroundStyle(player.errorMessage == nil ? AppTheme.textSecondary : AppTheme.destructive)
+                .padding(4)
+                .background(
+                    Color.primary.opacity(isHoveringNowPlaying ? 0.06 : 0),
+                    in: RoundedRectangle(cornerRadius: 8, style: .continuous)
+                )
+                .contentShape(Rectangle())
             }
-            .lineLimit(1)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .buttonStyle(.plain)
+            .onHover { isHoveringNowPlaying = $0 }
+            .help(MacPanel.nowPlaying.title(for: item))
+            .accessibilityHint(MacPanel.nowPlaying.title(for: item))
 
             MacNowPlayingHeart(item: item)
                 .buttonStyle(.borderless)

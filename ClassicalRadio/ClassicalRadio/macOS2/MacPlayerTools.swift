@@ -28,21 +28,16 @@ struct MacPlayerTools: View {
                     set: { _ in MacPanel.captionsButtonPressed(panel: $panel, player: player) }
                 )
             )
-            panelToggle(.list, showsTitle: !isCompact)
-            panelToggle(.nowPlaying, showsTitle: false)
-        }
-    }
-
-    private func panelToggle(_ kind: MacPanel, showsTitle: Bool) -> some View {
-        MacBarToggle(
-            title: kind.title(for: item),
-            systemImage: kind.systemImage,
-            showsTitle: showsTitle,
-            isOn: Binding(
-                get: { panel == kind },
-                set: { panel = $0 ? kind : nil }
+            MacBarToggle(
+                title: MacPanel.list.title(for: item),
+                systemImage: MacPanel.list.systemImage,
+                showsTitle: !isCompact,
+                isOn: Binding(
+                    get: { panel == .list },
+                    set: { panel = $0 ? .list : nil }
+                )
             )
-        )
+        }
     }
 
     private var speedMenu: some View {

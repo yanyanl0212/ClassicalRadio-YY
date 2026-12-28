@@ -59,6 +59,8 @@ final class AudioPlayerManager: ObservableObject {
     /// 播客播放历史记录（按最近播放时间倒序，UserDefaults 持久化）
     @Published var podcastPlayHistory: [PodcastPlayHistoryEntry] = []
     @Published var lastPlayedRadio: Subscription?
+    /// Set while the item that plays began because the one before it ended, not because the user chose it.
+    var itemStartedByItself: PlaybackItem?
     /// True after a change between radio and podcast, until the user dismisses the way back.
     var lastRadioPlayedAt: Date?
 
@@ -232,6 +234,7 @@ final class AudioPlayerManager: ObservableObject {
         teardownPlayerObservers()
         transcriber.stop(clearHistory: true)
 
+        itemStartedByItself = nil
         currentItem = item
         if case .episode(let subID, _, let episode) = item {
             pendingResumePosition = resumePosition(subscriptionID: subID, episodeID: episode.id)

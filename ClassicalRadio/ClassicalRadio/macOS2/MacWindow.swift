@@ -89,6 +89,14 @@ struct MacWindow: View {
             openPodcasts = []
         }
         .usesSavedCaptionLanguage()
+        // What the user starts shows itself, unless the panel is open on something that goes on.
+        // An episode that follows by itself changes nothing.
+        .onChange(of: player.currentItem) { old, new in
+            guard let new, new != player.itemStartedByItself else { return }
+            if old == nil || panel == nil || (panel == .captions && !player.captionsAreOn) {
+                panel = .nowPlaying
+            }
+        }
         // Captions end with the station or episode they belong to, and their panel with them.
         .onChange(of: player.captionsAreOn) { _, isOn in
             if !isOn && panel == .captions {

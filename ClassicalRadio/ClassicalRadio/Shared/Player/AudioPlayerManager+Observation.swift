@@ -75,6 +75,7 @@ extension AudioPlayerManager {
                     self.markEpisodeCompletedInHistory(subscriptionID: subID, episodeID: episode.id)
                     // 播完当前单集后，按最新播放列表顺序自动连播下一集
                     if self.playNextInQueue() {
+                        self.itemStartedByItself = self.currentItem
                         return
                     }
                     self.isPlaying = false
