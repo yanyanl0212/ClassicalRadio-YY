@@ -96,6 +96,9 @@ extension CaptionLine {
 
 /// Whether the captions page keeps up with what is being said.
 struct CaptionFollow: Equatable {
+    /// How long a reader who scrolled is left alone before the page follows again.
+    static let secondsBeforeFollowingAgain = 5.0
+
     private(set) var isFollowing = true
 
     mutating func userScrolled() {
@@ -110,6 +113,12 @@ struct CaptionFollow: Equatable {
     func target(in lines: [CaptionLine]) -> CaptionLine.ID? {
         guard isFollowing else { return nil }
         return (lines.last { $0.phase != .upcoming } ?? lines.first)?.id
+    }
+
+    /// How long until the page follows again. Zero or less means now.
+    /// It never gets there while the reader holds the list, as with the pointer over it.
+    static func secondsBeforeFollowing(sinceLastScroll elapsed: TimeInterval, isHeld: Bool) -> TimeInterval {
+        isHeld ? secondsBeforeFollowingAgain : secondsBeforeFollowingAgain - elapsed
     }
 
     /// The line a browsing user would play from: the one whose middle is nearest `y`.

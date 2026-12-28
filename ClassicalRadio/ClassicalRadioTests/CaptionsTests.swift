@@ -132,6 +132,31 @@ final class CaptionsTests: XCTestCase {
         XCTAssertEqual(follow.target(in: lines), lines[1].id)
     }
 
+    func testCaptionFollow_Target_When_LinesAheadArrive_Then_Unchanged() {
+        let known = [cue(0, "A"), cue(5, "B")]
+        let before = CaptionLine.lines(cues: known, activeIndex: 1)
+        let after = CaptionLine.lines(cues: known + [cue(10, "C"), cue(15, "D")], activeIndex: 1)
+
+        var follow = CaptionFollow()
+        XCTAssertEqual(follow.target(in: after), follow.target(in: before), "nothing to scroll to again")
+        XCTAssertEqual(after.prefix(2).map(\.id), before.map(\.id), "the lines there keep their place in the list")
+
+        follow.userScrolled()
+        XCTAssertEqual(follow.target(in: after), follow.target(in: before), "a reader who browses is never moved")
+    }
+
+    func testCaptionFollow_SecondsBeforeFollowing() {
+        let cases: [(name: String, elapsed: TimeInterval, isHeld: Bool, wantsToFollowNow: Bool)] = [
+            ("When_JustScrolled_Then_Waits", 1, false, false),
+            ("When_LeftAloneLongEnough_Then_Follows", 5, false, true),
+            ("When_ThePointerIsOverTheList_Then_NeverFollows", 600, true, false)
+        ]
+        for testCase in cases {
+            let rest = CaptionFollow.secondsBeforeFollowing(sinceLastScroll: testCase.elapsed, isHeld: testCase.isHeld)
+            XCTAssertEqual(rest <= 0, testCase.wantsToFollowNow, testCase.name)
+        }
+    }
+
     func testCaptionFollow_LineNearest_PicksTheLineClosestToThePoint() {
         let above = UUID(), below = UUID()
 

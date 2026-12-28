@@ -88,7 +88,7 @@ struct CaptionList: View {
     }
 
     private func row(_ line: CaptionLine) -> some View {
-        CaptionLineText(line: line)
+        CaptionLineText(line: line, growsWhenCurrent: follow.isFollowing)
             .background {
                 // Only lines that playback can jump to, and only while the user browses.
                 if !follow.isFollowing, line.seekTime != nil {

@@ -6,6 +6,9 @@ import UIKit
 /// One caption with its time: gray once spoken, large and dark while it is spoken, faint before.
 struct CaptionLineText: View {
     let line: CaptionLine
+    /// False while the reader browses. Every line then keeps its height when the sentence spoken changes,
+    /// so the lines being read do not move.
+    var growsWhenCurrent = true
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -13,7 +16,7 @@ struct CaptionLineText: View {
                 .font(.caption2.monospacedDigit())
                 .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
             Text(verbatim: line.text)
-                .font(line.phase == .current ? .title3.weight(.bold) : .body.weight(.medium))
+                .font(line.phase == .current && growsWhenCurrent ? .title3.weight(.bold) : .body.weight(.medium))
                 .foregroundStyle(textColor(for: line.phase))
                 .lineSpacing(3)
         }
@@ -135,6 +138,22 @@ private struct ListeningDots: View {
 final class CaptionBrowse {
     var lineID: CaptionLine.ID?
     @ObservationIgnored var lastScrolled = Date()
+    /// True while the pointer is over the list on the Mac: the reader is still reading.
+    @ObservationIgnored var isHeld = false
+
+    /// Returns when the reader has left the list alone for long enough, or when the task is cancelled.
+    func waitUntilLeftAlone() async {
+        while !Task.isCancelled {
+            let rest = CaptionFollow.secondsBeforeFollowing(
+                sinceLastScroll: Date().timeIntervalSince(lastScrolled),
+                isHeld: isHeld
+            )
+            if rest <= 0 {
+                return
+            }
+            try? await Task.sleep(for: .seconds(rest))
+        }
+    }
 }
 
 /// A line across the middle of the list while the user browses. The sentence under it is the one to play from.
@@ -144,8 +163,6 @@ struct CaptionBrowseLine: View {
     @Binding var follow: CaptionFollow
 
     @EnvironmentObject private var player: AudioPlayerManager
-
-    private static let secondsBeforeFollowingAgain = 5.0
 
     var body: some View {
         let line = lines.first { $0.id == browse.lineID }
@@ -182,13 +199,10 @@ struct CaptionBrowseLine: View {
         .padding(.leading, 20)
         .padding(.trailing, 5)
         .task(id: browse.lineID == nil) {
-            while browse.lineID != nil, !Task.isCancelled {
-                let rest = Self.secondsBeforeFollowingAgain - Date().timeIntervalSince(browse.lastScrolled)
-                if rest <= 0 {
-                    follow.resume()
-                    return
-                }
-                try? await Task.sleep(for: .seconds(rest))
+            guard browse.lineID != nil else { return }
+            await browse.waitUntilLeftAlone()
+            if !Task.isCancelled {
+                follow.resume()
             }
         }
     }

@@ -13,7 +13,6 @@ struct MacCaptionList: View {
     /// Where the followed sentence rests, as a share of the height. Later sentences show below it.
     private static let restingPoint = UnitPoint(x: 0.5, y: 0.6)
     private static let scrollSpace = "captions"
-    private static let secondsBeforeFollowingAgain = 5.0
 
     var body: some View {
         let lines = player.captionLines
@@ -44,7 +43,7 @@ struct MacCaptionList: View {
                 }
                 .coordinateSpace(name: Self.scrollSpace)
                 .background {
-                    MacScrollWatcher(onScroll: userScrolled)
+                    MacScrollWatcher(onScroll: userScrolled(isCoasting:))
                 }
                 .onPreferenceChange(LineMiddlesKey.self) { middles in
                     let nearest = CaptionFollow.line(nearest: geometry.size.height / 2, among: middles)
@@ -55,6 +54,13 @@ struct MacCaptionList: View {
                 .overlay {
                     CaptionBrowseLine(browse: browse, lines: lines, follow: $follow)
                 }
+                // A reader with the pointer over the list is not sent back. The wait starts when it leaves.
+                .onHover { isOver in
+                    browse.isHeld = isOver
+                    if !isOver {
+                        browse.lastScrolled = Date()
+                    }
+                }
                 .onChange(of: follow.target(in: lines)) { _, _ in
                     scrollToTarget(proxy, animated: true)
                 }
@@ -63,13 +69,10 @@ struct MacCaptionList: View {
                 }
                 // Live radio has no line to play from, and comes back by itself all the same.
                 .task(id: follow.isFollowing) {
-                    while !follow.isFollowing, !Task.isCancelled {
-                        let rest = Self.secondsBeforeFollowingAgain - Date().timeIntervalSince(browse.lastScrolled)
-                        if rest <= 0 {
-                            follow.resume()
-                            return
-                        }
-                        try? await Task.sleep(for: .seconds(rest))
+                    guard !follow.isFollowing else { return }
+                    await browse.waitUntilLeftAlone()
+                    if !Task.isCancelled {
+                        follow.resume()
                     }
                 }
                 // A strip of its own under the list, so the button never covers a sentence.
@@ -92,7 +95,7 @@ struct MacCaptionList: View {
     }
 
     private func row(_ line: CaptionLine) -> some View {
-        CaptionLineText(line: line)
+        CaptionLineText(line: line, growsWhenCurrent: follow.isFollowing)
             .background {
                 // Only lines that playback can jump to, and only while the user browses.
                 if !follow.isFollowing, line.seekTime != nil {
@@ -131,9 +134,11 @@ struct MacCaptionList: View {
         player.seek(to: seekTime)
     }
 
-    private func userScrolled() {
+    /// - Parameter isCoasting: The list still rolls after the fingers have left. That alone does not
+    ///   stop the following, or a roll would undo the button that returns to the current sentence.
+    private func userScrolled(isCoasting: Bool) {
         browse.lastScrolled = Date()
-        if follow.isFollowing {
+        if follow.isFollowing && !isCoasting {
             follow.userScrolled()
         }
     }
@@ -157,7 +162,8 @@ struct MacCaptionList: View {
 /// Tells when the user turns the wheel or slides two fingers over this view.
 /// The list scrolling by itself sends no such event, so the two cannot be mistaken for each other.
 private struct MacScrollWatcher: NSViewRepresentable {
-    let onScroll: () -> Void
+    /// The argument tells that the list only rolls on after the fingers have left.
+    let onScroll: (_ isCoasting: Bool) -> Void
 
     func makeNSView(context: Context) -> WatcherView {
         WatcherView()
@@ -168,7 +174,7 @@ private struct MacScrollWatcher: NSViewRepresentable {
     }
 
     final class WatcherView: NSView {
-        var onScroll: (() -> Void)?
+        var onScroll: ((_ isCoasting: Bool) -> Void)?
         private var monitor: Any?
 
         override func viewDidMoveToWindow() {
@@ -182,7 +188,7 @@ private struct MacScrollWatcher: NSViewRepresentable {
                 // Fingers that only rest on the trackpad send an event that moves nothing.
                 if let self, event.window === window, event.scrollingDeltaY != 0,
                    bounds.contains(convert(event.locationInWindow, from: nil)) {
-                    onScroll?()
+                    onScroll?(!event.momentumPhase.isEmpty)
                 }
                 return event
             }
