@@ -21,25 +21,33 @@ private struct MacBackupDialogs: ViewModifier {
     @EnvironmentObject private var store: SubscriptionStore
     @EnvironmentObject private var player: AudioPlayerManager
 
+    @State private var exported: MacBackupFile?
+    @State private var isExporting = false
     @State private var pendingBackup: AppBackup?
     @State private var notice: (title: String, message: String)?
 
     func body(content: Content) -> some View {
-        let backup = request == .save ? AppBackup(store: store, player: player) : nil
-
         content
             // On a view of its own: two file dialogs on one view do not both show.
             .background {
                 Color.clear.fileExporter(
-                    isPresented: isRequested(.save),
-                    document: backup.map(MacBackupFile.init),
+                    isPresented: $isExporting,
+                    document: exported,
                     contentType: .json,
-                    defaultFilename: backup?.fileName
+                    defaultFilename: exported?.backup.fileName
                 ) { result in
                     if case .failure(let error) = result {
                         print("[ClassicalRadio][Backup] \(error)")
                         notice = ("没能备份", AppBackup.couldNotSave)
                     }
+                }
+            }
+            // Taken once: the dialog writes the file after it has closed, and the player changes all the time.
+            .onChange(of: request) { _, new in
+                if new == .save {
+                    exported = MacBackupFile(AppBackup(store: store, player: player))
+                    isExporting = true
+                    request = nil
                 }
             }
             .fileImporter(isPresented: isRequested(.restore), allowedContentTypes: [.json]) { result in
