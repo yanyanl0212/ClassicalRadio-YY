@@ -35,7 +35,7 @@ struct VinylRecord: View {
                         center: .center
                     ))
 
-                TimelineView(.animation(paused: !turns)) { context in
+                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !turns)) { context in
                     label.rotationEffect(.degrees(spin.degrees(at: context.date)))
                 }
                 Circle()

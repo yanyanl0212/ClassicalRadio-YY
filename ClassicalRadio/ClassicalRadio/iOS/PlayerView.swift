@@ -99,7 +99,7 @@ struct PlayerView: View {
     private func artwork(_ cover: Cover, isRecord: Bool) -> some View {
         if isRecord {
             // The captions page covers the record, which then has no reason to turn.
-            VinylRecord(cover: cover, isTurning: player.isPlaying && !isShowingCaptions)
+            VinylRecord(cover: cover, isTurning: player.isPlaying && !player.isBuffering && !isShowingCaptions)
         } else {
             CoverView(cover: cover)
         }
