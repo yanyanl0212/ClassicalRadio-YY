@@ -50,11 +50,7 @@ struct MiniPlayerBar: View {
             }
         }
         .background(AppTheme.miniPlayerBackground)
-        .onChange(of: player.currentItem) { _, item in
-            if let item {
-                transcriber.selectedLanguage = store.speechLanguage(for: item.subscriptionID)
-            }
-        }
+        .usesSavedCaptionLanguage()
         .sheet(item: $playerEntry) { entry in
             PlayerView(startsOnCaptions: entry == .captions, onShowFavoriteTracks: onShowFavoriteTracks)
         }

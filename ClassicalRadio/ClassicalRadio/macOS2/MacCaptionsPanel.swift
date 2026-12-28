@@ -37,11 +37,7 @@ struct MacCaptionsPanel: View {
         Menu {
             Picker("字幕语言", selection: Binding(
                 get: { transcriber.selectedLanguage },
-                set: { language in
-                    store.setSpeechLanguage(language, for: item.subscriptionID)
-                    transcriber.selectedLanguage = language
-                    transcriber.restartIfActive(url: item.url, isLive: item.isLive)
-                }
+                set: { player.setCaptionLanguage($0, for: item, in: store) }
             )) {
                 ForEach(SpeechLanguage.allCases) { language in
                     Text(language.label).tag(language)

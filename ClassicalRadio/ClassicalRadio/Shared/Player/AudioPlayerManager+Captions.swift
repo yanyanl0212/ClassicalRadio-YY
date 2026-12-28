@@ -134,6 +134,13 @@ extension AudioPlayerManager {
         currentItem != nil && subtitlesEnabled && hasCaptionSource
     }
 
+    /// Recognizes in this language from now on, and remembers it for the station or podcast.
+    func setCaptionLanguage(_ language: SpeechLanguage, for item: PlaybackItem, in store: SubscriptionStore) {
+        store.setSpeechLanguage(language, for: item.subscriptionID)
+        transcriber.selectedLanguage = language
+        transcriber.restartIfActive(url: item.url, isLive: item.isLive)
+    }
+
     /// Recognition only runs for items without their own transcript.
     func toggleCaptions() {
         guard let item = currentItem else { return }

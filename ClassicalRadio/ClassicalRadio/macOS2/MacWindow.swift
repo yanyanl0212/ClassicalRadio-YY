@@ -88,6 +88,7 @@ struct MacWindow: View {
         .onChange(of: page) { _, _ in
             openPodcasts = []
         }
+        .usesSavedCaptionLanguage()
         // Captions end with the station or episode they belong to, and their panel with them.
         .onChange(of: player.captionsAreOn) { _, isOn in
             if !isOn && panel == .captions {
