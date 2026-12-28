@@ -238,4 +238,43 @@ final class CoverTests: XCTestCase {
 
         XCTAssertEqual(TrackHistoryStore(fileURL: fileURL).entries.map(\.artworkURL), [album, nil, nil])
     }
+
+    func testRecordSpin_Degrees_TurnsOnlyWhilePlaying() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        let quarterTurn = RecordSpin.secondsPerTurn / 4
+        var spin = RecordSpin()
+        XCTAssertEqual(spin.degrees(at: start.addingTimeInterval(60)), 0, "a record that never played has not turned")
+
+        spin.setTurning(true, at: start)
+        XCTAssertEqual(spin.degrees(at: start.addingTimeInterval(quarterTurn)), 90, accuracy: 0.001)
+
+        spin.setTurning(false, at: start.addingTimeInterval(quarterTurn))
+        XCTAssertEqual(
+            spin.degrees(at: start.addingTimeInterval(quarterTurn + 60)), 90, accuracy: 0.001,
+            "a pause keeps the angle"
+        )
+
+        spin.setTurning(true, at: start.addingTimeInterval(100))
+        XCTAssertEqual(
+            spin.degrees(at: start.addingTimeInterval(100 + quarterTurn)), 180, accuracy: 0.001,
+            "playing again goes on from where it stopped"
+        )
+    }
+
+    func testRecordSpin_SetTurning_RepeatedCallsDoNotRestart() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var spin = RecordSpin()
+        spin.setTurning(true, at: start)
+        spin.setTurning(true, at: start.addingTimeInterval(1))
+
+        XCTAssertEqual(spin.degrees(at: start.addingTimeInterval(RecordSpin.secondsPerTurn / 2)), 180, accuracy: 0.001)
+    }
+
+    func testRecordSpin_Degrees_StaysWithinOneTurn() {
+        let start = Date(timeIntervalSinceReferenceDate: 1_000)
+        var spin = RecordSpin()
+        spin.setTurning(true, at: start)
+
+        XCTAssertEqual(spin.degrees(at: start.addingTimeInterval(RecordSpin.secondsPerTurn * 5.25)), 90, accuracy: 0.001)
+    }
 }
