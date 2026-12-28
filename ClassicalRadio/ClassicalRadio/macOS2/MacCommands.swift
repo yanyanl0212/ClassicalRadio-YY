@@ -70,8 +70,6 @@ struct MacCommands: Commands {
             .disabled(window == nil)
         }
 
-        SidebarCommands()
-
         CommandGroup(before: .sidebar) {
             ForEach(Array((MacPage.library + MacPage.mine).enumerated()), id: \.element) { index, page in
                 Button(page.title) {
