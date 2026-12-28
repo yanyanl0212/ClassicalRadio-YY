@@ -77,7 +77,6 @@ struct ContentView: View {
                             .tag(HomePage.mine)
                     }
                     .tabViewStyle(.page(indexDisplayMode: .never))
-                    .animation(.spring(response: 0.34, dampingFraction: 0.86), value: selectedPage)
                 }
                 .background(Color(uiColor: .systemGroupedBackground))
                 .toolbar(.hidden, for: .navigationBar)
