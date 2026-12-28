@@ -36,6 +36,47 @@ final class AppBackupTests: XCTestCase {
         XCTAssertEqual(backup.fileName, "ClassicalRadio-备份-2027-01-15.json")
     }
 
+    func testAppBackup_Encoded_KeepsTheIntroductionTheUserWrote() throws {
+        var station = Subscription(name: "A", urlString: "https://radio.example/a", type: .radio)
+        station.summary = "我写的介绍"
+        var backup = AppBackup()
+        backup.subscriptions = [station]
+
+        XCTAssertEqual(try AppBackup(data: backup.encoded()).subscriptions.first?.summary, "我写的介绍")
+    }
+
+    /// A file saved before introductions could be written has no such field.
+    func testAppBackup_Init_ReadsAFileFromAnOlderVersion() throws {
+        let old = """
+        {"version":1,"exportedAt":780000000,"subscriptions":[{"id":"\(UUID().uuidString)","name":"A",\
+        "urlString":"https://radio.example/a","type":"radio","dateAdded":780000000}],\
+        "favoriteTracks":[],"favoriteEpisodes":[],"trackHistory":[],"podcastQueue":[],"podcastHistory":[]}
+        """
+
+        let backup = try AppBackup(data: Data(old.utf8))
+
+        XCTAssertEqual(backup.subscriptions.map(\.name), ["A"])
+        XCTAssertNil(backup.subscriptions[0].summary)
+    }
+
+    func testSubscriptionStore_Restore_TakesTheIntroductionUnlessOneIsWrittenHere() throws {
+        let store = SubscriptionStore(defaults: defaults)
+        let plain = try XCTUnwrap(store.subscriptions.first { $0.name == "Radio Swiss Classic" })
+        let written = try XCTUnwrap(store.subscriptions.first { $0.name == "DR P2" })
+        store.setSummary("这里写的", for: written.id)
+        var fromBackup = [plain, written, Subscription(name: "新台", urlString: "https://radio.example/new", type: .radio)]
+        fromBackup[0].summary = "备份里写的"
+        fromBackup[1].summary = "备份里另一句"
+        fromBackup[2].summary = "新台的介绍"
+
+        _ = store.restore(fromBackup)
+
+        let restarted = SubscriptionStore(defaults: defaults)
+        XCTAssertEqual(restarted.subscription(id: plain.id)?.summary, "备份里写的")
+        XCTAssertEqual(restarted.subscription(id: written.id)?.summary, "这里写的")
+        XCTAssertEqual(restarted.subscriptions.last?.summary, "新台的介绍")
+    }
+
     func testAppBackup_Init_RejectsOtherFiles() {
         XCTAssertThrowsError(try AppBackup(data: Data("{\"hello\":1}".utf8)))
     }

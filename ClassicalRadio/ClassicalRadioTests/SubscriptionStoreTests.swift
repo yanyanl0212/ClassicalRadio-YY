@@ -37,6 +37,87 @@ final class SubscriptionStoreTests: XCTestCase {
         }
     }
 
+    func testSubscriptionStore_Init_AddsLaterBuiltInsBelowTheFirst() {
+        let store = SubscriptionStore(defaults: defaults)
+
+        XCTAssertEqual(StationCatalog.laterBuiltIns.count, 27)
+        XCTAssertEqual(Set(StationCatalog.laterBuiltIns.map(\.seedKey)).count, 27)
+        XCTAssertEqual(store.subscriptions.count, 13 + 27)
+        XCTAssertEqual(store.subscriptions.suffix(27).map(\.name), StationCatalog.laterBuiltIns.map(\.name))
+        XCTAssertEqual(store.radioSubscriptions.count, 10 + 16)
+        XCTAssertEqual(store.podcastSubscriptions.suffix(11).map(\.displayedSummary?.isEmpty), Array(repeating: false, count: 11))
+    }
+
+    /// An install from before they existed gets each once, and not the ones it already has by address.
+    func testSubscriptionStore_Init_AddsLaterBuiltInsToAnOlderInstall() throws {
+        let mine = UUID()
+        let saved = """
+        [{"id":"\(mine.uuidString)","name":"我加的 P2","urlString":"https://live-icy.dr.dk/A/A04H.mp3","type":"radio","dateAdded":0}]
+        """
+        defaults.set(Data(saved.utf8), forKey: storageKey)
+        for key in ["the_players_box", "wfan_ny", "classic_fm", "nothing_major", "classic_947", "shengdongjixi",
+                    "bbc_radio_3", "france_musique", "wfmt_chicago", "symphony_924", "rthk_radio_4"] {
+            defaults.set(true, forKey: "seeded_\(key)_v1")
+        }
+
+        let store = SubscriptionStore(defaults: defaults)
+
+        XCTAssertEqual(store.subscriptions.count, 27)
+        XCTAssertEqual(store.subscriptions.first?.id, mine)
+        XCTAssertEqual(store.subscriptions.filter { $0.urlString == "https://live-icy.dr.dk/A/A04H.mp3" }.map(\.name), ["我加的 P2"])
+
+        let klara = try XCTUnwrap(store.subscriptions.first { $0.name == "Klara" })
+        store.delete(klara)
+
+        let restarted = SubscriptionStore(defaults: defaults)
+        XCTAssertEqual(restarted.subscriptions.count, 26)
+        XCTAssertNil(restarted.subscriptions.first { $0.name == "Klara" })
+    }
+
+    func testSubscriptionStore_UnsupportedLanguage() throws {
+        let store = SubscriptionStore(defaults: defaults)
+        store.add(name: "自己加的", urlString: "https://radio.example/live", type: .radio)
+        let danish = try XCTUnwrap(store.subscriptions.first { $0.name == "DR P2" })
+        let dutchPodcast = try XCTUnwrap(store.subscriptions.first { $0.name == "Klassieke Mysteries" })
+        let german = try XCTUnwrap(store.subscriptions.first { $0.name == "Radio Swiss Classic" })
+        let mine = try XCTUnwrap(store.subscriptions.first { $0.name == "自己加的" })
+
+        XCTAssertEqual(store.unsupportedLanguage(for: danish.id), "丹麦语")
+        XCTAssertEqual(store.unsupportedLanguage(for: dutchPodcast.id), "荷兰语")
+        XCTAssertNil(store.unsupportedLanguage(for: german.id))
+        XCTAssertNil(store.unsupportedLanguage(for: mine.id))
+        XCTAssertNil(store.unsupportedLanguage(for: UUID()))
+
+        // The user's choice wins and is remembered. Forgetting it brings the preset back.
+        store.setSpeechLanguage(.german, for: danish.id)
+        let restarted = SubscriptionStore(defaults: defaults)
+        XCTAssertNil(restarted.unsupportedLanguage(for: danish.id))
+        XCTAssertEqual(restarted.speechLanguage(for: danish.id), .german)
+        restarted.setSpeechLanguage(nil, for: danish.id)
+        XCTAssertEqual(restarted.unsupportedLanguage(for: danish.id), "丹麦语")
+    }
+
+    func testSubscriptionStore_SetSummary() throws {
+        let store = SubscriptionStore(defaults: defaults)
+        store.add(name: "自己加的", urlString: "https://radio.example/live", type: .radio)
+        let builtIn = try XCTUnwrap(store.subscriptions.first { $0.name == "DR P2" })
+        let mine = try XCTUnwrap(store.subscriptions.first { $0.name == "自己加的" })
+        XCTAssertEqual(builtIn.displayedSummary, "丹麦公共广播的古典音乐台。")
+        XCTAssertNil(mine.displayedSummary)
+
+        store.setSummary("  哥本哈根的台 \n", for: builtIn.id)
+        store.setSummary("我的台", for: mine.id)
+
+        let restarted = SubscriptionStore(defaults: defaults)
+        XCTAssertEqual(restarted.subscription(id: builtIn.id)?.displayedSummary, "哥本哈根的台")
+        XCTAssertEqual(restarted.subscription(id: mine.id)?.displayedSummary, "我的台")
+
+        restarted.setSummary(" ", for: builtIn.id)
+        restarted.setSummary("", for: mine.id)
+        XCTAssertEqual(restarted.subscription(id: builtIn.id)?.displayedSummary, "丹麦公共广播的古典音乐台。")
+        XCTAssertNil(restarted.subscription(id: mine.id)?.displayedSummary)
+    }
+
     func testSubscriptionStore_SpeechLanguage() throws {
         let store = SubscriptionStore(defaults: defaults)
         store.add(name: "自己加的", urlString: "https://radio.example/live", type: .radio)

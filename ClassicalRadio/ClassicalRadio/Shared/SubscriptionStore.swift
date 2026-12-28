@@ -83,9 +83,24 @@ final class SubscriptionStore: ObservableObject {
             ?? .english
     }
 
-    func setSpeechLanguage(_ language: SpeechLanguage, for id: UUID) {
+    /// The name of the language spoken, when captions cannot recognise it and the user has picked no other.
+    func unsupportedLanguage(for id: UUID) -> String? {
+        guard let subscription = subscription(id: id), subscription.speechLanguage == nil else { return nil }
+        return StationCatalog.info(for: subscription.urlString)?.unsupportedLanguage
+    }
+
+    /// Nil forgets the user's choice.
+    func setSpeechLanguage(_ language: SpeechLanguage?, for id: UUID) {
         guard let index = subscriptions.firstIndex(where: { $0.id == id }) else { return }
-        subscriptions[index].speechLanguage = language.rawValue
+        subscriptions[index].speechLanguage = language?.rawValue
+        save()
+    }
+
+    /// Empty text brings back the introduction the app ships with.
+    func setSummary(_ text: String, for id: UUID) {
+        guard let index = subscriptions.firstIndex(where: { $0.id == id }) else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        subscriptions[index].summary = trimmed.isEmpty ? nil : trimmed
         save()
     }
 
@@ -98,13 +113,17 @@ final class SubscriptionStore: ObservableObject {
     }
 
     /// Adds the stations and podcasts of a backup that are not here yet, matched by address.
+    /// One that is here takes the introduction written in the backup, unless it has its own.
     /// `ids` tells which ID here each backup entry has, because built-in stations get a new ID on every install.
     func restore(_ backup: [Subscription]) -> (added: [Subscription], ids: [UUID: UUID]) {
         var added: [Subscription] = []
         var ids: [UUID: UUID] = [:]
         for item in backup {
-            if let existing = subscriptions.first(where: { $0.type == item.type && $0.urlString == item.urlString }) {
-                ids[item.id] = existing.id
+            if let index = subscriptions.firstIndex(where: { $0.type == item.type && $0.urlString == item.urlString }) {
+                ids[item.id] = subscriptions[index].id
+                if subscriptions[index].summary == nil {
+                    subscriptions[index].summary = item.summary
+                }
             } else {
                 subscriptions.append(item)
                 added.append(item)
@@ -269,6 +288,14 @@ final class SubscriptionStore: ObservableObject {
                 defaults.set(true, forKey: seed.key)
                 didModify = true
             }
+        }
+
+        for builtIn in StationCatalog.laterBuiltIns where !defaults.bool(forKey: builtIn.seedKey) {
+            if !subscriptions.contains(where: { $0.urlString.caseInsensitiveCompare(builtIn.urlString) == .orderedSame }) {
+                subscriptions.append(Subscription(name: builtIn.name, urlString: builtIn.urlString, type: builtIn.type))
+            }
+            defaults.set(true, forKey: builtIn.seedKey)
+            didModify = true
         }
 
         if didModify {

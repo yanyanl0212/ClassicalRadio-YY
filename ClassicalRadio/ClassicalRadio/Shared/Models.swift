@@ -44,6 +44,8 @@ struct Subscription: Identifiable, Codable, Equatable, Hashable {
     var speechLanguage: String?
     /// Nil when not starred.
     var starredAt: Date?
+    /// The introduction the user wrote. Nil means the one the app ships with, if any.
+    var summary: String?
 
     init(
         id: UUID = UUID(),
@@ -65,6 +67,10 @@ struct Subscription: Identifiable, Codable, Equatable, Hashable {
 
     var hostDisplay: String {
         url?.host ?? urlString
+    }
+
+    var displayedSummary: String? {
+        summary ?? StationCatalog.info(for: urlString)?.summary
     }
 }
 
