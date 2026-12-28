@@ -198,19 +198,12 @@ private struct CaptionBrowseLine: View {
 
         HStack(spacing: 6) {
             if let line, let seekTime = line.seekTime {
-                Group {
-                    Text(line.time)
-                        .font(.caption2.monospacedDigit())
-                        .foregroundStyle(AppTheme.textSecondary)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 2)
-                        .background(Capsule().fill(AppTheme.surfaceBackground))
-                    DashedLine()
-                        .stroke(AppTheme.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .frame(height: 1)
-                }
-                // The list under them still scrolls.
-                .allowsHitTesting(false)
+                // Faint, as sentences pass under it. Each already shows its own time.
+                DashedLine()
+                    .stroke(AppTheme.textSecondary.opacity(0.35), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .frame(height: 1)
+                    // The list under it still scrolls.
+                    .allowsHitTesting(false)
 
                 Button {
                     follow.resume()
@@ -229,7 +222,7 @@ private struct CaptionBrowseLine: View {
                 .accessibilityLabel("从这里播放")
             }
         }
-        .padding(.leading, 14)
+        .padding(.leading, 20)
         .padding(.trailing, 5)
         .task(id: browse.lineID == nil) {
             while browse.lineID != nil, !Task.isCancelled {
