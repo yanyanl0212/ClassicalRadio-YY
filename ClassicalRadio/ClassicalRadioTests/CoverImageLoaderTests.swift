@@ -50,7 +50,9 @@ final class CoverImageLoaderTests: XCTestCase {
         try FileManager.default.removeItem(at: picture)
 
         XCTAssertNotNil(first)
-        XCTAssertNotNil(loader.cached(picture), "kept in memory")
+        // Not `cached`: the memory cache may let go of a picture at any time.
+        let again = await loader.image(for: picture)
+        XCTAssertNotNil(again, "kept by the same loader")
         let afterRestart = await CoverImageLoader(folder: cacheFolder).image(for: picture)
         XCTAssertEqual(afterRestart?.width, 200, "kept in the folder")
     }
