@@ -11,8 +11,11 @@ struct SpeechRecognizerLookAheadEngine: LookAheadEngine {
     private static let longestChunkSeconds = 55.0
     private static let shortestChunkSeconds = 35.0
     private static let requestTimeoutSeconds = 60.0
+    /// A request that is turned away, and not one that listened and heard nothing, answers sooner than this.
+    private static let turnedAwaySeconds = 1.0
 
     struct RequestTimedOut: Error {}
+    struct RecognizerBusy: Error {}
     struct RecognizerUnavailable: Error {}
 
     static func make(locale: Locale) -> SpeechRecognizerLookAheadEngine? {
@@ -65,12 +68,19 @@ struct SpeechRecognizerLookAheadEngine: LookAheadEngine {
 
     /// Word times count from the start of `samples`.
     private func words(in samples: [Float], format: AVAudioFormat, recognizer: SFSpeechRecognizer) async throws -> [TimedWord] {
-        let first = try await request(samples, format: format, recognizer: recognizer)
-        guard first.words.isEmpty, first.foundNoSpeech else { return first.words }
-        // A request that starts while an earlier one is still being cancelled ends with the same error as audio
-        // without speech. Only a second answer tells the two apart.
-        try await Task.sleep(for: .seconds(0.5))
-        return try await request(samples, format: format, recognizer: recognizer).words
+        // A request that starts while an earlier one is still being cancelled is turned away with the same error
+        // as audio without speech, only at once.
+        for attempt in 1...2 {
+            let began = Date()
+            let answer = try await request(samples, format: format, recognizer: recognizer)
+            let wasTurnedAway = answer.words.isEmpty && answer.foundNoSpeech
+                && Date().timeIntervalSince(began) < Self.turnedAwaySeconds
+            guard wasTurnedAway else { return answer.words }
+            if attempt == 1 {
+                try await Task.sleep(for: .seconds(0.5))
+            }
+        }
+        throw RecognizerBusy()
     }
 
     private func request(
@@ -93,7 +103,7 @@ struct SpeechRecognizerLookAheadEngine: LookAheadEngine {
         let state = RequestState()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                state.continuation = continuation
+                guard state.begin(continuation) else { return }
                 let task = recognizer.recognitionTask(with: request) { result, error in
                     if let result, result.speechRecognitionMetadata != nil || result.isFinal {
                         state.add(result.bestTranscription.segments.map {
@@ -127,11 +137,23 @@ struct SpeechRecognizerLookAheadEngine: LookAheadEngine {
 private final class RequestState: @unchecked Sendable {
     typealias Outcome = (words: [TimedWord], foundNoSpeech: Bool)
 
-    var continuation: CheckedContinuation<Outcome, Error>?
+    private var continuation: CheckedContinuation<Outcome, Error>?
     private let lock = NSLock()
     private var collector = SpeechUtteranceCollector()
     private var task: SFSpeechRecognitionTask?
     private var isCancelled = false
+
+    /// False when the request was cancelled before it began. The continuation is resumed then.
+    func begin(_ continuation: CheckedContinuation<Outcome, Error>) -> Bool {
+        let isCancelled = lock.withLock { () -> Bool in
+            self.continuation = continuation
+            return self.isCancelled
+        }
+        if isCancelled {
+            finish(throwing: CancellationError())
+        }
+        return !isCancelled
+    }
 
     func add(_ segments: [SpeechUtteranceCollector.Segment]) {
         lock.withLock { collector.add(segments) }
