@@ -202,8 +202,13 @@ struct MiniPlayerBar: View {
     /// The way back after a change between radio and podcast. It stays until used or dismissed:
     /// gone on its own, the thing heard before would be hard to find again.
     private func switchBackStrip(to target: ResumeTarget) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 10) {
+            CoverView(cover: cover(of: target))
+                .frame(width: 30, height: 30)
+
             (Text("上次在听 ") + Text(verbatim: title(of: target)).fontWeight(.semibold))
+                .font(.caption)
+                .foregroundStyle(AppTheme.textPrimary)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
@@ -211,28 +216,36 @@ struct MiniPlayerBar: View {
                 player.resume(target)
             }
             .font(.caption.weight(.semibold))
+            .foregroundStyle(AppTheme.utilitySlate)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(AppTheme.utilitySoftBackground))
             .buttonStyle(.plain)
 
             Button {
-                withAnimation(.easeInOut(duration: 0.2)) {
+                withAnimation {
                     isSwitchBackCollapsed = true
                 }
             } label: {
-                Image(systemName: "xmark")
-                    .font(.system(size: 11, weight: .semibold))
-                    .opacity(0.7)
-                    .frame(width: 28, height: 28)
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(AppTheme.textSecondary)
+                    .frame(width: 40, height: 40)
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("收起")
         }
-        .font(.caption)
-        .foregroundStyle(AppTheme.surfaceBackground)
         .padding(.leading, 16)
-        .padding(.trailing, 8)
-        .padding(.vertical, 4)
-        .background(AppTheme.utilitySlate)
+        .padding(.trailing, 6)
+        .padding(.vertical, 2)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(AppTheme.borderSubtle)
+                .frame(height: 1)
+        }
+        // It leaves to the left, where the tab then stands.
+        .transition(.move(edge: .leading))
     }
 
     /// The strip put away: a tab on the left edge, floating over the list just above the bar.
@@ -243,7 +256,7 @@ struct MiniPlayerBar: View {
             .frame(maxWidth: .infinity)
             .overlay(alignment: .bottomLeading) {
                 Button {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withAnimation {
                         isSwitchBackCollapsed = false
                     }
                 } label: {
@@ -268,6 +281,19 @@ struct MiniPlayerBar: View {
             return store.subscription(id: station.id).map(ResumeTarget.radio)
         }
         return target
+    }
+
+    private func cover(of target: ResumeTarget) -> Cover {
+        switch target {
+        case .radio(let station):
+            return .radio(stationName: station.name, track: nil)
+        case .podcast(let entry):
+            return .podcast(
+                name: entry.podcastName,
+                episodeImage: entry.episode.artworkURL,
+                podcastImage: PodcastCoverStore.shared.url(for: entry.subscriptionID)
+            )
+        }
     }
 
     private func title(of target: ResumeTarget) -> String {
