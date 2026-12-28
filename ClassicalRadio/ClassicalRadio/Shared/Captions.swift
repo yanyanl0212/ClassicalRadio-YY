@@ -111,6 +111,11 @@ struct CaptionFollow: Equatable {
         guard isFollowing else { return nil }
         return (lines.last { $0.phase != .upcoming } ?? lines.first)?.id
     }
+
+    /// The line a browsing user would play from: the one whose middle is nearest `y`.
+    static func line(nearest y: CGFloat, among middles: [CaptionLine.ID: CGFloat]) -> CaptionLine.ID? {
+        middles.min { abs($0.value - y) < abs($1.value - y) }?.key
+    }
 }
 
 /// Shown in place of the current sentence when there is none, or when recognition has stopped.

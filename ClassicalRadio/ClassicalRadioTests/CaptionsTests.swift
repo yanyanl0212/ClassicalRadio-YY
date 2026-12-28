@@ -132,6 +132,14 @@ final class CaptionsTests: XCTestCase {
         XCTAssertEqual(follow.target(in: lines), lines[1].id)
     }
 
+    func testCaptionFollow_LineNearest_PicksTheLineClosestToThePoint() {
+        let above = UUID(), below = UUID()
+
+        XCTAssertEqual(CaptionFollow.line(nearest: 300, among: [above: 250, below: 380]), above)
+        XCTAssertEqual(CaptionFollow.line(nearest: 300, among: [above: 180, below: 340]), below)
+        XCTAssertNil(CaptionFollow.line(nearest: 300, among: [:]), "nothing on screen can be played from")
+    }
+
     func testCaptionStatus_Make() {
         struct Input {
             var isLoadingTranscript = false

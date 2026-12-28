@@ -7,9 +7,15 @@ struct CaptionList: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @State private var follow = CaptionFollow()
+    /// The line the dashed line marks while the user browses.
+    @State private var browsedID: CaptionLine.ID?
+    /// The body does not read it, so a scroll does not redraw the list.
+    @State private var lastScrolled = Date()
 
     /// Where the followed sentence rests, as a share of the height. Later sentences show below it.
     private static let restingPoint = UnitPoint(x: 0.5, y: 0.6)
+    private static let secondsBeforeFollowingAgain = 5.0
+    private static let scrollSpace = "captions"
 
     var body: some View {
         let lines = player.captionLines
@@ -37,6 +43,31 @@ struct CaptionList: View {
                     .padding(.bottom, geometry.size.height * (1 - Self.restingPoint.y))
                     // A few sentences sit at the bottom, where the next one will appear.
                     .frame(minHeight: geometry.size.height, alignment: .bottom)
+                    .background {
+                        GeometryReader { content in
+                            Color.clear.preference(
+                                key: ScrollOffsetKey.self,
+                                value: content.frame(in: .named(Self.scrollSpace)).minY
+                            )
+                        }
+                    }
+                }
+                .coordinateSpace(name: Self.scrollSpace)
+                .onPreferenceChange(ScrollOffsetKey.self) { _ in
+                    lastScrolled = Date()
+                }
+                .onPreferenceChange(LineMiddlesKey.self) { middles in
+                    browsedID = CaptionFollow.line(nearest: geometry.size.height / 2, among: middles)
+                }
+                .task(id: browsedID == nil) {
+                    while browsedID != nil, !Task.isCancelled {
+                        let rest = Self.secondsBeforeFollowingAgain - Date().timeIntervalSince(lastScrolled)
+                        if rest <= 0 {
+                            follow.resume()
+                            return
+                        }
+                        try? await Task.sleep(for: .seconds(rest))
+                    }
                 }
                 // Only a finger starts this. The list scrolling itself does not.
                 .simultaneousGesture(
@@ -63,17 +94,43 @@ struct CaptionList: View {
     }
 
     private func row(_ line: CaptionLine) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(line.time)
-                .font(.caption2.monospacedDigit())
-                .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
+        let isBrowsed = line.id == browsedID
+
+        return VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 8) {
+                Text(line.time)
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
+                if isBrowsed, let seekTime = line.seekTime {
+                    DashedLine()
+                        .stroke(AppTheme.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .frame(height: 1)
+                    // Takes no height of its own, so the sentences do not jump when the line moves to another.
+                    Color.clear
+                        .frame(width: 26, height: 1)
+                        .overlay {
+                            playFromHereButton(seekTime)
+                        }
+                }
+            }
             Text(verbatim: line.text)
                 .font(line.phase == .current ? .title3.weight(.bold) : .body.weight(.medium))
-                .foregroundStyle(textColor(for: line.phase))
+                .foregroundStyle(isBrowsed ? AppTheme.textPrimary : textColor(for: line.phase))
                 .lineSpacing(3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
+        .background {
+            // Only lines that playback can jump to, and only while the user browses.
+            if !follow.isFollowing, line.seekTime != nil {
+                GeometryReader { row in
+                    Color.clear.preference(
+                        key: LineMiddlesKey.self,
+                        value: [line.id: row.frame(in: .named(Self.scrollSpace)).midY]
+                    )
+                }
+            }
+        }
         .contextMenu {
             Button {
                 onCopy(line.text)
@@ -91,6 +148,24 @@ struct CaptionList: View {
             }
         }
         .id(line.id)
+    }
+
+    private func playFromHereButton(_ seekTime: Double) -> some View {
+        Button {
+            follow.resume()
+            player.seek(to: seekTime)
+        } label: {
+            Image(systemName: "play.fill")
+                .font(.system(size: 10))
+                .foregroundStyle(AppTheme.surfaceBackground)
+                .frame(width: 26, height: 26)
+                .background(Circle().fill(AppTheme.utilitySlate))
+                .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+                .padding(9)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("从这里播放")
     }
 
     private func textColor(for phase: CaptionLine.Phase) -> Color {
@@ -131,5 +206,32 @@ struct CaptionList: View {
                 proxy.scrollTo(target, anchor: Self.restingPoint)
             }
         }
+    }
+}
+
+private struct DashedLine: Shape {
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: rect.minX, y: rect.midY))
+        path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
+        return path
+    }
+}
+
+/// How far the list has scrolled. A line that grows does not change it.
+private struct ScrollOffsetKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) {
+        value = nextValue()
+    }
+}
+
+/// Where the middle of each line on screen is, from the top of the list.
+private struct LineMiddlesKey: PreferenceKey {
+    static let defaultValue: [CaptionLine.ID: CGFloat] = [:]
+
+    static func reduce(value: inout [CaptionLine.ID: CGFloat], nextValue: () -> [CaptionLine.ID: CGFloat]) {
+        value.merge(nextValue()) { _, new in new }
     }
 }
