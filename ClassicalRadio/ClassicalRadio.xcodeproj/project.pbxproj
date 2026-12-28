@@ -52,7 +52,7 @@
 		A20000100000000000000056 /* EpisodeFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000056 /* EpisodeFavoritesTests.swift */; };
 		A10000100000000000000057 /* FavoriteTracksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000057 /* FavoriteTracksView.swift */; platformFilter = ios; };
 		A10000100000000000000058 /* MineView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000058 /* MineView.swift */; platformFilter = ios; };
-		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; platformFilter = ios; };
+		A10000100000000000000059 /* DeleteConfirmation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000059 /* DeleteConfirmation.swift */; };
 		A20000100000000000000060 /* TrackFavoritesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000060 /* TrackFavoritesTests.swift */; };
 		A20000100000000000000016 /* FavoriteTrackStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000010000000000000016 /* FavoriteTrackStore.swift */; };
 		A10000100000000000000061 /* PodcastAudioCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000061 /* PodcastAudioCache.swift */; };
@@ -355,6 +355,7 @@
 				B10000100000000000000077 /* Music */,
 				B10000100000000000000090 /* Covers */,
 				B100001000000000000000C0 /* LookAhead */,
+				B10000100000000000000059 /* DeleteConfirmation.swift */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -394,7 +395,6 @@
 				B10000100000000000000053 /* FavoriteEpisodesList.swift */,
 				B10000100000000000000057 /* FavoriteTracksView.swift */,
 				B10000100000000000000058 /* MineView.swift */,
-				B10000100000000000000059 /* DeleteConfirmation.swift */,
 				B10000100000000000000065 /* DownloadedEpisodesList.swift */,
 				B10000100000000000000066 /* RecordingsList.swift */,
 				B10000100000000000000071 /* PodcastHistoryList.swift */,
