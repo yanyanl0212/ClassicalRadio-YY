@@ -7,14 +7,11 @@ struct CaptionList: View {
     @EnvironmentObject private var player: AudioPlayerManager
     @ObservedObject private var transcriber = AudioPlayerManager.shared.transcriber
     @State private var follow = CaptionFollow()
-    /// The line the dashed line marks while the user browses.
-    @State private var browsedID: CaptionLine.ID?
-    /// The body does not read it, so a scroll does not redraw the list.
-    @State private var lastScrolled = Date()
+    /// The body reads nothing from it, so a scroll does not redraw the list.
+    @State private var browse = CaptionBrowse()
 
     /// Where the followed sentence rests, as a share of the height. Later sentences show below it.
     private static let restingPoint = UnitPoint(x: 0.5, y: 0.6)
-    private static let secondsBeforeFollowingAgain = 5.0
     private static let scrollSpace = "captions"
 
     var body: some View {
@@ -55,20 +52,16 @@ struct CaptionList: View {
                 }
                 .coordinateSpace(name: Self.scrollSpace)
                 .onPreferenceChange(ScrollOffsetKey.self) { _ in
-                    lastScrolled = Date()
+                    browse.lastScrolled = Date()
                 }
                 .onPreferenceChange(LineMiddlesKey.self) { middles in
-                    browsedID = CaptionFollow.line(nearest: geometry.size.height / 2, among: middles)
-                }
-                .task(id: browsedID == nil) {
-                    while browsedID != nil, !Task.isCancelled {
-                        let rest = Self.secondsBeforeFollowingAgain - Date().timeIntervalSince(lastScrolled)
-                        if rest <= 0 {
-                            follow.resume()
-                            return
-                        }
-                        try? await Task.sleep(for: .seconds(rest))
+                    let nearest = CaptionFollow.line(nearest: geometry.size.height / 2, among: middles)
+                    if browse.lineID != nearest {
+                        browse.lineID = nearest
                     }
+                }
+                .overlay {
+                    CaptionBrowseLine(browse: browse, lines: lines, follow: $follow)
                 }
                 // Only a finger starts this. The list scrolling itself does not.
                 .simultaneousGesture(
@@ -95,28 +88,13 @@ struct CaptionList: View {
     }
 
     private func row(_ line: CaptionLine) -> some View {
-        let isBrowsed = line.id == browsedID
-
-        return VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 8) {
-                Text(line.time)
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
-                if isBrowsed, let seekTime = line.seekTime {
-                    DashedLine()
-                        .stroke(AppTheme.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .frame(height: 1)
-                    // Takes no height of its own, so the sentences do not jump when the line moves to another.
-                    Color.clear
-                        .frame(width: 26, height: 1)
-                        .overlay {
-                            playFromHereButton(seekTime)
-                        }
-                }
-            }
+        VStack(alignment: .leading, spacing: 2) {
+            Text(line.time)
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(AppTheme.textSecondary.opacity(0.7))
             Text(verbatim: line.text)
                 .font(line.phase == .current ? .title3.weight(.bold) : .body.weight(.medium))
-                .foregroundStyle(isBrowsed ? AppTheme.textPrimary : textColor(for: line.phase))
+                .foregroundStyle(textColor(for: line.phase))
                 .lineSpacing(3)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -157,24 +135,6 @@ struct CaptionList: View {
         .id(line.id)
     }
 
-    private func playFromHereButton(_ seekTime: Double) -> some View {
-        Button {
-            follow.resume()
-            player.seek(to: seekTime)
-        } label: {
-            Image(systemName: "play.fill")
-                .font(.system(size: 10))
-                .foregroundStyle(AppTheme.surfaceBackground)
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(AppTheme.utilitySlate))
-                .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
-                .padding(9)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("从这里播放")
-    }
-
     private func textColor(for phase: CaptionLine.Phase) -> Color {
         switch phase {
         case .past: return AppTheme.textSecondary.opacity(0.8)
@@ -211,6 +171,74 @@ struct CaptionList: View {
             guard follow.target(in: player.captionLines) == target else { return }
             withAnimation(.easeInOut(duration: 0.2)) {
                 proxy.scrollTo(target, anchor: Self.restingPoint)
+            }
+        }
+    }
+}
+
+/// What the browsing line points at. Only the line observes it.
+@Observable
+private final class CaptionBrowse {
+    var lineID: CaptionLine.ID?
+    @ObservationIgnored var lastScrolled = Date()
+}
+
+/// A line across the middle of the list while the user browses. The sentence under it is the one to play from.
+private struct CaptionBrowseLine: View {
+    let browse: CaptionBrowse
+    let lines: [CaptionLine]
+    @Binding var follow: CaptionFollow
+
+    @EnvironmentObject private var player: AudioPlayerManager
+
+    private static let secondsBeforeFollowingAgain = 5.0
+
+    var body: some View {
+        let line = lines.first { $0.id == browse.lineID }
+
+        HStack(spacing: 6) {
+            if let line, let seekTime = line.seekTime {
+                Group {
+                    Text(line.time)
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(AppTheme.textSecondary)
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 2)
+                        .background(Capsule().fill(AppTheme.surfaceBackground))
+                    DashedLine()
+                        .stroke(AppTheme.textSecondary.opacity(0.6), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                        .frame(height: 1)
+                }
+                // The list under them still scrolls.
+                .allowsHitTesting(false)
+
+                Button {
+                    follow.resume()
+                    player.seek(to: seekTime)
+                } label: {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 10))
+                        .foregroundStyle(AppTheme.surfaceBackground)
+                        .frame(width: 26, height: 26)
+                        .background(Circle().fill(AppTheme.utilitySlate))
+                        .shadow(color: .black.opacity(0.15), radius: 4, y: 1)
+                        .padding(9)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("从这里播放")
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 5)
+        .task(id: browse.lineID == nil) {
+            while browse.lineID != nil, !Task.isCancelled {
+                let rest = Self.secondsBeforeFollowingAgain - Date().timeIntervalSince(browse.lastScrolled)
+                if rest <= 0 {
+                    follow.resume()
+                    return
+                }
+                try? await Task.sleep(for: .seconds(rest))
             }
         }
     }
