@@ -33,17 +33,9 @@ extension AudioPlayerManager {
         let summaryBlock = diagnosticLines.joined(separator: "\n")
         print("[ClassicalRadio][PlaybackFailed]\n\(summaryBlock)")
 
-        let isATSError = (domain == NSURLErrorDomain && code == NSURLErrorAppTransportSecurityRequiresSecureConnection)
-            || (underlying?.domain == NSURLErrorDomain && underlying?.code == NSURLErrorAppTransportSecurityRequiresSecureConnection)
-
-        let codeTag = underlying.map { "\($0.domain) \($0.code)" } ?? "\(domain) \(code)"
-        if isATSError {
-            errorMessage = "播放失败（ATS 拦截 HTTP，code -1022）：\(baseDescription)"
-        } else if let statusCode = lastLogEvent?.errorStatusCode, statusCode >= 400 {
-            errorMessage = "播放失败（HTTP \(statusCode) / \(codeTag)）：\(baseDescription)"
-        } else {
-            errorMessage = "播放失败（\(codeTag)）：\(baseDescription)"
-        }
+        let codes = [nsError, underlying].compactMap { $0 }.filter { $0.domain == NSURLErrorDomain }.map(\.code)
+        let failure: PlaybackFailure = codes.contains(where: PlaybackFailure.offlineCodes.contains) ? .noNetwork : .unreachable
+        errorMessage = failure.text(for: currentItem)
         errorDetail = summaryBlock
         updateNowPlayingInfo()
 
@@ -55,9 +47,7 @@ extension AudioPlayerManager {
             probeFailedAudioURL(
                 probeURL,
                 for: failedItem,
-                baseDiagnostic: summaryBlock,
-                baseCodeTag: codeTag,
-                baseDescription: baseDescription
+                baseDiagnostic: summaryBlock
             )
         }
     }
@@ -65,9 +55,7 @@ extension AudioPlayerManager {
     private func probeFailedAudioURL(
         _ url: URL,
         for failedItem: PlaybackItem,
-        baseDiagnostic: String,
-        baseCodeTag: String,
-        baseDescription: String
+        baseDiagnostic: String
     ) {
         Task { [weak self] in
             var request = URLRequest(url: url, timeoutInterval: 8)
@@ -93,29 +81,14 @@ extension AudioPlayerManager {
                 let probeDetail = "\(baseDiagnostic)\nHTTP Probe: status=\(status), contentType=\(contentType)\nFinal URL: \(finalURL)"
                     + (snippet.isEmpty ? "" : "\nServer Response: \(snippet.prefix(240))")
 
-                let friendlyMessage: String
-                switch status {
-                case 403:
-                    if lowerSnippet.contains("geolocation") || lowerSnippet.contains("territory") || lowerSnippet.contains("geo") {
-                        friendlyMessage = "播放失败（HTTP 403 · 地区版权限制）：该音频源限制当前所在地区访问"
-                    } else {
-                        friendlyMessage = "播放失败（HTTP 403 · 服务器拒绝访问）：请检查音频源权限或防盗链限制"
-                    }
-                case 401:
-                    friendlyMessage = "播放失败（HTTP 401 · 需要登录鉴权）：该单集为受保护资源"
-                case 404, 410:
-                    friendlyMessage = "播放失败（HTTP \(status) · 音频链接已失效）：服务器找不到该音频文件"
-                case 451:
-                    friendlyMessage = "播放失败（HTTP 451 · 地区或版权受限）：当前地区无法播放该资源"
-                case 200, 206:
-                    friendlyMessage = "播放失败（HTTP \(status) 可达，但 \(baseCodeTag)）：\(baseDescription)"
-                default:
-                    friendlyMessage = "播放失败（HTTP \(status) / \(baseCodeTag)）：\(baseDescription)"
-                }
+                let isRegionBlock = lowerSnippet.contains("geolocation") || lowerSnippet.contains("territory") || lowerSnippet.contains("geo")
+                let failure = PlaybackFailure(httpStatus: status, isRegionBlock: isRegionBlock)
 
                 await MainActor.run {
                     guard let self, self.currentItem == failedItem, !self.isPlaying else { return }
-                    self.errorMessage = friendlyMessage
+                    if let failure {
+                        self.errorMessage = failure.text(for: failedItem)
+                    }
                     self.errorDetail = probeDetail
                 }
             } catch {

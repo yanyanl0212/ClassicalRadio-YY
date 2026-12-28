@@ -123,7 +123,8 @@ struct MacEpisodeList: View {
                 store.setFeedLanguage(language, for: podcast.id)
             }
         } catch {
-            errorMessage = error.localizedDescription
+            print("[ClassicalRadio][Feed] \(error)")
+            errorMessage = "没能取到单集，检查一下网络再试"
         }
         isLoading = false
     }

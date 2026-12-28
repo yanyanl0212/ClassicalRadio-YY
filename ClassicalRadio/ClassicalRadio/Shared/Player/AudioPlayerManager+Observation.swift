@@ -136,7 +136,8 @@ extension AudioPlayerManager {
             try session.setCategory(.playback, mode: .default, policy: .longFormAudio)
             try session.setActive(true)
         } catch {
-            errorMessage = "音频会话启动失败：\(error.localizedDescription)"
+            print("[ClassicalRadio][AudioSession] \(error)")
+            errorMessage = "现在播不了声音，过一会儿再试"
         }
         #endif
     }

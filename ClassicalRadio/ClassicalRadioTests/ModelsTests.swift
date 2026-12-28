@@ -167,4 +167,39 @@ final class TrackTitlePartsTests: XCTestCase {
         XCTAssertNotEqual(ResumeTarget.podcast(entry("1", at: 1)).key, ResumeTarget.podcast(entry("2", at: 1)).key)
         XCTAssertNotEqual(ResumeTarget.radio(station).key, ResumeTarget.podcast(entry("1", at: 1)).key)
     }
+
+    func testPlaybackFailure_Text() {
+        let url = URL(string: "https://radio.example/a")!
+        let station = PlaybackItem.live(subscriptionID: UUID(), name: "A", url: url)
+        let episode = PlaybackItem.episode(
+            subscriptionID: UUID(), podcastName: "P",
+            episode: Episode(
+                id: "1", title: "E", audioURL: url, pubDate: nil, durationText: nil, summary: nil, artworkURL: nil
+            )
+        )
+        let cases: [(name: String, failure: PlaybackFailure, item: PlaybackItem, want: String)] = [
+            ("When_NoNetwork_Then_SaysSo", .noNetwork, station, "网络不通，播不了"),
+            ("When_AStationFails_Then_NamesTheStation", .unreachable, station, "这个台现在连不上，过一会儿再试"),
+            ("When_AnEpisodeFails_Then_NamesTheEpisode", .unreachable, episode, "这一集现在播不了，过一会儿再试"),
+            ("When_AStationIsBlockedHere_Then_SaysSo", .regionBlocked, station, "这个台在你所在的地区听不了"),
+            ("When_AnEpisodeIsGone_Then_SaysSo", .gone, episode, "这一集的音频已经不在了")
+        ]
+        for testCase in cases {
+            XCTAssertEqual(testCase.failure.text(for: testCase.item), testCase.want, testCase.name)
+        }
+    }
+
+    func testPlaybackFailure_InitHTTPStatus() {
+        let cases: [(name: String, status: Int, isRegionBlock: Bool, want: PlaybackFailure?)] = [
+            ("When_451_Then_RegionBlocked", 451, false, .regionBlocked),
+            ("When_403AboutRegion_Then_RegionBlocked", 403, true, .regionBlocked),
+            ("When_403Otherwise_Then_Nothing", 403, false, nil),
+            ("When_404_Then_Gone", 404, false, .gone),
+            ("When_200_Then_Nothing", 200, false, nil)
+        ]
+        for testCase in cases {
+            let got = PlaybackFailure(httpStatus: testCase.status, isRegionBlock: testCase.isRegionBlock)
+            XCTAssertEqual(got, testCase.want, testCase.name)
+        }
+    }
 }

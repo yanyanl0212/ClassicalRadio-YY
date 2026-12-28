@@ -105,7 +105,8 @@ final class RadioRecorder: ObservableObject {
                 Task { @MainActor in
                     guard let self, self.startedAt == date else { return }
                     self.stop()
-                    self.errorMessage = "录音停了：\(message)。已录的部分会保留。"
+                    print("[ClassicalRadio][Recorder] \(message)")
+                    self.errorMessage = "录音停了，已经录下的部分保留着。"
                 }
             }
         )

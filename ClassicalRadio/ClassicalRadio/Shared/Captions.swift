@@ -209,9 +209,9 @@ enum CaptionFailure: Equatable {
             #endif
         case .noNetwork:
             return "网络不通，字幕停了"
-        case .stream(let error):
-            return error.errorDescription ?? CaptionFailure.unknown.text
-        case .unknown:
+        case .stream(.unsupportedFormat):
+            return "这个台出不了字幕"
+        case .stream, .unknown:
             return "字幕暂时出不来"
         }
     }

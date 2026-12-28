@@ -255,6 +255,43 @@ struct TrackHistoryEntry: Identifiable, Codable, Equatable {
     }
 }
 
+/// Why something does not play, in the listener's words. What the system said goes to the log and to `errorDetail`.
+enum PlaybackFailure: Equatable {
+    case noNetwork
+    case unreachable
+    case regionBlocked
+    case gone
+
+    static let offlineCodes = [
+        NSURLErrorNotConnectedToInternet, NSURLErrorNetworkConnectionLost, NSURLErrorDataNotAllowed
+    ]
+
+    /// What the server's answer to a second request adds. Nil when it adds nothing.
+    init?(httpStatus: Int, isRegionBlock: Bool) {
+        switch httpStatus {
+        case 451: self = .regionBlocked
+        case 403 where isRegionBlock: self = .regionBlocked
+        case 404, 410: self = .gone
+        default: return nil
+        }
+    }
+
+    func text(for item: PlaybackItem?) -> String {
+        let isEpisode = item.map { !$0.isLive } ?? false
+        switch self {
+        case .noNetwork:
+            return "网络不通，播不了"
+        case .unreachable:
+            if case .recording = item { return "这段录音播不了" }
+            return isEpisode ? "这一集现在播不了，过一会儿再试" : "这个台现在连不上，过一会儿再试"
+        case .regionBlocked:
+            return isEpisode ? "这一集在你所在的地区听不了" : "这个台在你所在的地区听不了"
+        case .gone:
+            return isEpisode ? "这一集的音频已经不在了" : "这个台的地址失效了"
+        }
+    }
+}
+
 /// A track title as stations send it, usually "artist - title", split for display.
 struct TrackTitleParts: Equatable {
     let title: String

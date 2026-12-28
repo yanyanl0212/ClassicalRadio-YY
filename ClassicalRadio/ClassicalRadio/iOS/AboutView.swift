@@ -136,7 +136,8 @@ struct AboutView: View {
             try backup.encoded().write(to: url, options: .atomic)
             exportedFile = ExportedFile(url: url)
         } catch {
-            notice = Notice(title: "没能备份", message: error.localizedDescription)
+            print("[ClassicalRadio][Backup] \(error)")
+            notice = Notice(title: "没能备份", message: AppBackup.couldNotSave)
         }
     }
 

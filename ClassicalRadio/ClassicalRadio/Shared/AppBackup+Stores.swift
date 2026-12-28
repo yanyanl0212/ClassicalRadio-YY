@@ -12,6 +12,8 @@ extension AppBackup {
     /// Said before a restore: nothing here is replaced.
     static let keepsWhatIsHere = "\(deviceName)上已有的会留着，只加进没有的。"
 
+    static let couldNotSave = "备份没存下来，换个位置再试。"
+
     /// What the app holds now.
     init(store: SubscriptionStore, player: AudioPlayerManager) {
         self.init()

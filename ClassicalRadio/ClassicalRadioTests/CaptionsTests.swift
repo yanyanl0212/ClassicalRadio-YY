@@ -268,7 +268,7 @@ final class CaptionsTests: XCTestCase {
             ("When_AnotherDomainSaysTheSame_Then_DictationOff",
              NSError(domain: "kAFAssistantErrorDomain", code: 1, userInfo: [NSLocalizedDescriptionKey: dictation]), .dictationOff),
             ("When_TheNetworkFails_Then_NoNetwork", URLError(.notConnectedToInternet), .noNetwork),
-            ("When_TheStationStreamIsBad_Then_ItsOwnWords", HLSError.badStatus(404), .stream(.badStatus(404))),
+            ("When_TheStationStreamIsBad_Then_Stream", HLSError.badStatus(404), .stream(.badStatus(404))),
             ("When_Unknown_Then_Unknown", NSError(domain: "kAFAssistantErrorDomain", code: 1107), .unknown)
         ]
         for testCase in cases {
@@ -277,6 +277,9 @@ final class CaptionsTests: XCTestCase {
         }
         XCTAssertEqual(CaptionFailure.unknown.text, "字幕暂时出不来")
         XCTAssertEqual(CaptionFailure.noNetwork.text, "网络不通，字幕停了")
+        XCTAssertEqual(CaptionFailure.stream(.badStatus(503)).text, "字幕暂时出不来")
+        XCTAssertEqual(CaptionFailure.stream(.invalidPlaylist).text, "字幕暂时出不来")
+        XCTAssertEqual(CaptionFailure.stream(.unsupportedFormat).text, "这个台出不了字幕")
     }
 
     func testLiveStreamTranscriber_LiveDelayForBuffer() {

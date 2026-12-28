@@ -37,7 +37,8 @@ private struct MacBackupDialogs: ViewModifier {
                     defaultFilename: backup?.fileName
                 ) { result in
                     if case .failure(let error) = result {
-                        notice = ("没能备份", error.localizedDescription)
+                        print("[ClassicalRadio][Backup] \(error)")
+                        notice = ("没能备份", AppBackup.couldNotSave)
                     }
                 }
             }
