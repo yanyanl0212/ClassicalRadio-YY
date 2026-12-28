@@ -57,4 +57,24 @@ final class TrackHistoryTests: XCTestCase {
         XCTAssertEqual(kept.last?.title, "Track 1")
         XCTAssertEqual(store.entries(for: stationB).map(\.title), ["Other"])
     }
+
+    func testTrackHistoryStore_Entries_LeavesOutPlayoutLabelsStoredEarlier() throws {
+        let stored = [
+            TrackHistoryEntry(title: "TR 2026 - Trailer", stationID: stationA, stationName: "A", timestamp: Date()),
+            TrackHistoryEntry(title: "Bach - Air", stationID: stationA, stationName: "A", timestamp: Date())
+        ]
+        try FileManager.default.createDirectory(
+            at: fileURL.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try JSONEncoder().encode(stored).write(to: fileURL)
+
+        let store = TrackHistoryStore(fileURL: fileURL)
+        store.add(title: "Satie - Gymnopédie", stationID: stationA, stationName: "A")
+
+        XCTAssertEqual(store.entries.map(\.title), ["Satie - Gymnopédie", "Bach - Air"])
+        XCTAssertEqual(store.entries(for: stationA).map(\.title), ["Satie - Gymnopédie", "Bach - Air"])
+        let onFile = try JSONDecoder().decode([TrackHistoryEntry].self, from: Data(contentsOf: fileURL))
+        XCTAssertEqual(onFile.count, 3)
+    }
 }
