@@ -76,13 +76,20 @@ struct MacTransport: View {
                 value: Binding(
                     get: { isDragging ? draggedTime : player.currentTime },
                     set: { newValue in
-                        draggedTime = newValue
-                        isDragging = true
+                        // A change with no drag around it, as from the keyboard or VoiceOver, has no end to wait for.
+                        if isDragging {
+                            draggedTime = newValue
+                        } else {
+                            player.seek(to: newValue)
+                        }
                     }
                 ),
                 in: 0...max(player.duration, 1),
                 onEditingChanged: { isEditing in
-                    if !isEditing {
+                    if isEditing {
+                        draggedTime = player.currentTime
+                        isDragging = true
+                    } else if isDragging {
                         player.seek(to: draggedTime)
                         isDragging = false
                     }
