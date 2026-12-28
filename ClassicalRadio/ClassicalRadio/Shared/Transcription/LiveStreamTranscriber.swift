@@ -240,11 +240,6 @@ final class LiveStreamTranscriber: ObservableObject {
         }
     }
 
-    func clearHistory() {
-        history.removeAll()
-        clearTransientSentences()
-    }
-
     func start(url: URL, isLive: Bool, clearHistory: Bool = false) {
         stop(clearHistory: clearHistory)
         currentURL = url

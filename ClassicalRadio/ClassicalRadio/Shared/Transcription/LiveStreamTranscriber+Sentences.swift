@@ -3,18 +3,18 @@ import Foundation
 extension LiveStreamTranscriber {
     // MARK: - 句子级展示、自然停顿切分与相似度去重
 
+    /// Only for podcasts. Radio goes through `handleLiveIncomingTranscript`.
     func handleIncomingTranscript(_ raw: String, isFinal: Bool) {
         if raw != pendingRawText {
             lastPartialChangeAt = Date()
         }
         pendingRawText = raw
 
-        let segmentLimit = currentIsLive ? maxLiveCardLength : maxCardLength
         let segments = Self.splitIntoReadableSegments(
             raw,
-            maxLength: segmentLimit,
-            splitOnClausePunctuation: currentIsLive
-        ).filter { !Self.isNoiseOrFiller($0, isLive: currentIsLive) }
+            maxLength: maxCardLength,
+            splitOnClausePunctuation: false
+        ).filter { !Self.isNoiseOrFiller($0, isLive: false) }
         guard let latest = segments.last else { return }
 
         // 先把前面已经完整的句子逐一去重归档（保证不漏句，也不重复刷屏）
@@ -36,34 +36,25 @@ extension LiveStreamTranscriber {
             return
         }
 
-        // 电台直播防跳字抖动：若当前只是一个刚开始蹦出的极短单词碎片且尚未结束，先短暂等待合并再刷新主卡片
-        if currentIsLive && Self.isJitteryShortFragment(latest) && currentSentence.isEmpty == false {
-            scheduleNaturalPauseCommit()
-            return
-        }
-
         // 重置自然停顿切分定时器：如果 1.8 秒内没有新词进来，说明说话人停顿了，自动归档这一小段
         scheduleNaturalPauseCommit()
 
-        let activeInterval = currentIsLive ? livePartialUpdateInterval : partialUpdateInterval
         let elapsed = Date().timeIntervalSince(lastDisplayUpdate)
-        if elapsed >= activeInterval {
+        if elapsed >= partialUpdateInterval {
             applyCurrentSentence(latest)
         } else if throttleWorkItem == nil {
-            let delay = max(0.08, activeInterval - elapsed)
+            let delay = max(0.08, partialUpdateInterval - elapsed)
             let gen = sessionGeneration
             let work = DispatchWorkItem { [weak self] in
                 Task { @MainActor in
                     guard let self, self.isActive, self.sessionGeneration == gen else { return }
                     self.throttleWorkItem = nil
-                    let limit = self.currentIsLive ? self.maxLiveCardLength : self.maxCardLength
                     let currentList = Self.splitIntoReadableSegments(
                         self.pendingRawText,
-                        maxLength: limit,
-                        splitOnClausePunctuation: self.currentIsLive
-                    ).filter { !Self.isNoiseOrFiller($0, isLive: self.currentIsLive) }
-                    if let currentLatest = currentList.last,
-                       !(self.currentIsLive && Self.isJitteryShortFragment(currentLatest) && !self.currentSentence.isEmpty) {
+                        maxLength: self.maxCardLength,
+                        splitOnClausePunctuation: false
+                    ).filter { !Self.isNoiseOrFiller($0, isLive: false) }
+                    if let currentLatest = currentList.last {
                         self.applyCurrentSentence(currentLatest)
                     }
                 }
