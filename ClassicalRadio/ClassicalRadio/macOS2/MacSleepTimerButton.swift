@@ -22,12 +22,13 @@ struct MacSleepTimerButton: View {
         } label: {
             HStack(spacing: 4) {
                 Image(systemName: player.isSleepTimerActive ? "alarm.fill" : "alarm")
+                    .font(MacMetrics.toolFont)
                 if showsRemainingTime, let remaining = player.sleepRemainingText {
                     Text(remaining)
                         .font(.callout.monospacedDigit())
                 }
             }
-            .frame(minWidth: 28, minHeight: 28)
+            .frame(minWidth: MacMetrics.toolButton, minHeight: MacMetrics.toolButton)
             .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)

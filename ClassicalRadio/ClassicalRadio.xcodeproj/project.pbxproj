@@ -187,6 +187,7 @@
 		A10000200000000000000015 /* MacNowPlayingPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000015 /* MacNowPlayingPanel.swift */; platformFilters = (macos, ); };
 		A10000200000000000000016 /* MacTrackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000016 /* MacTrackCard.swift */; platformFilters = (macos, ); };
 		A10000200000000000000017 /* MacQueuePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000017 /* MacQueuePanel.swift */; platformFilters = (macos, ); };
+		A10000200000000000000018 /* MacMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000018 /* MacMetrics.swift */; platformFilters = (macos, ); };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -328,6 +329,7 @@
 		B10000200000000000000015 /* MacNowPlayingPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacNowPlayingPanel.swift; sourceTree = "<group>"; };
 		B10000200000000000000016 /* MacTrackCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacTrackCard.swift; sourceTree = "<group>"; };
 		B10000200000000000000017 /* MacQueuePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacQueuePanel.swift; sourceTree = "<group>"; };
+		B10000200000000000000018 /* MacMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacMetrics.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -584,6 +586,7 @@
 				B10000200000000000000015 /* MacNowPlayingPanel.swift */,
 				B10000200000000000000016 /* MacTrackCard.swift */,
 				B10000200000000000000017 /* MacQueuePanel.swift */,
+				B10000200000000000000018 /* MacMetrics.swift */,
 			);
 			path = macOS2;
 			sourceTree = "<group>";
@@ -788,6 +791,7 @@
 				A10000200000000000000015 /* MacNowPlayingPanel.swift in Sources */,
 				A10000200000000000000016 /* MacTrackCard.swift in Sources */,
 				A10000200000000000000017 /* MacQueuePanel.swift in Sources */,
+				A10000200000000000000018 /* MacMetrics.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

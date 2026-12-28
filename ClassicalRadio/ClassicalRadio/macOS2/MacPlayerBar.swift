@@ -26,7 +26,7 @@ struct MacPlayerBar: View {
             }
         }
         .padding(.horizontal, 14)
-        .frame(height: 74)
+        .frame(height: MacMetrics.barHeight)
         .background(.bar)
     }
 
@@ -84,18 +84,19 @@ struct MacLiveTag: View {
     }
 }
 
-/// An icon button of the player bar: 28 points square, so a pointer hits it easily.
+/// An icon button of the player bar, in a square large enough for a pointer to hit easily.
 struct MacBarButton: View {
     let systemImage: String
     /// Says what a click does, for the tooltip and VoiceOver.
     let label: String
+    var symbolSize = MacMetrics.toolSymbol
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.system(size: 15))
-                .frame(width: 28, height: 28)
+                .font(.system(size: symbolSize, weight: .medium))
+                .frame(width: MacMetrics.toolButton, height: MacMetrics.toolButton)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.borderless)

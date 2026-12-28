@@ -17,17 +17,22 @@ struct MacPlayerTools: View {
             }
             MacSleepTimerButton(showsRemainingTime: !isCompact)
             MacRoutePicker(player: player.activeAVPlayer)
-                .frame(width: 28, height: 28)
-            panelToggle(.list)
-            panelToggle(.nowPlaying)
+                .frame(width: MacMetrics.toolButton, height: MacMetrics.toolButton)
+            panelToggle(.list, showsTitle: !isCompact)
+            panelToggle(.nowPlaying, showsTitle: false)
         }
     }
 
-    private func panelToggle(_ kind: MacPanel) -> some View {
-        MacBarButton(systemImage: kind.systemImage, label: kind.title(for: item)) {
-            panel = panel == kind ? nil : kind
-        }
-        .foregroundStyle(panel == kind ? AnyShapeStyle(.tint) : AnyShapeStyle(AppTheme.utilitySlate))
+    private func panelToggle(_ kind: MacPanel, showsTitle: Bool) -> some View {
+        MacBarToggle(
+            title: kind.title(for: item),
+            systemImage: kind.systemImage,
+            showsTitle: showsTitle,
+            isOn: Binding(
+                get: { panel == kind },
+                set: { panel = $0 ? kind : nil }
+            )
+        )
     }
 
     private var speedMenu: some View {
@@ -40,7 +45,7 @@ struct MacPlayerTools: View {
             }
         } label: {
             Text(PlaybackSpeed.text(player.playbackRate))
-                .monospacedDigit()
+                .font(MacMetrics.toolFont.monospacedDigit())
                 .foregroundStyle(abs(player.playbackRate - 1) < 0.01 ? AppTheme.utilitySlate : AppTheme.warningAmber)
         }
         .menuStyle(.borderlessButton)
@@ -48,6 +53,31 @@ struct MacPlayerTools: View {
         .fixedSize()
         .help("播放倍速")
         .accessibilityLabel("播放倍速")
+    }
+}
+
+/// A button of the player bar that stays lit while what it names is on.
+struct MacBarToggle: View {
+    let title: String
+    let systemImage: String
+    /// False where the bar has no room for words. The tooltip still says them.
+    let showsTitle: Bool
+    @Binding var isOn: Bool
+
+    var body: some View {
+        Toggle(isOn: $isOn) {
+            if showsTitle {
+                Label(title, systemImage: systemImage)
+                    .labelStyle(.titleAndIcon)
+            } else {
+                Image(systemName: systemImage)
+            }
+        }
+        .toggleStyle(.button)
+        .controlSize(.large)
+        .fixedSize()
+        .help(title)
+        .accessibilityLabel(title)
     }
 }
 

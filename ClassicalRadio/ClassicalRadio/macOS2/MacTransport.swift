@@ -20,7 +20,7 @@ struct MacTransport: View {
                 playPauseButton
                 if !item.isLive {
                     skipButton(seconds: 15)
-                    MacBarButton(systemImage: "forward.end.fill", label: "下一集") {
+                    MacBarButton(systemImage: "forward.end.fill", label: "下一集", symbolSize: MacMetrics.skipSymbol) {
                         player.playNextInQueue()
                     }
                     .disabled(player.podcastQueue.isEmpty)
@@ -46,11 +46,11 @@ struct MacTransport: View {
                         .tint(AppTheme.miniPlayerBackground)
                 } else {
                     Image(systemName: player.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 15))
+                        .font(.system(size: MacMetrics.playSymbol))
                         .foregroundStyle(AppTheme.miniPlayerBackground)
                 }
             }
-            .frame(width: 38, height: 38)
+            .frame(width: MacMetrics.playButton, height: MacMetrics.playButton)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -61,7 +61,8 @@ struct MacTransport: View {
     private func skipButton(seconds: Int) -> some View {
         MacBarButton(
             systemImage: seconds < 0 ? "gobackward.\(-seconds)" : "goforward.\(seconds)",
-            label: seconds < 0 ? "快退 \(-seconds) 秒" : "快进 \(seconds) 秒"
+            label: seconds < 0 ? "快退 \(-seconds) 秒" : "快进 \(seconds) 秒",
+            symbolSize: MacMetrics.skipSymbol
         ) {
             player.skip(by: Double(seconds))
         }

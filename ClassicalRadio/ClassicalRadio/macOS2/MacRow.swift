@@ -26,6 +26,7 @@ struct MacRow<Content: View, Actions: View>: View {
 
             actions(isHovered)
                 .buttonStyle(.borderless)
+                .imageScale(MacMetrics.rowSymbolScale)
         }
         .frame(minHeight: 44)
         .onHover { isHovered = $0 }
