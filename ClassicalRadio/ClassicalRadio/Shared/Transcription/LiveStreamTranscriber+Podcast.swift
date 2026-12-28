@@ -5,7 +5,7 @@ import Combine
 extension LiveStreamTranscriber {
     func prepareCachedPodcastAndStart(url: URL) {
         if let localURL = url.isFileURL ? url : PodcastAudioCache.shared.localFile(for: url) {
-            startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: url)
+            startPodcastRecognition(localURL: localURL, remoteURL: url)
             return
         }
 
@@ -26,12 +26,34 @@ extension LiveStreamTranscriber {
                 }
                 self.podcastDownloadObserver = nil
                 if let localURL = PodcastAudioCache.shared.localFile(for: url) {
-                    self.startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: url)
+                    self.startPodcastRecognition(localURL: localURL, remoteURL: url)
                 } else {
                     self.updateHealth(.interrupted(downloads.errorMessage ?? "下载已取消"))
                     downloads.errorMessage = nil
                 }
             }
+    }
+
+    /// Recognises ahead of playback when the language allows it on this device, otherwise in step with playback.
+    private func startPodcastRecognition(localURL: URL, remoteURL: URL) {
+        // A recording is a raw stream, where positions in the file are only estimates.
+        guard !remoteURL.isFileURL, !podcastUsesRealTime else {
+            startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: remoteURL)
+            return
+        }
+        updateHealth(.preparing("正在准备字幕…"))
+        let language = selectedLanguage
+        let gen = sessionGeneration
+        Task {
+            let session = await LookAheadSession.make(file: localURL, audioURL: remoteURL, language: language)
+            guard isActive, sessionGeneration == gen else { return }
+            if let session {
+                startLookAhead(session)
+            } else {
+                podcastUsesRealTime = true
+                startSpeechTaskWithPodcastFile(localURL: localURL, remoteURL: remoteURL)
+            }
+        }
     }
 
     private func startSpeechTaskWithPodcastFile(localURL: URL, remoteURL: URL) {

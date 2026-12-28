@@ -301,6 +301,17 @@ struct SubtitleHistoryItem: Identifiable, Equatable {
         self.sourceLabel = sourceLabel
         self.seekTime = seekTime
     }
+
+    /// Keeps the id of the cue, so a list does not lose its place when the cues are read again.
+    init(cue: TranscriptCue, sourceLabel: String) {
+        self.init(
+            id: cue.id,
+            timestampLabel: cue.formattedStartTime,
+            text: cue.text,
+            sourceLabel: sourceLabel,
+            seekTime: cue.startTime
+        )
+    }
 }
 
 /// 播客待播队列条目（支持「下一集播放」、删除、调序与本地持久化）

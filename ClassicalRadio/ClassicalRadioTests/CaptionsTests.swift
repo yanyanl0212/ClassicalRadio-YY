@@ -23,6 +23,14 @@ final class CaptionsTests: XCTestCase {
         }
     }
 
+    func testCaptionLine_LinesFromCues_When_ActiveIsNotCurrent_Then_ActiveIsPast() {
+        let cues = [cue(0, "A"), cue(751, "B"), cue(2000, "C")]
+
+        let lines = CaptionLine.lines(cues: cues, activeIndex: 1, activeIsCurrent: false)
+
+        XCTAssertEqual(lines.map(\.phase), [.past, .past, .upcoming])
+    }
+
     func testCaptionLine_LinesFromCues_KeepsTimeAndSeekTime() {
         let lines = CaptionLine.lines(cues: [cue(751, "B")], activeIndex: 0)
 

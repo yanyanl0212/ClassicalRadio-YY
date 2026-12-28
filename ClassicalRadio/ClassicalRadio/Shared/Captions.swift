@@ -27,11 +27,12 @@ extension CaptionLine {
         return formatter
     }()
 
-    static func lines(cues: [TranscriptCue], activeIndex: Int?) -> [CaptionLine] {
+    /// - Parameter activeIsCurrent: False when playback has moved past the active line into audio without lines yet.
+    static func lines(cues: [TranscriptCue], activeIndex: Int?, activeIsCurrent: Bool = true) -> [CaptionLine] {
         cues.enumerated().map { index, cue in
             let phase: Phase
             if let activeIndex, index <= activeIndex {
-                phase = index == activeIndex ? .current : .past
+                phase = index == activeIndex && activeIsCurrent ? .current : .past
             } else {
                 phase = .upcoming
             }

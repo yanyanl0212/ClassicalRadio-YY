@@ -40,6 +40,11 @@ final class LiveStreamTranscriber: ObservableObject {
 
     var transcriptText: String { currentSentence }
 
+    /// Podcast lines recognised ahead of playback, upcoming ones included. Empty in every other mode.
+    @Published var lookAheadCues: [TranscriptCue] = []
+    /// Nil unless captions come from recognising ahead.
+    @Published var lookAheadPlayhead: LookAheadPlayhead?
+
     /// 由 AudioPlayerManager 注入，用于读取当前播放时间、倍速与播放状态
     var playbackTimeProvider: (() -> Double)?
     var playbackPlayingProvider: (() -> Bool)?
@@ -72,6 +77,9 @@ final class LiveStreamTranscriber: ObservableObject {
     // 播客模式本地缓存 + 精准时间同步读取器
     var podcastDownloadObserver: AnyCancellable?
     var podcastFeeder: SyncedPodcastAudioFeeder?
+    var lookAheadSession: LookAheadSession?
+    /// Set once recognising ahead turned out not to work for what is playing. Cleared by `stop`.
+    var podcastUsesRealTime = false
 
     // 健康检查与轮换定时器
     var watchdogTimer: Timer?
@@ -185,6 +193,10 @@ final class LiveStreamTranscriber: ObservableObject {
     func handlePlaybackPaused() {
         guard isActive else { return }
         isPausedForPlayback = true
+        if lookAheadSession != nil {
+            refreshLookAhead()
+            return
+        }
         hlsPosition = nil
         if currentIsLive {
             clearLiveDisplayQueue()
@@ -199,6 +211,10 @@ final class LiveStreamTranscriber: ObservableObject {
     func handlePlaybackResumed() {
         guard isActive, isPausedForPlayback, let url = currentURL else { return }
         isPausedForPlayback = false
+        if lookAheadSession != nil {
+            refreshLookAhead()
+            return
+        }
         clearTransientSentences()
         beginRecognitionPipeline(url: url, isLive: currentIsLive)
     }
@@ -206,6 +222,11 @@ final class LiveStreamTranscriber: ObservableObject {
     /// 跳转进度、重听 5 秒或切换语速时，强制清理旧识别任务与旧句并从新位置重建
     func resetForSeekOrRateChange() {
         guard isActive, let url = currentURL else { return }
+        // Lines recognised ahead are placed by their time in the episode, which a jump or a new speed leaves alone.
+        if lookAheadSession != nil {
+            refreshLookAhead()
+            return
+        }
         commitCurrentSentenceIfNeeded()
         clearTransientSentences()
         teardownActiveRecognitionPipeline(keepActiveFlag: true)
@@ -299,6 +320,8 @@ final class LiveStreamTranscriber: ObservableObject {
         liveStationSessionID = UUID()
         clearLiveDisplayQueue()
         teardownActiveRecognitionPipeline(keepActiveFlag: false)
+        endLookAhead()
+        podcastUsesRealTime = false
         clearTransientSentences()
         updateHealth(.idle)
 
@@ -319,7 +342,7 @@ final class LiveStreamTranscriber: ObservableObject {
         }
     }
 
-    private func clearTransientSentences() {
+    func clearTransientSentences() {
         pendingRawText = ""
         currentSentence = ""
         previousSentence = ""

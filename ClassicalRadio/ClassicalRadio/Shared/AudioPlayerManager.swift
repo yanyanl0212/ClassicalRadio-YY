@@ -229,6 +229,12 @@ final class AudioPlayerManager: ObservableObject {
                 )
             }
         }
+        // Recognised ahead of playback: the history only goes up to where playback is.
+        if !currentItem.isLive, transcriber.lookAheadPlayhead != nil {
+            return transcriber.lookAheadCues.map {
+                SubtitleHistoryItem(cue: $0, sourceLabel: LiveStreamTranscriber.lookAheadSourceLabel)
+            }
+        }
         return transcriber.history
     }
 
@@ -633,7 +639,8 @@ final class AudioPlayerManager: ObservableObject {
             // A raw stream has no index, so without this the length and seeking are only a guess.
             asset = AVURLAsset(url: file, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         } else if let localFile = PodcastAudioCache.shared.localFile(for: item.url) {
-            asset = AVURLAsset(url: localFile)
+            // Captions recognised from this file are placed by its exact times.
+            asset = AVURLAsset(url: localFile, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true])
         } else {
             asset = AVURLAsset(
                 url: item.url,
@@ -749,6 +756,7 @@ final class AudioPlayerManager: ObservableObject {
         pendingResumePosition = nil
         currentTime = seconds
         syncActiveTranscriptCue(at: seconds)
+        transcriber.playbackTimeChanged(seconds)
         let cmTime = CMTime(seconds: seconds, preferredTimescale: 600)
         player.seek(to: cmTime, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
             Task { @MainActor in
@@ -863,6 +871,7 @@ final class AudioPlayerManager: ObservableObject {
                 if !self.isSeeking && self.pendingResumePosition == nil && time.seconds.isFinite {
                     self.currentTime = max(0, time.seconds)
                     self.syncActiveTranscriptCue(at: self.currentTime)
+                    self.transcriber.playbackTimeChanged(self.currentTime)
                     self.saveCurrentPodcastProgress()
                 }
                 if let current = self.player?.currentItem {

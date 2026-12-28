@@ -57,6 +57,13 @@ extension AudioPlayerManager {
         if !usesSpeechRecognition {
             return CaptionLine.lines(cues: transcriptCues, activeIndex: activeCueIndex)
         }
+        if let playhead = transcriber.lookAheadPlayhead {
+            return CaptionLine.lines(
+                cues: transcriber.lookAheadCues,
+                activeIndex: playhead.activeIndex,
+                activeIsCurrent: playhead.isRecognized
+            )
+        }
         return CaptionLine.lines(
             history: transcriber.history,
             current: transcriber.currentSentence,

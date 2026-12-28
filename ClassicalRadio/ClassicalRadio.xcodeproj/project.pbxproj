@@ -152,6 +152,8 @@
 		A100001000000000000000CC /* LookAheadSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CC /* LookAheadSession.swift */; };
 		A200001000000000000000CC /* LookAheadSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CC /* LookAheadSession.swift */; };
 		A200001000000000000000D5 /* LookAheadSessionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D5 /* LookAheadSessionTests.swift */; };
+		A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
+		A200001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -260,6 +262,7 @@
 		B100001000000000000000D4 /* LookAheadRecognitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadRecognitionTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000CC /* LookAheadSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadSession.swift; sourceTree = "<group>"; };
 		B100001000000000000000D5 /* LookAheadSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadSessionTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LookAhead.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -447,6 +450,7 @@
 				B100001000000000000000B9 /* LiveStreamTranscriber+LiveCaptions.swift */,
 				B100001000000000000000BA /* LiveStreamTranscriber+Sentences.swift */,
 				B100001000000000000000BB /* LiveStreamTranscriber+Text.swift */,
+				B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */,
 			);
 			path = Transcription;
 			sourceTree = "<group>";
@@ -639,6 +643,7 @@
 				A100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift in Sources */,
 				A100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */,
 				A100001000000000000000CC /* LookAheadSession.swift in Sources */,
+				A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -709,6 +714,7 @@
 				A200001000000000000000D4 /* LookAheadRecognitionTests.swift in Sources */,
 				A200001000000000000000CC /* LookAheadSession.swift in Sources */,
 				A200001000000000000000D5 /* LookAheadSessionTests.swift in Sources */,
+				A200001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
