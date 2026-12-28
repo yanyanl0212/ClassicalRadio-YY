@@ -50,9 +50,12 @@ struct CaptionList: View {
                 .onAppear {
                     scrollToTarget(proxy, animated: false)
                 }
-                .overlay(alignment: .bottom) {
+                // A strip of its own under the list, so the pill never covers a sentence.
+                .safeAreaInset(edge: .bottom, spacing: 0) {
                     if !follow.isFollowing {
                         returnButton(proxy)
+                            .frame(maxWidth: .infinity)
+                            .background(AppTheme.surfaceBackground)
                     }
                 }
             }
@@ -112,8 +115,7 @@ struct CaptionList: View {
                 .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
         }
         .buttonStyle(.plain)
-        .padding(.bottom, 14)
-        .transition(.opacity)
+        .padding(.vertical, 10)
     }
 
     private func scrollToTarget(_ proxy: ScrollViewProxy, animated: Bool) {
