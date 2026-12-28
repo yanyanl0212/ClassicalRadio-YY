@@ -5,6 +5,7 @@ import SwiftUI
 struct MacWindowActions {
     let page: Binding<MacPage>
     let panel: Binding<MacPanel?>
+    let backup: Binding<MacBackupRequest?>
     let add: (SourceType) -> Void
 }
 
@@ -53,6 +54,18 @@ struct MacCommands: Commands {
 
             Button("添加播客…") {
                 window?.add(.podcast)
+            }
+            .disabled(window == nil)
+        }
+
+        CommandGroup(replacing: .importExport) {
+            Button("备份…") {
+                window?.backup.wrappedValue = .save
+            }
+            .disabled(window == nil)
+
+            Button("恢复…") {
+                window?.backup.wrappedValue = .restore
             }
             .disabled(window == nil)
         }

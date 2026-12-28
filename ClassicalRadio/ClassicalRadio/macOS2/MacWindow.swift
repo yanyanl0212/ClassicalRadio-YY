@@ -21,6 +21,7 @@ struct MacWindow: View {
     @State private var addType: SourceType?
     @State private var pendingDeletion: Subscription?
     @State private var panel: MacPanel?
+    @State private var backupRequest: MacBackupRequest?
 
     /// The panel is about what plays, and goes away with it.
     private var shownPanel: MacPanel? {
@@ -82,13 +83,14 @@ struct MacWindow: View {
         // The title bar adds 52 to the height: the window stops at 640 by 440.
         .frame(minWidth: 640, minHeight: 388)
         .environment(\.macAskToDelete) { pendingDeletion = $0 }
-        .focusedSceneValue(\.macWindow, MacWindowActions(page: $page, panel: $panel) { addType = $0 })
+        .focusedSceneValue(\.macWindow, MacWindowActions(page: $page, panel: $panel, backup: $backupRequest) { addType = $0 })
         // Esc, when the menu does not get the key first. With no panel the key is left to the system.
         .onExitCommand(perform: shownPanel == nil ? nil : { panel = nil })
         .onChange(of: page) { _, _ in
             openPodcasts = []
         }
         .usesSavedCaptionLanguage()
+        .macBackup($backupRequest)
         // What the user starts shows itself, unless the panel is open on something that goes on.
         // An episode that follows by itself changes nothing.
         .onChange(of: player.currentItem) { old, new in

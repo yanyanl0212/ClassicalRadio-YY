@@ -166,6 +166,7 @@
 		A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
 		A200001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */; };
 		A10000200000000000000001 /* MacWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000001 /* MacWindow.swift */; platformFilters = (macos, ); };
+		A1000020000000000000001C /* MacBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000020000000000000001C /* MacBackup.swift */; platformFilters = (macos, ); };
 		A10000200000000000000002 /* MacPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000002 /* MacPage.swift */; platformFilters = (macos, ); };
 		A10000200000000000000003 /* MacSidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000003 /* MacSidebar.swift */; platformFilters = (macos, ); };
 		A10000200000000000000004 /* MacLastListenedCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000200000000000000004 /* MacLastListenedCard.swift */; platformFilters = (macos, ); };
@@ -314,6 +315,7 @@
 		B100001000000000000000D5 /* LookAheadSessionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadSessionTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "LiveStreamTranscriber+LookAhead.swift"; sourceTree = "<group>"; };
 		B10000200000000000000001 /* MacWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacWindow.swift; sourceTree = "<group>"; };
+		B1000020000000000000001C /* MacBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacBackup.swift; sourceTree = "<group>"; };
 		B10000200000000000000002 /* MacPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacPage.swift; sourceTree = "<group>"; };
 		B10000200000000000000003 /* MacSidebar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacSidebar.swift; sourceTree = "<group>"; };
 		B10000200000000000000004 /* MacLastListenedCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MacLastListenedCard.swift; sourceTree = "<group>"; };
@@ -577,6 +579,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000200000000000000001 /* MacWindow.swift */,
+				B1000020000000000000001C /* MacBackup.swift */,
 				B10000200000000000000002 /* MacPage.swift */,
 				B10000200000000000000003 /* MacSidebar.swift */,
 				B10000200000000000000004 /* MacLastListenedCard.swift */,
@@ -786,6 +789,7 @@
 				A100001000000000000000CC /* LookAheadSession.swift in Sources */,
 				A100001000000000000000CD /* LiveStreamTranscriber+LookAhead.swift in Sources */,
 				A10000200000000000000001 /* MacWindow.swift in Sources */,
+				A1000020000000000000001C /* MacBackup.swift in Sources */,
 				A10000200000000000000002 /* MacPage.swift in Sources */,
 				A10000200000000000000003 /* MacSidebar.swift in Sources */,
 				A10000200000000000000004 /* MacLastListenedCard.swift in Sources */,
