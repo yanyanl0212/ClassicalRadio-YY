@@ -17,10 +17,15 @@ struct SpeechUtteranceCollector {
     mutating func add(_ segments: [Segment]) {
         // The last result repeats the last utterance when that one was reported already.
         guard let last = segments.last, lastReportedStart.map({ last.start > $0 }) ?? true else { return }
-        for segment in segments {
-            // A word sometimes comes with time 0. No word may begin before the one ahead of it ends.
-            let start = max(segment.start, words.last?.end ?? 0)
-            words.append(TimedWord(text: segment.text, start: start, end: max(start, segment.start + segment.duration)))
+        // A word sometimes comes with time 0. It ended where the next one begins.
+        var starts = segments.map(\.start)
+        for index in starts.indices.dropLast().reversed() where starts[index] == 0 && starts[index + 1] > 0 {
+            starts[index] = max(0, starts[index + 1] - segments[index].duration)
+        }
+        for (segment, reportedStart) in zip(segments, starts) {
+            // No word may begin before the one ahead of it ends.
+            let start = max(reportedStart, words.last?.end ?? 0)
+            words.append(TimedWord(text: segment.text, start: start, end: max(start, reportedStart + segment.duration)))
         }
         lastReportedStart = last.start
     }

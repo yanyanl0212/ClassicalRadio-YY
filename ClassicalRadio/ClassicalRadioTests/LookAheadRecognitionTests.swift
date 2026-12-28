@@ -40,14 +40,24 @@ final class LookAheadRecognitionTests: XCTestCase {
         XCTAssertEqual(collector.words.map(\.text), ["We", "begin."])
     }
 
+    func testSpeechUtteranceCollector_Add_When_WordHasTimeZero_Then_ItEndsWhereTheNextBegins() {
+        var collector = SpeechUtteranceCollector()
+
+        collector.add([segment("Good", 0, 0.5), segment("evening", 0, 0.25), segment("all.", 21.0, 0.25)])
+        collector.add([segment("So", 0, 0.25), segment("then", 25.0, 0.25)])
+
+        XCTAssertEqual(collector.words.map(\.text), ["Good", "evening", "all.", "So", "then"])
+        XCTAssertEqual(collector.words.map(\.start), [20.25, 20.75, 21.0, 24.75, 25.0])
+        XCTAssertEqual(collector.words.map(\.end), [20.75, 21.0, 21.25, 25.0, 25.25])
+    }
+
     func testSpeechUtteranceCollector_Add_When_WordHasTimeZero_Then_NoWordBeginsBeforeTheOneAhead() {
         var collector = SpeechUtteranceCollector()
 
-        collector.add([segment("Hello", 0, 0), segment("there.", 0.4)])
-        collector.add([segment("So", 0, 0), segment("then", 5.0)])
+        collector.add([segment("Hi", 0, 0.5), segment("there.", 0.25, 0.25)])
+        collector.add([segment("So", 0, 2.0), segment("then", 1.0, 0.25)])
 
-        XCTAssertEqual(collector.words.map(\.text), ["Hello", "there.", "So", "then"])
-        XCTAssertEqual(collector.words.map(\.start), [0, 0.4, 0.7, 5.0])
+        XCTAssertEqual(collector.words.map(\.start), [0, 0.5, 0.5, 2.0])
         XCTAssertTrue(collector.words.allSatisfy { $0.end >= $0.start })
     }
 
