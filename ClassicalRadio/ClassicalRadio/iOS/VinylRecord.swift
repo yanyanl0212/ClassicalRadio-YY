@@ -8,10 +8,11 @@ struct VinylRecord: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("vinylRecordIsStopped") private var isStopped = false
     @State private var spin = RecordSpin()
 
     var body: some View {
-        let turns = isTurning && !reduceMotion && scenePhase == .active
+        let turns = isTurning && !isStopped && !reduceMotion && scenePhase == .active
 
         GeometryReader { geometry in
             let side = min(geometry.size.width, geometry.size.height)
@@ -54,6 +55,12 @@ struct VinylRecord: View {
         .onChange(of: turns, initial: true) { _, turns in
             spin.setTurning(turns, at: .now)
         }
-        .accessibilityHidden(true)
+        .contentShape(Circle())
+        .onTapGesture {
+            isStopped.toggle()
+        }
+        .accessibilityElement()
+        .accessibilityLabel("唱片，轻点停止或继续转动")
+        .accessibilityAddTraits(.isButton)
     }
 }
