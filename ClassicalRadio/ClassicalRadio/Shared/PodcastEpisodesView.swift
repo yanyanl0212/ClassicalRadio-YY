@@ -428,6 +428,13 @@ struct EpisodeNotesPayload: Identifiable, Equatable {
         return attributed
     }
 
+    /// The notes as one paragraph. Blank lines would use up the few lines the player page shows.
+    var previewText: String {
+        (notesText ?? "")
+            .split(whereSeparator: \.isWhitespace)
+            .joined(separator: " ")
+    }
+
     var copyableText: String {
         guard let notesText, !notesText.isEmpty else { return "" }
         var header = title

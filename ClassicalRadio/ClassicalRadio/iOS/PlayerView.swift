@@ -21,23 +21,23 @@ struct PlayerView: View {
     var body: some View {
         VStack(spacing: 0) {
             if let item = player.currentItem, let cover = player.currentCover {
-                topBar(for: item)
+                topBar
 
-                CoverView(cover: cover)
+                artwork(cover, isRecord: item.isLive && cover.imageURL != nil)
                     .frame(minWidth: 110, maxWidth: 260, minHeight: 110, maxHeight: 260)
+                    .padding(.vertical, 12)
                     // The cover gives way, so the text and buttons keep their size on a small screen.
                     .layoutPriority(1)
-                    .padding(.vertical, 12)
 
-                PlayerNowPlaying(item: item, onTrackSaved: showSavedHint)
+                PlayerNowPlaying(item: item, captionsAreOn: player.captionsAreOn, onTrackSaved: showSavedHint)
                     .fixedSize(horizontal: false, vertical: true)
+
+                captionArea
 
                 if !item.isLive {
                     PlaybackProgress()
-                        .padding(.top, 10)
+                        .padding(.bottom, 8)
                 }
-
-                captionArea
 
                 PlayerControls(item: item)
                     .fixedSize(horizontal: false, vertical: true)
@@ -62,48 +62,40 @@ struct PlayerView: View {
         }
     }
 
-    private func topBar(for item: PlaybackItem) -> some View {
-        ZStack {
-            HStack {
-                Button {
-                    dismiss()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 17, weight: .semibold))
-                        .foregroundStyle(AppTheme.utilitySlate)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("收起")
-
-                Spacer()
-
-                AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
-                    .frame(width: 24, height: 24)
+    private var topBar: some View {
+        HStack {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(AppTheme.utilitySlate)
                     .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel("收起")
 
-            if item.isLive {
-                liveBadge
-            }
+            Spacer()
+
+            AudioRoutePickerButton(avPlayer: player.activeAVPlayer)
+                .frame(width: 24, height: 24)
+                .frame(width: 44, height: 44)
         }
         .padding(.horizontal, -10)
         .padding(.top, 14)
     }
 
-    private var liveBadge: some View {
-        HStack(spacing: 3) {
-            Circle()
-                .fill(Color.white)
-                .frame(width: 5, height: 5)
-            Text("LIVE")
-                .font(.system(size: 9, weight: .bold))
+    /// A station that shows the album of its track shows it as a record.
+    /// Pass false for `isRecord` to have the square cover everywhere.
+    @ViewBuilder
+    private func artwork(_ cover: Cover, isRecord: Bool) -> some View {
+        if isRecord {
+            // The captions page covers the record, which then has no reason to turn.
+            VinylRecord(cover: cover, isTurning: player.isPlaying && !isShowingCaptions)
+        } else {
+            CoverView(cover: cover)
         }
-        .padding(.horizontal, 5)
-        .padding(.vertical, 2)
-        .background(Capsule().fill(AppTheme.liveBadge))
-        .foregroundStyle(.white)
     }
 
     /// The space between the name and the buttons. Captions show here while they are on.
@@ -118,7 +110,7 @@ struct PlayerView: View {
                     .transition(.opacity)
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .padding(.vertical, 10)
     }
 

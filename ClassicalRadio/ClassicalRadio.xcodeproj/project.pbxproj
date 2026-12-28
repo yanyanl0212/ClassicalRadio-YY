@@ -95,6 +95,9 @@
 		A100001000000000000000A3 /* SleepTimerMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A3 /* SleepTimerMenuButton.swift */; platformFilter = ios; };
 		A10000100000000000000098 /* RecordSpin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000098 /* RecordSpin.swift */; };
 		A20000100000000000000098 /* RecordSpin.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000098 /* RecordSpin.swift */; };
+		A10000100000000000000099 /* VinylRecord.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000099 /* VinylRecord.swift */; platformFilter = ios; };
+		A100001000000000000000A1 /* LiveTag.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A1 /* LiveTag.swift */; platformFilter = ios; };
+		A100001000000000000000A2 /* PlayerTrackCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000A2 /* PlayerTrackCard.swift */; platformFilter = ios; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -170,6 +173,9 @@
 		B10000100000000000000097 /* CoverImageLoaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImageLoaderTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000A3 /* SleepTimerMenuButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SleepTimerMenuButton.swift; sourceTree = "<group>"; };
 		B10000100000000000000098 /* RecordSpin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecordSpin.swift; sourceTree = "<group>"; };
+		B10000100000000000000099 /* VinylRecord.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VinylRecord.swift; sourceTree = "<group>"; };
+		B100001000000000000000A1 /* LiveTag.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveTag.swift; sourceTree = "<group>"; };
+		B100001000000000000000A2 /* PlayerTrackCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerTrackCard.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -297,6 +303,9 @@
 				B10000100000000000000086 /* CaptionList.swift */,
 				B10000100000000000000087 /* CaptionsPage.swift */,
 				B100001000000000000000A3 /* SleepTimerMenuButton.swift */,
+				B10000100000000000000099 /* VinylRecord.swift */,
+				B100001000000000000000A1 /* LiveTag.swift */,
+				B100001000000000000000A2 /* PlayerTrackCard.swift */,
 			);
 			path = iOS;
 			sourceTree = "<group>";
@@ -473,6 +482,9 @@
 				A10000100000000000000095 /* CoverTileView.swift in Sources */,
 				A100001000000000000000A3 /* SleepTimerMenuButton.swift in Sources */,
 				A10000100000000000000098 /* RecordSpin.swift in Sources */,
+				A10000100000000000000099 /* VinylRecord.swift in Sources */,
+				A100001000000000000000A1 /* LiveTag.swift in Sources */,
+				A100001000000000000000A2 /* PlayerTrackCard.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

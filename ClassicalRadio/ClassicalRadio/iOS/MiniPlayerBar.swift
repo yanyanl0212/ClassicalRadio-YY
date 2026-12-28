@@ -85,9 +85,14 @@ struct MiniPlayerBar: View {
                 }
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(AppTheme.textPrimary)
+                    HStack(spacing: 6) {
+                        Text(verbatim: item.title)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.textPrimary)
+                        if item.isLive {
+                            LiveTag()
+                        }
+                    }
                     Text(verbatim: player.errorMessage ?? player.nowPlayingLine)
                         .font(.caption)
                         .foregroundStyle(player.errorMessage == nil ? AppTheme.textSecondary : AppTheme.destructive)
