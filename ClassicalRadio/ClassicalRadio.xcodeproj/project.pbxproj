@@ -138,6 +138,17 @@
 		A100001000000000000000C7 /* LookAheadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C7 /* LookAheadStore.swift */; };
 		A200001000000000000000C7 /* LookAheadStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C7 /* LookAheadStore.swift */; };
 		A200001000000000000000D6 /* LookAheadStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D6 /* LookAheadStoreTests.swift */; };
+		A100001000000000000000C1 /* LookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C1 /* LookAheadEngine.swift */; };
+		A200001000000000000000C1 /* LookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C1 /* LookAheadEngine.swift */; };
+		A100001000000000000000C8 /* LookAheadAudioReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C8 /* LookAheadAudioReader.swift */; };
+		A200001000000000000000C8 /* LookAheadAudioReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C8 /* LookAheadAudioReader.swift */; };
+		A100001000000000000000C9 /* SpeechUtteranceCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C9 /* SpeechUtteranceCollector.swift */; };
+		A200001000000000000000C9 /* SpeechUtteranceCollector.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000C9 /* SpeechUtteranceCollector.swift */; };
+		A100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift */; };
+		A200001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift */; };
+		A100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift */; };
+		A200001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift */; };
+		A200001000000000000000D4 /* LookAheadRecognitionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000D4 /* LookAheadRecognitionTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -238,6 +249,12 @@
 		B100001000000000000000D3 /* LookAheadTranscriptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadTranscriptTests.swift; sourceTree = "<group>"; };
 		B100001000000000000000C7 /* LookAheadStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadStore.swift; sourceTree = "<group>"; };
 		B100001000000000000000D6 /* LookAheadStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadStoreTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000C1 /* LookAheadEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadEngine.swift; sourceTree = "<group>"; };
+		B100001000000000000000C8 /* LookAheadAudioReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadAudioReader.swift; sourceTree = "<group>"; };
+		B100001000000000000000C9 /* SpeechUtteranceCollector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechUtteranceCollector.swift; sourceTree = "<group>"; };
+		B100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognizerLookAheadEngine.swift; sourceTree = "<group>"; };
+		B100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechAnalyzerLookAheadEngine.swift; sourceTree = "<group>"; };
+		B100001000000000000000D4 /* LookAheadRecognitionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookAheadRecognitionTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -404,6 +421,7 @@
 				B100001000000000000000D2 /* LookAheadPlannerTests.swift */,
 				B100001000000000000000D3 /* LookAheadTranscriptTests.swift */,
 				B100001000000000000000D6 /* LookAheadStoreTests.swift */,
+				B100001000000000000000D4 /* LookAheadRecognitionTests.swift */,
 			);
 			path = ClassicalRadioTests;
 			sourceTree = "<group>";
@@ -437,6 +455,11 @@
 				B100001000000000000000C6 /* LookAheadTranscript.swift */,
 				B100001000000000000000CE /* TimedWord.swift */,
 				B100001000000000000000C7 /* LookAheadStore.swift */,
+				B100001000000000000000C1 /* LookAheadEngine.swift */,
+				B100001000000000000000C8 /* LookAheadAudioReader.swift */,
+				B100001000000000000000C9 /* SpeechUtteranceCollector.swift */,
+				B100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift */,
+				B100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift */,
 			);
 			path = LookAhead;
 			sourceTree = "<group>";
@@ -603,6 +626,11 @@
 				A100001000000000000000C6 /* LookAheadTranscript.swift in Sources */,
 				A100001000000000000000CE /* TimedWord.swift in Sources */,
 				A100001000000000000000C7 /* LookAheadStore.swift in Sources */,
+				A100001000000000000000C1 /* LookAheadEngine.swift in Sources */,
+				A100001000000000000000C8 /* LookAheadAudioReader.swift in Sources */,
+				A100001000000000000000C9 /* SpeechUtteranceCollector.swift in Sources */,
+				A100001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift in Sources */,
+				A100001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -665,6 +693,12 @@
 				A200001000000000000000D3 /* LookAheadTranscriptTests.swift in Sources */,
 				A200001000000000000000C7 /* LookAheadStore.swift in Sources */,
 				A200001000000000000000D6 /* LookAheadStoreTests.swift in Sources */,
+				A200001000000000000000C1 /* LookAheadEngine.swift in Sources */,
+				A200001000000000000000C8 /* LookAheadAudioReader.swift in Sources */,
+				A200001000000000000000C9 /* SpeechUtteranceCollector.swift in Sources */,
+				A200001000000000000000CA /* SpeechRecognizerLookAheadEngine.swift in Sources */,
+				A200001000000000000000CB /* SpeechAnalyzerLookAheadEngine.swift in Sources */,
+				A200001000000000000000D4 /* LookAheadRecognitionTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
