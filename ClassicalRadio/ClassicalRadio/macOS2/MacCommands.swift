@@ -33,6 +33,7 @@ private struct MacRefreshKey: FocusedValueKey {
 /// The menu bar: everything the window does with a pointer is also here, with the keys for it.
 struct MacCommands: Commands {
     @ObservedObject var player: AudioPlayerManager
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     @FocusedValue(\.macWindow) private var window
     @FocusedValue(\.macRefresh) private var refresh
@@ -42,6 +43,10 @@ struct MacCommands: Commands {
     /// Something with a length plays: an episode or a recording.
     private var canSeek: Bool {
         player.currentItem.map { !$0.isLive } ?? false
+    }
+
+    private var station: PlaybackItem? {
+        player.currentItem.flatMap { $0.isLive ? $0 : nil }
     }
 
     var body: some Commands {
@@ -152,6 +157,13 @@ struct MacCommands: Commands {
                 }
             }
             .disabled(!canSeek)
+
+            Button(recorder.startedAt == nil ? "开始录音" : "停止录音") {
+                if let station {
+                    recorder.toggle(station: station)
+                }
+            }
+            .disabled(station == nil || !recorder.canToggle(isPlaying: player.isPlaying))
 
             Menu("定时关闭") {
                 ForEach(Self.sleepMinutes, id: \.self) { minutes in

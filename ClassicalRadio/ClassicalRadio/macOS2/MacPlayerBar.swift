@@ -8,6 +8,7 @@ struct MacPlayerBar: View {
     @Binding var panel: MacPanel?
 
     @EnvironmentObject private var player: AudioPlayerManager
+    @ObservedObject private var recorder = RadioRecorder.shared
 
     @State private var isHoveringNowPlaying = false
 
@@ -30,6 +31,14 @@ struct MacPlayerBar: View {
         .padding(.horizontal, 14)
         .frame(height: MacMetrics.barHeight)
         .background(.bar)
+        .alert("录音", isPresented: Binding(
+            get: { recorder.errorMessage != nil },
+            set: { if !$0 { recorder.errorMessage = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(recorder.errorMessage ?? "")
+        }
     }
 
     /// The cover and the name open and close the now playing panel. The heart beside them acts on its own.

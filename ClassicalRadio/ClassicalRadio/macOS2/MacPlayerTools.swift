@@ -2,7 +2,8 @@
 import AVKit
 import SwiftUI
 
-/// The right end of the player bar: speed for what has a length, the sleep timer and where the sound goes.
+/// The right end of the player bar: speed for what has a length, the sleep timer, recording for a station,
+/// and where the sound goes.
 struct MacPlayerTools: View {
     let item: PlaybackItem
     let isCompact: Bool
@@ -16,6 +17,9 @@ struct MacPlayerTools: View {
                 speedMenu
             }
             MacSleepTimerButton(showsRemainingTime: !isCompact)
+            if item.isLive {
+                MacRecordButton(station: item, showsElapsedTime: !isCompact)
+            }
             MacRoutePicker(player: player.activeAVPlayer)
                 .frame(width: MacMetrics.toolButton, height: MacMetrics.toolButton)
             MacBarToggle(
@@ -57,6 +61,48 @@ struct MacPlayerTools: View {
         .fixedSize()
         .help("播放倍速")
         .accessibilityLabel("播放倍速")
+    }
+}
+
+/// Saves the station to a file. A click starts, the next one stops.
+private struct MacRecordButton: View {
+    let station: PlaybackItem
+    /// How long it has recorded shows beside the icon, where there is room.
+    let showsElapsedTime: Bool
+
+    @EnvironmentObject private var player: AudioPlayerManager
+    @ObservedObject private var recorder = RadioRecorder.shared
+
+    var body: some View {
+        let startedAt = recorder.startedAt
+        let label = startedAt == nil ? "录音" : "停止录音"
+
+        Button {
+            recorder.toggle(station: station)
+        } label: {
+            HStack(spacing: 4) {
+                if let startedAt {
+                    Group {
+                        Image(systemName: "stop.circle.fill")
+                            .font(MacMetrics.toolFont)
+                        if showsElapsedTime {
+                            Text(startedAt, style: .timer)
+                                .font(.callout.monospacedDigit())
+                        }
+                    }
+                    .foregroundStyle(AppTheme.liveBadge)
+                } else {
+                    Image(systemName: "record.circle")
+                        .font(MacMetrics.toolFont)
+                }
+            }
+            .frame(minWidth: MacMetrics.toolButton, minHeight: MacMetrics.toolButton)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .disabled(!recorder.canToggle(isPlaying: player.isPlaying))
+        .help(label)
+        .accessibilityLabel(label)
     }
 }
 
