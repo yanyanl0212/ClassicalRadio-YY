@@ -2,9 +2,7 @@ import XCTest
 
 @MainActor
 final class FavoriteTrackStoreTests: XCTestCase {
-    /// Its own, so that two runs of the tests at once do not write over each other.
-    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
-    private lazy var defaults = UserDefaults(suiteName: suiteName)!
+    private let defaults = MemoryDefaults()
     private let storageKey = "classical_radio_favorite_tracks_v1"
     private let exactMatch = """
     {"results":[{"trackName":"Clair de lune","artistName":"Claude Debussy","collectionName":"Debussy: Suite bergamasque","trackViewUrl":"https://music.example/1"}]}
@@ -19,7 +17,6 @@ final class FavoriteTrackStoreTests: XCTestCase {
     override func tearDown() async throws {
         URLProtocol.unregisterClass(SearchStub.self)
         defaults.removeObject(forKey: storageKey)
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testFavoriteTrackStore_MatchTrackInBackground() async throws {

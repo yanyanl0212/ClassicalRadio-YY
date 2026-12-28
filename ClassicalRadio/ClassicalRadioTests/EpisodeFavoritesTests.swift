@@ -2,9 +2,7 @@ import XCTest
 
 @MainActor
 final class FavoriteEpisodeStoreTests: XCTestCase {
-    /// Its own, so that two runs of the tests at once do not write over each other.
-    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
-    private lazy var defaults = UserDefaults(suiteName: suiteName)!
+    private let defaults = MemoryDefaults()
     private let storageKey = "classical_radio_favorite_episodes_v1"
     private let podcastID = UUID()
 
@@ -14,7 +12,6 @@ final class FavoriteEpisodeStoreTests: XCTestCase {
 
     override func tearDown() async throws {
         defaults.removeObject(forKey: storageKey)
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testFavoriteEpisodeStore_ToggleFavorite_SurvivesRestart() {

@@ -2,9 +2,7 @@ import XCTest
 
 @MainActor
 final class SubscriptionStoreTests: XCTestCase {
-    /// Its own, so that two runs of the tests at once do not write over each other.
-    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
-    private lazy var defaults = UserDefaults(suiteName: suiteName)!
+    private let defaults = MemoryDefaults()
     private let storageKey = "classical_radio_subscriptions_v1"
 
     override func setUp() async throws {
@@ -13,7 +11,6 @@ final class SubscriptionStoreTests: XCTestCase {
 
     override func tearDown() async throws {
         clearDefaults()
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     /// An update must not lose the stations saved by older versions.

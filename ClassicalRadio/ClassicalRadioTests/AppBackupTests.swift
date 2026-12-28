@@ -2,9 +2,7 @@ import XCTest
 
 @MainActor
 final class AppBackupTests: XCTestCase {
-    /// Its own, so that two runs of the tests at once do not write over each other.
-    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
-    private lazy var defaults = UserDefaults(suiteName: suiteName)!
+    private let defaults = MemoryDefaults()
     private let storageKeys = [
         "classical_radio_subscriptions_v1",
         "classical_radio_favorite_tracks_v1",
@@ -22,7 +20,6 @@ final class AppBackupTests: XCTestCase {
     override func tearDown() async throws {
         storageKeys.forEach(defaults.removeObject(forKey:))
         try? FileManager.default.removeItem(at: fileURL.deletingLastPathComponent())
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testAppBackup_Encoded_ReadsBackTheSame() throws {

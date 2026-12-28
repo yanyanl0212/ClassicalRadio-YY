@@ -2,9 +2,7 @@ import XCTest
 
 @MainActor
 final class PodcastDownloadStoreTests: XCTestCase {
-    /// Its own, so that two runs of the tests at once do not write over each other.
-    private let suiteName = "ClassicalRadioTests-\(UUID().uuidString)"
-    private lazy var defaults = UserDefaults(suiteName: suiteName)!
+    private let defaults = MemoryDefaults()
     private let storageKey = "classical_radio_downloaded_episodes_v1"
     private var cache: PodcastAudioCache!
 
@@ -19,7 +17,6 @@ final class PodcastDownloadStoreTests: XCTestCase {
     override func tearDown() async throws {
         cache.deleteAll()
         defaults.removeObject(forKey: storageKey)
-        defaults.removePersistentDomain(forName: suiteName)
     }
 
     func testPodcastDownloadStore_Add_SurvivesRestart() throws {

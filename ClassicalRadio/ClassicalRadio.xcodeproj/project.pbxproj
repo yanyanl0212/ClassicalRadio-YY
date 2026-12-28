@@ -90,6 +90,7 @@
 		A10000100000000000000088 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000088 /* Captions.swift */; };
 		A20000100000000000000088 /* Captions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000088 /* Captions.swift */; };
 		A20000100000000000000089 /* CaptionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000089 /* CaptionsTests.swift */; };
+		A200001000000000000000F1 /* MemoryDefaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = B100001000000000000000F1 /* MemoryDefaults.swift */; };
 		A10000100000000000000091 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000091 /* Cover.swift */; };
 		A20000100000000000000091 /* Cover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000091 /* Cover.swift */; };
 		A10000100000000000000092 /* CoverTile.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000100000000000000092 /* CoverTile.swift */; };
@@ -236,6 +237,7 @@
 		B10000100000000000000087 /* CaptionsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionsPage.swift; sourceTree = "<group>"; };
 		B10000100000000000000088 /* Captions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Captions.swift; sourceTree = "<group>"; };
 		B10000100000000000000089 /* CaptionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptionsTests.swift; sourceTree = "<group>"; };
+		B100001000000000000000F1 /* MemoryDefaults.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryDefaults.swift; sourceTree = "<group>"; };
 		B10000100000000000000091 /* Cover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Cover.swift; sourceTree = "<group>"; };
 		B10000100000000000000092 /* CoverTile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverTile.swift; sourceTree = "<group>"; };
 		B10000100000000000000093 /* CoverImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverImageLoader.swift; sourceTree = "<group>"; };
@@ -438,6 +440,7 @@
 				B10000100000000000000070 /* TrackHistoryTests.swift */,
 				B10000100000000000000074 /* AppBackupTests.swift */,
 				B10000100000000000000089 /* CaptionsTests.swift */,
+				B100001000000000000000F1 /* MemoryDefaults.swift */,
 				B10000100000000000000096 /* CoverTests.swift */,
 				B10000100000000000000097 /* CoverImageLoaderTests.swift */,
 				B100001000000000000000D1 /* LookAheadCueBuilderTests.swift */,
@@ -716,6 +719,7 @@
 				A20000100000000000000074 /* AppBackupTests.swift in Sources */,
 				A20000100000000000000088 /* Captions.swift in Sources */,
 				A20000100000000000000089 /* CaptionsTests.swift in Sources */,
+				A200001000000000000000F1 /* MemoryDefaults.swift in Sources */,
 				A20000100000000000000075 /* TrackTitle.swift in Sources */,
 				A20000100000000000000076 /* AppleMusicCatalog.swift in Sources */,
 				A20000100000000000000091 /* Cover.swift in Sources */,
