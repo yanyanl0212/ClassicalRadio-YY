@@ -245,6 +245,8 @@ final class AudioPlayerManager: ObservableObject {
         updateCover()
         transcriptCues = []
         activeCueIndex = nil
+        // A transcript still on its way belongs to the item before, and its answer is dropped.
+        isLoadingTranscript = false
         transcriptLoadNote = nil
         isSubtitleLocked = false
         frozenPreviousLine = ""
@@ -361,6 +363,8 @@ final class AudioPlayerManager: ObservableObject {
         updateCover()
         transcriptCues = []
         activeCueIndex = nil
+        // A transcript still on its way belongs to the item before, and its answer is dropped.
+        isLoadingTranscript = false
         transcriptLoadNote = nil
         isSubtitleLocked = false
         errorMessage = nil
