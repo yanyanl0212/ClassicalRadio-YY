@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>Mac 第三轮设计稿</title>
+<style>
+:root{--slate:#2B3A55;--soft:#F1F4F8;--line:#E2E8F0;--dim:#8A94A6;--blue:#3B82C4;--coral:#E86A5A;--red:#E05A5A}
+*{box-sizing:border-box}
+body{font-family:"PingFang SC",system-ui,sans-serif;color:#1c2433;background:#f6f7f9;margin:0;padding:32px 40px 80px;line-height:1.6}
+h1{font-size:26px;margin:0 0 4px}
+h2{font-size:20px;margin:48px 0 6px;padding-left:12px;border-left:5px solid var(--slate)}
+p,li{font-size:14px}.lead{color:#556;margin:0 0 8px}
+.note{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:12px 0;max-width:1040px}
+.ask{background:#FFF8E8;border:1px solid #F0D9A0}
+.row{display:flex;gap:26px;flex-wrap:wrap;align-items:flex-start;margin:12px 0}
+.cap{font-size:13px;font-weight:600;margin:0 0 6px}.sub{font-size:12px;color:#667;margin:8px 2px 0}
+.win{border:1px solid #c9d1dc;border-radius:10px;background:#fff;overflow:hidden;font-size:10.5px;box-shadow:0 6px 20px rgba(0,0,0,.08);display:flex;flex-direction:column}
+.body{display:flex;flex:1;min-height:0}
+.side{width:92px;background:var(--soft);padding:8px 6px;flex:none}
+.side div{padding:3px 6px;border-radius:5px;white-space:nowrap}.side .on{background:var(--blue);color:#fff}
+.side.mini{width:34px;text-align:center}
+.col{border-left:1px solid var(--line);padding:8px;min-width:0}
+.col h4{margin:0 0 6px;font-size:11px}
+.gray{color:var(--dim)}
+.cv{width:20px;height:20px;border-radius:4px;background:linear-gradient(135deg,#7C93B8,#2B3A55);flex:none}
+.cv.p{background:linear-gradient(135deg,#F2A08F,#C4503F)}
+.it{display:flex;gap:6px;align-items:center;padding:4px 3px;border-bottom:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.it.on{background:#EAF2FB;border-radius:5px}
+.rec{width:74px;height:74px;border-radius:50%;background:radial-gradient(circle,#f3ece0 0 26%,#1c2433 27%);margin:8px auto}
+.btn{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:7px;padding:3px 8px;color:var(--slate);white-space:nowrap}
+.btn.on{background:var(--blue);color:#fff}
+.bar{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 10px;background:#FAFBFC}
+.play{width:26px;height:26px;border-radius:50%;background:var(--slate);color:#fff;display:flex;align-items:center;justify-content:center;font-size:9px;flex:none}
+.vol{display:inline-flex;align-items:center;gap:4px}.vol i{display:block;width:54px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--slate) 60%,#d5dbe5 60%);position:relative}
+.vol i:after{content:"";position:absolute;left:58%;top:-3.5px;width:10px;height:10px;border-radius:50%;background:#fff;border:1px solid #b9c2d0}
+.ep{padding:5px 3px;border-bottom:1px solid var(--line)}.ep b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ep div{font-size:9.5px}
+.hl{outline:2px solid var(--red);outline-offset:2px;border-radius:6px}
+table{border-collapse:collapse;background:#fff;font-size:13px;max-width:1040px}
+td,th{border:1px solid var(--line);padding:7px 11px;text-align:left;vertical-align:top}th{background:var(--soft)}
+.pop{width:300px;background:#fff;border:1px solid #c9d1dc;border-radius:12px;padding:14px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.1)}
+.pop hr{border:0;border-top:1px solid var(--line);margin:10px 0}
+.kv{display:flex;gap:14px;margin:3px 0}.kv span:first-child{color:var(--dim);width:56px}
+</style></head><body>
+<h1>Mac 第三轮设计稿</h1>
+<p class="lead">你试用后提的五件事：右边默认显示「正在播放」、点播客时单集列表不另开一页、音量、电台介绍能自己写、节目预告别当成曲子。只是设计，没有改代码。</p>
+
+<h2>一、右边默认是「正在播放」</h2>
+<div class="row">
+<div><p class="cap">听电台时</p>
+<div class="win" style="width:520px;height:230px"><div class="body">
+<div class="side"><div class="gray">资料库</div><div class="on">电台</div><div>播客</div><div class="gray" style="margin-top:6px">我的</div><div>收藏曲目</div><div>…</div></div>
+<div class="col" style="flex:1"><h4>电台</h4><div class="it"><div class="cv"></div>Radio Swiss Classic</div><div class="it on"><div class="cv"></div><b style="color:var(--blue)">Radio SRF 2 Kultur</b></div><div class="it"><div class="cv"></div>NPO Klassiek</div><div class="it"><div class="cv"></div>Klara</div></div>
+<div class="col" style="width:170px;text-align:center"><h4 style="text-align:left">正在播放 <span class="gray" style="float:right;font-weight:400">✕</span></h4><div class="rec"></div><b>Radio SRF 2 Kultur</b> <span style="color:var(--red)">● LIVE</span><div class="gray">The Temple Within</div></div>
+</div><div class="bar"><div class="cv"></div><div style="flex:1"><b>Radio SRF 2 Kultur</b></div><div class="play">❚❚</div><div style="flex:1"></div><span class="btn">字幕</span><span class="btn">曲目列表</span></div></div>
+<p class="sub" style="max-width:520px">「字幕」「曲目列表」哪个亮，右边就是哪个；都不亮，就是「正在播放」。再点一下亮着的那个，回到「正在播放」，不是关掉。叉还在，想关就点叉。</p></div>
+<div><p class="cap">刚打开、什么都没放时</p>
+<div class="win" style="width:400px;height:230px"><div class="body">
+<div class="side"><div class="gray">资料库</div><div class="on">电台</div><div>播客</div></div>
+<div class="col" style="flex:1"><h4>电台</h4><div class="it"><div class="cv"></div>Radio Swiss Classic</div><div class="it"><div class="cv"></div>BBC Radio 3</div><div class="it"><div class="cv"></div>France Musique</div><div class="it"><div class="cv"></div>WFMT</div><div class="it"><div class="cv"></div>Symphony 924</div></div>
+</div><div class="bar"><span class="gray" style="flex:1;text-align:center">选一个电台或播客开始听</span></div></div>
+<p class="sub" style="max-width:400px">没有东西在放，右边不出现，列表占满。点了第一个台，右边才出来，之后一直在。空着一块不好看，也没有东西可放。</p></div>
+</div>
+<div class="note"><b>连带的变化：</b>
+<ul>
+<li><b>叉留着。</b>点叉或按 Esc，右边收起，列表占满。</li>
+<li><b>收起以后怎么回来：</b>点「字幕」或「曲目列表」；点左下角的封面和名字；或者点了别的台、别的单集，它自己再出来。和现在一样。</li>
+<li><b>和现在不一样的只有一处：</b>现在再点一下亮着的「字幕」是把右边关掉，改成回到「正在播放」。关字幕这件事不变，再点一下「字幕」字幕就停。</li>
+<li>字幕切去曲目列表时照旧在后台认，切回来字还在。在字幕那一页点叉，字幕一起停。</li>
+</ul></div>
+
+<h2>二、点播客，单集列表不另开一页</h2>
+<p class="lead">你画的红框我理解成：播客的名字一列，它的单集一列，并排。下面是宽窗口和窄窗口两种情况。</p>
+<div class="row">
+<div><p class="cap">窗口够宽（大约 1100 以上）：四列</p>
+<div class="win" style="width:640px;height:240px"><div class="body">
+<div class="side"><div class="gray">资料库</div><div>电台</div><div class="on">播客</div><div class="gray" style="margin-top:6px">我的</div><div>收藏曲目</div><div>…</div></div>
+<div class="col" style="width:130px"><h4>播客</h4><div class="it on"><div class="cv p"></div><b style="color:var(--blue)">声东击西</b></div><div class="it"><div class="cv p"></div>Sticky Notes</div><div class="it"><div class="cv p"></div>Aria Code</div><div class="it"><div class="cv p"></div>Diskothek</div></div>
+<div class="col" style="flex:1"><h4>声东击西 <span class="gray" style="font-weight:400">共 442 集 · 置顶 · 节目介绍</span></h4><div class="ep"><b>#415 我们正在告别“旧秩序”</b><div><span class="gray">12月24日 · 30:55</span></div></div><div class="ep"><b>#414 梁杰财案背后，被忽视的受害者</b><div><span class="gray">12月21日 · 1:17:04</span> · <span style="color:var(--coral)">听到 4:11</span></div></div><div class="ep"><b>#413 线下特别现场：一期关于声东击西的节目</b><div><span class="gray">12月17日 · 1:13:24</span></div></div></div>
+<div class="col" style="width:150px;text-align:center"><h4 style="text-align:left">正在播放</h4><div class="rec" style="width:60px;height:60px"></div><b>Classical Classroom</b><div class="gray">Episode 220</div></div>
+</div><div class="bar"><div class="cv p"></div><div style="flex:1"><b>Classical Classroom Ep…</b></div><div class="play">❚❚</div><div style="flex:1"></div><span class="btn">字幕</span><span class="btn">播放列表</span></div></div>
+<p class="sub" style="max-width:640px">点左边哪个播客，中间就换成它的单集，不翻页，没有返回箭头。播客那一列变窄，只留封面和名字。</p></div>
+<div><p class="cap">窗口变窄：两列都收成图标，四列还在</p>
+<div class="win" style="width:440px;height:240px"><div class="body">
+<div class="side mini"><div>◎</div><div class="on">🎙</div><div style="margin-top:6px">♪</div><div>♡</div><div>◷</div></div>
+<div class="col" style="width:38px;padding:8px 6px"><div class="it on" style="justify-content:center"><div class="cv p"></div></div><div class="it" style="justify-content:center"><div class="cv p" style="background:linear-gradient(135deg,#8FB3F2,#3F62C4)"></div></div><div class="it" style="justify-content:center"><div class="cv p" style="background:linear-gradient(135deg,#9AD5B0,#3F8F62)"></div></div><div class="it" style="justify-content:center"><div class="cv"></div></div></div>
+<div class="col" style="flex:1"><h4>声东击西 <span class="gray" style="font-weight:400">共 442 集</span></h4><div class="ep"><b>#415 我们正在告别“旧秩序”</b><div><span class="gray">12月24日 · 30:55</span></div></div><div class="ep"><b>#414 梁杰财案背后，被忽视的受害者</b><div><span class="gray">12月21日 · 1:17:04</span> · <span style="color:var(--coral)">听到 4:11</span></div></div><div class="ep"><b>#413 线下特别现场：一期关于声东击西的节目</b><div><span class="gray">12月17日 · 1:13:24</span></div></div></div>
+<div class="col" style="width:130px;text-align:center"><h4 style="text-align:left">正在播放 <span class="gray" style="float:right;font-weight:400">✕</span></h4><div class="rec" style="width:50px;height:50px"></div><b>Classical…</b></div>
+</div><div class="bar"><div class="cv p"></div><div style="flex:1"></div><div class="play">❚❚</div><div style="flex:1"></div><span class="btn">字幕</span><span class="btn">播放列表</span></div></div>
+<p class="sub" style="max-width:440px">侧边栏只留图标，播客那一列只留封面，都不藏。鼠标停上去显示名字。地方都让给单集和正在播放。窗口拉宽了，文字自己回来。</p></div>
+</div>
+<div class="note">
+<ul>
+<li><b>单集一行怎么排：</b>标题占满整行的宽度，放不下才省略。日期、时长、听到哪儿写在标题下面一行小字里。不再分「标题、日期、时长、进度」四列，现在那样标题被挤得很窄，右边三列却空着。</li>
+<li><b>电台页不变</b>，还是「侧边栏、电台列表、正在播放」三列。电台没有下一层。</li>
+<li><b>「我的」里的五页不变</b>，一个列表加右边。</li>
+<li>刚点进「播客」还没选哪个时，中间那列写「选一个播客看它的单集」；有上次看的就直接显示上次那个。</li>
+<li><b>收的顺序：</b>先是侧边栏收成图标，再窄一点播客那一列收成封面。窗口缩到最小（640）四列也放得下，所以不再有「一层一层进去、带返回箭头」那种样子。</li>
+<li>侧边栏收成图标后，「上次在听」那张卡片放不下，收成一个小封面，点它接着听。</li>
+<li>电台页和「我的」那几页，窗口窄了侧边栏一样收成图标。</li>
+</ul></div>
+
+<h2>二点五、别的列表也这样排</h2>
+<p class="lead">右边默认开着以后，中间的列表比现在窄。凡是分了列的列表，都会像单集那样标题被挤、右边空着。所以统一成一种：标题占满，小字写在下面。</p>
+<div class="row">
+<div><p class="cap">「我的」里五页（收藏曲目、收藏单集、听过的曲目、听过的播客、电台录音）</p>
+<div class="win" style="width:420px"><div style="padding:8px 10px">
+<div class="it" style="border:0;padding:0"><div class="cv"></div><div class="ep" style="flex:1;min-width:0"><b>Lacrimosa aus dem Requiem d-moll KV 626</b><div><span class="gray">Wolfgang Amadeus Mozart · Radio Swiss Classic · 19:00</span></div></div></div>
+<div class="it" style="border:0;padding:0;background:#F6F8FB"><div class="cv"></div><div class="ep" style="flex:1;min-width:0"><b>Violin Concerto No.1 In D, Op.6 - Rondo</b><div><span class="gray">Chloe Chua, Singapore Symphony Orchestra · Symphony 924 · 18:21</span></div></div><span class="gray">↗ ♡</span></div>
+<div class="it" style="border:0;padding:0"><div class="cv p"></div><div class="ep" style="flex:1;min-width:0"><b>How to enjoy winter</b><div><span class="gray">6 Minute English · 12月28日</span> · <span style="color:var(--coral)">听到 5:58</span></div></div></div>
+</div></div>
+<p class="sub" style="max-width:420px">第二行的顺序固定：它自己的事（演奏者）、来源（哪个台、哪个播客）、时间。鼠标移上去才出现的按钮还在右边，预留了位置。</p></div>
+<div><p class="cap">右边面板里的曲目列表、播放列表</p>
+<div class="win" style="width:240px"><div style="padding:8px 10px">
+<div class="ep"><b>The Temple Within</b><div><span class="gray">Matthew Halsall · 17:52</span></div></div>
+<div class="ep"><b>Lacrimosa aus dem Requiem d-moll</b><div><span class="gray">Wolfgang Amadeus Mozart · 17:40</span></div></div>
+</div></div>
+<p class="sub" style="max-width:240px">同一种排法。面板本来就窄，更需要这样。</p></div>
+</div>
+<div class="note"><b>这会改掉上一轮定的一处：</b>上一轮你提出「听过的曲目加一列电台」，我们把「我的」四页做成了「名字、来源、时间」三列。现在来源和时间挪到第二行，信息一样不少，只是不再单独成列，表头那一行也没有了。电台列表和播客列表本来就是两行，不用动。这样整个 App 的列表就是一个样子。</div>
+
+<h2>三、音量</h2>
+<div class="row"><div>
+<div class="win" style="width:640px"><div class="bar"><div class="cv"></div><div style="width:150px"><span class="gray">电台</span><br><b>Radio SRF 2 Kultur</b></div><div style="flex:1"></div><div class="play">❚❚</div><div style="flex:1"></div><span class="vol hl">🔈<i></i></span><span>⏰</span><span>⏺</span><span>📡</span><span class="btn">字幕</span><span class="btn">曲目列表</span></div></div>
+<p class="sub" style="max-width:640px">苹果「音乐」和「播客」都是一个小喇叭加一条短滑杆，放在播放控制的右边。我们照这个做，放在右边那组的最前面（红框）。</p></div></div>
+<div class="note"><ul>
+<li>调的是这个 App 自己的音量，不动电脑的总音量。下次打开还是上次的位置。</li>
+<li>点小喇叭是静音，再点恢复。</li>
+<li>窗口窄时滑杆收起，只留小喇叭，点它弹出滑杆。</li>
+<li>投送到音箱时，滑杆调的是送过去的音量。</li>
+</ul></div>
+
+<h2>四、介绍和字幕语言</h2>
+<div class="row">
+<div><p class="cap">每个台、每个播客都一样</p>
+<div class="pop"><b>DR P2</b><div class="hl" style="margin-top:4px">丹麦公共广播的古典音乐台。 ✎</div><hr><div class="kv"><span>字幕语言</span><span class="hl">不支持丹麦语 ⌄</span></div><div class="kv"><span>来源</span><span>live-icy.dr.dk</span></div><div style="margin-top:10px;display:flex;justify-content:space-between"><span class="btn">复制电台地址</span><span class="btn">删除电台…</span></div></div>
+<p class="sub" style="max-width:300px">介绍那行点一下就能改，写完回车。字幕语言点开能换。不分自带的还是自己加的，都能改、都能删。手机上的同一个小窗口一样。</p></div>
+<div><p class="cap">还没有介绍的</p>
+<div class="pop"><b>我加的某个台</b><div class="gray hl" style="margin-top:4px">点这里写一句介绍 ✎</div><hr><div class="kv"><span>字幕语言</span><span>英语 (US) ⌄</span></div><div class="kv"><span>来源</span><span>example.org</span></div><div style="margin-top:10px;display:flex;justify-content:space-between"><span class="btn">复制电台地址</span><span class="btn">删除电台…</span></div></div>
+<p class="sub" style="max-width:300px">唯一的不同是起点：App 带来的 42 个已经写好了介绍和语言，你自己加的是空的。之后怎么改都一样。</p></div>
+</div>
+<div class="note"><ul>
+<li><b>字幕认不了的语言要照实说。</b>我们只能认英语（英 / 美）、中文、德语、法语。丹麦语、挪威语、荷兰语、意大利语、西班牙语、日语的台，介绍里语言照实写，字幕语言那行写「不支持」，「字幕」按钮点了说明原因，不假装能认。</li>
+<li><b>自带的变多以后</b>，已经装了的人更新后会多出这 29 个。不想要的可以删，删了不会再回来。</li>
+<li><b>你写的介绍会进备份。</b></li>
+<li><b>五个加不上的</b>（愛樂電台等）不进自带。</li>
+<li><b>四个不是古典音乐的</b>（WFAN、The Player's Box、Nothing Major、声东击西）现在就是自带的，这次不动。</li>
+</ul></div>
+
+<h2>五、节目预告别当成曲子</h2>
+<div class="row">
+<div><p class="cap">现在</p><div class="pop"><b>Radio SRF 2 Kultur</b> <span style="color:var(--red)">● LIVE</span><div style="background:var(--soft);border-radius:8px;padding:8px;margin-top:8px"><b>Aktuelle Nachrichten rund um die Uhr.</b> <span style="float:right">♡ ⧉</span><div class="gray">18:00:Nachrichten</div><hr><span class="gray">Apple Music 里没找到</span> <span class="btn" style="float:right">去 Apple Music 搜</span></div></div>
+<p class="sub" style="max-width:300px">歌放完了，电台 18 点开始播新闻，把节目名「18:00 新闻」发了过来。App 把它当成一首曲子，所以红心、Apple Music 的按钮都还在。</p></div>
+<div><p class="cap">建议</p><div class="pop"><b>Radio SRF 2 Kultur</b> <span style="color:var(--red)">● LIVE</span><div class="gray" style="margin-top:8px">暂时没有曲目信息</div></div>
+<p class="sub" style="max-width:300px">演奏者那一栏以钟点开头的（18:00:…），是节目表，不算曲子。不出卡片，不记进「听过的曲目」。手机上一样。</p></div>
+</div>
+
+<div class="note ask"><b>要你定的：</b>
+<ol>
+<li>第一节：叉留着；不点叉就默认是「正在播放」；再点亮着的按钮是回到「正在播放」。</li>
+<li>第二节：窄了侧边栏收成图标、播客列收成封面，四列一直在。</li>
+<li>二点五节：「我的」五页和面板里的列表，也改成两行，不再分列。</li>
+<li>第三节：音量放在右边那组最前面。</li>
+<li>第四节：自带变 42 个；每个台的介绍和字幕语言都能改，不分自带和自己加的。</li>
+<li>第五节：钟点开头的不算曲子。</li>
+</ol>
+<b>你说「开始做」我才动代码。</b></div>
+</body></html>
