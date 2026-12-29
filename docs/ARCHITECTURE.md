@@ -20,9 +20,10 @@
 | 文件 | 核心职责 |
 | :--- | :--- |
 | `ClassicalRadioApp.swift` | App 入口、选哪一套 Mac 界面、全局设计色板 `AppTheme` |
-| `Models.swift` | 订阅、单集、播放项 `PlaybackItem`、队列与历史、`PlaybackFailure`（播不了的原因）、`TrackTitleParts`、`ResumeTarget`（上次在听） |
-| `SubscriptionStore.swift` | 订阅持久化、预置源初始化、置顶排序、每个电台的字幕语言 |
-| `StationCatalog.swift` | 内置电台的介绍与默认语言、`TEST_STATIONS` 测试电台与测试播客 |
+| `Models.swift` | 订阅（含自己写的介绍 `summary`）、单集、播放项 `PlaybackItem`、队列与历史、`PlaybackFailure`（播不了的原因）、`TrackTitleParts`、`ResumeTarget`（上次在听）、`SavedVolume`（音量） |
+| `SubscriptionStore.swift` | 订阅持久化、预置源初始化、置顶排序、每个电台和播客的介绍与字幕语言 |
+| `StationCatalog.swift` | 内置电台和播客的介绍与默认语言 `StationInfo`、后加的 27 个 `laterBuiltIns`、`TEST_STATIONS` 测试电台与测试播客 |
+| `SubscriptionEditing.swift` | 两边都画的介绍编辑框和字幕语言选择 |
 | `HLSAudioStream.swift` | 按播放速度读取 HLS 电台的音频，供识别和录音使用 |
 | `RadioRecorder.swift` | 电台录音，直接保存电台原始音频流；什么时候能开始、停止、删除也在这里 |
 | `PodcastAudioCache.swift` | 播客音频文件缓存，超过上限时删最久没用的 |
@@ -44,7 +45,7 @@
 | `+Observation` | 监听 `AVPlayer` 的状态、时间、结束，音频会话与系统事件 |
 | `+LiveTrack` | 电台曲目：接 ICY 元数据、过滤台名和广告、写入曲目历史、去 Apple Music 找封面 |
 | `+NowPlaying` | 锁屏和控制中心的卡片与按键、当前封面 `currentCover`、播放栏第二行的文字 |
-| `+Captions` | 字幕的开关、语言、给界面的 `captionLines` 和 `captionStatus` |
+| `+Captions` | 字幕的开关、语言（含认不了的语言）、给界面的 `captionLines` 和 `captionStatus` |
 | `+Queue` / `+History` | 播客待播队列；听过的播客、续播位置、上次在听 |
 | `+SleepTimer` | 睡眠定时（1~120 分钟） |
 | `+PlaybackFailure` | 播放失败时查原因，换成听的人看得懂的话 |
@@ -121,18 +122,33 @@
 
 | 文件 | 核心职责 |
 | :--- | :--- |
-| `MacWindow.swift` | 窗口：侧边栏、选中的那一页、底部播放条、右侧面板；窗口变窄时谁让位 |
+| `MacWindow.swift` | 窗口：侧边栏、选中的那一页、底部播放条、右侧面板；面板什么时候出现；窗口变窄时哪一列收起 |
 | `MacSidebar.swift` / `MacPage.swift` | 侧边栏和它能去的页。加一页：在 `MacPage` 加一个 case，放进一组，在 `MacWindow` 给它一个界面 |
-| `MacSubscriptionList.swift` / `MacSubscriptionRow.swift` / `MacSubscriptionInfo.swift` | 电台或播客的列表、一行、介绍气泡 |
-| `MacEpisodeList.swift` / `MacEpisodeRow.swift` | 一个播客的单集 |
+| `MacSubscriptionList.swift` / `MacSubscriptionRow.swift` / `MacSubscriptionInfo.swift` | 电台或播客的列表、一行、介绍气泡。列表有三种样子 `MacSubscriptionLayout`：整行、封面加名字、只有封面 |
+| `MacPodcastsPage.swift` | 播客页：播客一列，选中那个的单集一列，并排 |
+| `MacEpisodeList.swift` / `MacEpisodeRow.swift` | 一个播客的单集；`MacLoadedFeeds` 在窗口开着时留着读过的单集 |
 | `MacFavoriteTracksPage.swift` / `MacMinePages.swift` / `MacTrackHistoryList.swift` | 「我的」五页：收藏曲目、收藏单集、听过的曲目、听过的播客、电台录音 |
-| `MacPlayerBar.swift` / `MacTransport.swift` / `MacPlayerTools.swift` / `MacSleepTimerButton.swift` / `MacHeartButton.swift` | 播放条：正在放什么、播放与进度、倍速、定时、录音、投送、字幕和列表按钮 |
+| `MacPlayerBar.swift` / `MacTransport.swift` / `MacPlayerTools.swift` / `MacSleepTimerButton.swift` / `MacHeartButton.swift` | 播放条：正在放什么、播放与进度、音量、倍速、定时、录音、投送、字幕和列表按钮 |
 | `MacPanel.swift` | 右侧面板显示三样之一：正在播放、字幕、曲目列表（电台）或播放列表（播客） |
 | `MacNowPlayingPanel.swift` / `MacTrackCard.swift` / `MacCaptionsPanel.swift` / `MacCaptionList.swift` / `MacQueuePanel.swift` | 面板的内容 |
 | `MacCommands.swift` | 菜单栏和快捷键 |
 | `MacBackup.swift` | 「文件」菜单里的备份和恢复 |
 | `MacLastListenedCard.swift` | 侧边栏底部的「上次在听」 |
-| `MacRow.swift` / `MacMetrics.swift` | 共用的列表行和按钮尺寸 |
+| `MacRow.swift` / `MacMetrics.swift` | 共用的列表行；按钮尺寸、面板宽度和窗口变窄的几个宽度 |
+
+右侧面板是窗口里自己的一列，不用系统的 `.inspector`（它在窄窗口里会自己退出去）。`MacWindow` 的 `panel` 默认是 `.nowPlaying`，没有东西在放时不显示；用户关掉后为 `nil`，用户再点一个电台或单集时回到 `.nowPlaying`，不保存到下次启动。宽度是窗口的 30%，限制在 250~330（`MacMetrics.panelWidth`），不能拖。
+
+窗口变窄时不藏东西，按 `MacMetrics` 里的宽度一步步收：
+
+| 窗口宽度 | 变化 |
+| :--- | :--- |
+| 小于 1000（`sidebarNamesMinWindowWidth`） | 侧边栏只留图标，宽 84 |
+| 小于 960（`roomyBarMinWindowWidth`） | 播放条的按钮不带字，音量滑杆收进小喇叭 |
+| 小于 820（`podcastNamesMinWindowWidth`） | 播客那一列只留封面，宽 80（平时 200） |
+
+窗口最小 640 × 440。
+
+曲目和单集的列表都用 `MacListRow`：封面、标题、下面一行灰字（`details` 加 `status`）、鼠标指到才出现的按钮。行太窄时灰字整项去掉，`MacRowNarrowing` 决定留哪头：曲目留演奏者，单集留听到哪儿。电台和播客的行用 `MacRowText`。
 
 没有下载：侧边栏没有「缓存播客」，单集行没有下载按钮。字幕需要的音频仍会自动下载到缓存。
 
@@ -144,11 +160,15 @@
 
 ### 电台曲目和封面
 
-`StreamMetadataDelegate` 收到曲目文字 → `+LiveTrack` 过滤掉台名、广告、新闻提要这类不是曲子的 → 更新 `currentTrackTitle`，写入 `TrackHistoryStore` → 去 `AppleMusicCatalog` 找这首曲子，找到就把专辑封面记进曲目历史。
+`StreamMetadataDelegate` 收到曲目文字 → `+LiveTrack` 过滤掉台名、广告、新闻提要、以钟点开头的节目表（`TrackTitleParts.isPlayoutLabel`）这类不是曲子的 → 更新 `currentTrackTitle`，写入 `TrackHistoryStore` → 去 `AppleMusicCatalog` 找这首曲子，找到就把专辑封面记进曲目历史。
 
 `currentCover` 由 `+NowPlaying` 的 `updateCover` 算出：电台用认出的专辑封面，没有就用色块；单集用自己的图，没有就用节目的图（`PodcastCoverStore`）；录音用色块。小条、播放页、锁屏、Mac 的播放条和面板都用这一个。
 
 ### 字幕
+
+字幕语言在 `startPlayback` 里取（`loadCaptionLanguage`），不靠界面，所以窗口关着时换台也对。`AudioPlayerManager.subscriptions` 由 App 入口设好；第一套 Mac 界面不设，它只有一个全局语言。
+
+内置电台说的语言认不了时，`StationInfo.language` 为 `nil`，`unsupportedLanguage` 写语言的名字（如「丹麦语」）。用户没有另选语言时，打开字幕不开始识别，`captionStatus` 直接说原因。
 
 `toggleCaptions` 决定字幕从哪来：
 
@@ -169,7 +189,8 @@
 
 | 数据 | 谁管 | 位置 | 上限 |
 | :--- | :--- | :--- | :--- |
-| 订阅、置顶、字幕语言 | `SubscriptionStore` | `UserDefaults` | |
+| 订阅、置顶、字幕语言、自己写的介绍 | `SubscriptionStore` | `UserDefaults` | |
+| 音量（静音不存） | `AudioPlayerManager` | `UserDefaults` | |
 | 收藏曲目、收藏单集 | `FavoriteTrackStore`、`FavoriteEpisodeStore` | `UserDefaults` | |
 | 播客队列、听过的播客、上次听的电台 | `AudioPlayerManager` | `UserDefaults` | 听过的播客 100 条 |
 | 每个电台的字幕延迟 | `LiveStreamTranscriber` | `UserDefaults` | |
@@ -181,7 +202,7 @@
 | 封面图片 | `CoverImageLoader` | `Caches/ClassicalRadioCovers/` | 30 天没用的删掉 |
 | 跟着播放识别的字幕 | `LiveStreamTranscriber` | 只在内存 | 200 条 |
 
-`Caches` 里的东西，系统空间不足时可能被清掉。备份（`AppBackup`）包含订阅、收藏曲目、收藏单集、听过的曲目、播客队列、听过的播客；不含音频文件和缓存。恢复只加进没有的，不覆盖。
+`Caches` 里的东西，系统空间不足时可能被清掉。备份（`AppBackup`）包含订阅（连同自己写的介绍）、收藏曲目、收藏单集、听过的曲目、播客队列、听过的播客；不含音频文件和缓存。恢复只加进没有的，不覆盖；已有的电台或播客没写过介绍时，用备份里的介绍。
 
 ## 3. 两套 Mac 界面
 
@@ -203,7 +224,7 @@ app target 的 Debug 和 Release 配置都在 `SWIFT_ACTIVE_COMPILATION_CONDITIO
 ## 4. 纯逻辑和测试
 
 - 不画界面的规则（怎么断句、下一段识别哪里、封面用哪张、备份怎么合并、录音什么时候能停）写在 `Shared/`，界面只负责显示。这样两个平台、几套界面用的是同一条规则。
-- 测试在 `ClassicalRadio/ClassicalRadioTests/`，共 159 个，在 macOS 上跑：
+- 测试在 `ClassicalRadio/ClassicalRadioTests/`，共 170 个，在 macOS 上跑：
 
   ```bash
   cd ClassicalRadio
